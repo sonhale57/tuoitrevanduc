@@ -1,0 +1,6 @@
+@TuoitreVanDuc.Api_HostAddress = http://localhost:5260
+
+GET {{TuoitreVanDuc.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
