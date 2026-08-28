@@ -12,12 +12,15 @@ export const ProfileAvatarModal: React.FC<{ children: React.ReactNode }> = ({ ch
   const [success, setSuccess] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setIsUploading(true);
     setSuccess(false);
+    setErrorMessage(null);
     try {
       // 1. Upload to media API
       const uploadResult = await api.media.upload(file);
@@ -52,7 +55,7 @@ export const ProfileAvatarModal: React.FC<{ children: React.ReactNode }> = ({ ch
       }
     } catch (err) {
       console.error("Failed to upload avatar", err);
-      alert("Cập nhật ảnh đại diện thất bại.");
+      setErrorMessage("Cập nhật ảnh đại diện thất bại. Vui lòng thử lại.");
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -62,6 +65,7 @@ export const ProfileAvatarModal: React.FC<{ children: React.ReactNode }> = ({ ch
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger
+        nativeButton={false}
         render={
           <div className="cursor-pointer hover:opacity-80 transition-opacity" />
         }
@@ -111,6 +115,11 @@ export const ProfileAvatarModal: React.FC<{ children: React.ReactNode }> = ({ ch
               >
                 <UploadCloud className="h-4 w-4" /> Tải ảnh lên
               </Button>
+            )}
+            {errorMessage && (
+              <div className="text-rose-600 text-xs font-semibold bg-rose-50 px-3 py-1.5 rounded-lg text-center">
+                {errorMessage}
+              </div>
             )}
             <p className="text-xs text-stone-400 mt-2">Định dạng hỗ trợ: JPG, PNG, GIF</p>
           </div>

@@ -16,6 +16,7 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Link } from "react-router-dom";
 import { parseImages, PostImageGrid, DetailPostDialogContent } from "@/components/CommunityFeed";
+import { Toast, type ToastMessage } from "@/components/ui/Toast";
 
 export const SocialPage: React.FC = () => {
   const { isAuthenticated, user, openAuthModal } = useAuth();
@@ -26,6 +27,12 @@ export const SocialPage: React.FC = () => {
   const [uploading, setUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedPost, setSelectedPost] = useState<any | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const showToast = (message: string, type: "success" | "error" | "info" = "success") => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3000);
+  };
 
   // Drag & drop state
   const [isDragging, setIsDragging] = useState(false);
@@ -90,9 +97,10 @@ export const SocialPage: React.FC = () => {
         urls.push(res.url);
       }
       setImageUrls(prev => [...prev, ...urls]);
+      showToast("Tải ảnh thành công!");
     } catch (err) {
       console.error("Error uploading images", err);
-      alert("Lỗi tải hình ảnh lên, vui lòng thử lại!");
+      showToast("Lỗi tải hình ảnh lên, vui lòng thử lại!", "error");
     } finally {
       setUploading(false);
     }
@@ -127,9 +135,10 @@ export const SocialPage: React.FC = () => {
         urls.push(res.url);
       }
       setImageUrls(prev => [...prev, ...urls]);
+      showToast("Tải ảnh thành công!");
     } catch (err) {
       console.error("Error uploading dragged images", err);
-      alert("Lỗi tải hình ảnh lên!");
+      showToast("Lỗi tải hình ảnh lên!", "error");
     } finally {
       setUploading(false);
     }
@@ -292,6 +301,7 @@ export const SocialPage: React.FC = () => {
               return (
                 <Dialog key={post.id} open={selectedPost?.id === post.id} onOpenChange={(open) => !open && setSelectedPost(null)}>
                   <DialogTrigger
+                    nativeButton={false}
                     render={
                       <div 
                         onClick={() => setSelectedPost(post)}
@@ -361,6 +371,8 @@ export const SocialPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 };

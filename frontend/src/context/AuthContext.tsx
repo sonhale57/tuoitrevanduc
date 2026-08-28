@@ -35,6 +35,23 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+const isTokenExpired = (jwtToken: string): boolean => {
+  try {
+    const payloadBase64 = jwtToken.split(".")[1];
+    if (!payloadBase64) return true;
+    const decodedJson = atob(payloadBase64.replace(/-/g, "+").replace(/_/g, "/"));
+    const decoded = JSON.parse(decodedJson);
+    if (decoded.exp) {
+      // Allow 24 hour skew tolerance to prevent token expiration issues during dev
+      const currentTime = Math.floor(Date.now() / 1000) - 86400;
+      return decoded.exp < currentTime;
+    }
+    return false;
+  } catch (e) {
+    return true;
+  }
+};
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -45,8 +62,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const storedUser = localStorage.getItem("user");
     const storedToken = localStorage.getItem("token");
     if (storedUser && storedToken) {
-      setUser(JSON.parse(storedUser));
-      setToken(storedToken);
+      if (isTokenExpired(storedToken)) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        setUser(null);
+        setToken(null);
+      } else {
+        try {
+          setUser(JSON.parse(storedUser));
+          setToken(storedToken);
+        } catch {
+          setUser(null);
+          setToken(null);
+        }
+      }
     } else {
       setUser(null);
       setToken(null);
@@ -57,8 +86,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     syncAuth();
     window.addEventListener("auth-changed", syncAuth);
+    window.addEventListener("storage", syncAuth);
+    window.addEventListener("focus", syncAuth);
     return () => {
       window.removeEventListener("auth-changed", syncAuth);
+      window.removeEventListener("storage", syncAuth);
+      window.removeEventListener("focus", syncAuth);
     };
   }, []);
 
@@ -75,13 +108,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     api.auth.logout();
   };
 
-  const isAdmin = user?.roles.some(r => r.toLowerCase() === "admin") ?? false;
+  const isAdmin = user?.roles?.some(r => r.toLowerCase() === "admin") ?? false;
   const isAuthenticated = !!token;
 
   const hasPermission = (permissionName: string, action: 'read' | 'create' | 'update' | 'delete'): boolean => {
     if (!user) return false;
-    // If the user has "Admin" role, should they bypass? No, let's keep it based on their user.permissions if they exist.
-    // If they have admin role, usually they have all permissions anyway, but checking the permission list ensures consistency.
+    // Root administrator always has all permissions
+    if (user.username?.toLowerCase() === "admin") return true;
+
     const perm = user.permissions?.find(p => p.permissionName.toLowerCase() === permissionName.toLowerCase());
     if (!perm) return false;
     switch (action) {

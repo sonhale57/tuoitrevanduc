@@ -91,6 +91,54 @@ namespace TuoitreVanDuc.Api.Controllers
         [HttpGet("permissions")]
         public async Task<ActionResult<IEnumerable<Permission>>> GetPermissions()
         {
+            var standardPermissions = new List<Permission>
+            {
+                // Nhóm 1: Khóa Tu & Tu Sinh
+                new Permission { Name = "ManageRetreats", Description = "Quản lý Khóa tu học", GroupName = "Khóa Tu & Tu Sinh" },
+                new Permission { Name = "ManageCheckIn", Description = "Điểm danh & Check-in", GroupName = "Khóa Tu & Tu Sinh" },
+                new Permission { Name = "ManageGroups", Description = "Phân chia Gia đình", GroupName = "Khóa Tu & Tu Sinh" },
+                new Permission { Name = "ManageAoTrang", Description = "Quản lý Áo tràng", GroupName = "Khóa Tu & Tu Sinh" },
+                new Permission { Name = "ManageMembers", Description = "Hồ sơ Tu sinh", GroupName = "Khóa Tu & Tu Sinh" },
+
+                // Nhóm 2: Nội Dung & Sự Kiện
+                new Permission { Name = "ManageContent", Description = "Quản trị Bài viết & Tin tức", GroupName = "Nội Dung & Sự Kiện" },
+                new Permission { Name = "ManageCategories", Description = "Danh mục Bài viết", GroupName = "Nội Dung & Sự Kiện" },
+                new Permission { Name = "ManageEvents", Description = "Quản lý Sự kiện Phật sự", GroupName = "Nội Dung & Sự Kiện" },
+                new Permission { Name = "ManageMedia", Description = "Thư viện Media & Tải ảnh", GroupName = "Nội Dung & Sự Kiện" },
+                new Permission { Name = "ManageForms", Description = "Quản lý Form Đăng ký", GroupName = "Nội Dung & Sự Kiện" },
+
+                // Nhóm 3: Hệ Thống & Cài Đặt
+                new Permission { Name = "ManageHomepage", Description = "Cấu hình Trang chủ", GroupName = "Hệ Thống & Cài Đặt" },
+                new Permission { Name = "ManageSettings", Description = "Cấu hình Hệ thống & Giao diện", GroupName = "Hệ Thống & Cài Đặt" },
+                new Permission { Name = "ManageSystem", Description = "Quản trị Users & Phân quyền", GroupName = "Hệ Thống & Cài Đặt" },
+                new Permission { Name = "ManageAuditLogs", Description = "Nhật ký Hệ thống", GroupName = "Hệ Thống & Cài Đặt" }
+            };
+
+            bool changed = false;
+            foreach (var sp in standardPermissions)
+            {
+                var existing = await _context.Permissions.FirstOrDefaultAsync(p => p.Name == sp.Name);
+                if (existing == null)
+                {
+                    _context.Permissions.Add(sp);
+                    changed = true;
+                }
+                else
+                {
+                    if (existing.Description != sp.Description || existing.GroupName != sp.GroupName)
+                    {
+                        existing.Description = sp.Description;
+                        existing.GroupName = sp.GroupName;
+                        changed = true;
+                    }
+                }
+            }
+
+            if (changed)
+            {
+                await _context.SaveChangesAsync();
+            }
+
             return await _context.Permissions.ToListAsync();
         }
 

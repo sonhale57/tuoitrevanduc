@@ -25,7 +25,35 @@ namespace TuoitreVanDuc.Api.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Retreat>>> GetRetreats()
         {
-            return await _context.Retreats.OrderByDescending(r => r.StartDate).ToListAsync();
+            var retreats = await _context.Retreats.OrderByDescending(r => r.StartDate).ToListAsync();
+
+            if (retreats.Any())
+            {
+                var retreatIds = retreats.Select(r => r.Id).ToList();
+                var counts = await _context.RetreatRegistrations
+                    .Where(rr => retreatIds.Contains(rr.RetreatId) && rr.Status != "Cancelled")
+                    .GroupBy(rr => rr.RetreatId)
+                    .Select(g => new { RetreatId = g.Key, Count = g.Count() })
+                    .ToDictionaryAsync(x => x.RetreatId, x => x.Count);
+
+                bool needsSave = false;
+                foreach (var r in retreats)
+                {
+                    var actualCount = counts.TryGetValue(r.Id, out var count) ? count : 0;
+                    if (r.RegisteredCount != actualCount)
+                    {
+                        r.RegisteredCount = actualCount;
+                        needsSave = true;
+                    }
+                }
+
+                if (needsSave)
+                {
+                    await _context.SaveChangesAsync();
+                }
+            }
+
+            return retreats;
         }
 
         // Publicly view single retreat
@@ -34,6 +62,16 @@ namespace TuoitreVanDuc.Api.Controllers
         {
             var retreat = await _context.Retreats.FindAsync(id);
             if (retreat == null) return NotFound();
+
+            var actualCount = await _context.RetreatRegistrations
+                .CountAsync(rr => rr.RetreatId == id && rr.Status != "Cancelled");
+
+            if (retreat.RegisteredCount != actualCount)
+            {
+                retreat.RegisteredCount = actualCount;
+                await _context.SaveChangesAsync();
+            }
+
             return retreat;
         }
 
@@ -49,7 +87,7 @@ namespace TuoitreVanDuc.Api.Controllers
 
             var query = _context.UserPermissions
                 .Include(up => up.Permission)
-                .Where(up => up.UserId == userId && up.Permission.Name == "ManageEvents");
+                .Where(up => up.UserId == userId && (up.Permission.Name == "ManageRetreats" || up.Permission.Name == "ManageEvents"));
 
             return action switch
             {
@@ -98,6 +136,7 @@ namespace TuoitreVanDuc.Api.Controllers
                 RegisteredCount = 0,
                 EventId = correspondingEvent.Id,
                 IsActive = dto.IsActive,
+                Notes = dto.Notes,
                 CreatedAt = DateTime.UtcNow
             };
             _context.Retreats.Add(retreat);
@@ -130,6 +169,7 @@ namespace TuoitreVanDuc.Api.Controllers
             retreat.PickupPoints = dto.PickupPoints;
             retreat.Quantity = dto.Quantity;
             retreat.IsActive = dto.IsActive;
+            retreat.Notes = dto.Notes;
 
             // Sync with corresponding Event if exists
             if (retreat.EventId.HasValue)
@@ -189,5 +229,6 @@ namespace TuoitreVanDuc.Api.Controllers
         public string PickupPoints { get; set; } = null!;
         public int Quantity { get; set; }
         public bool IsActive { get; set; }
+        public string? Notes { get; set; }
     }
 }

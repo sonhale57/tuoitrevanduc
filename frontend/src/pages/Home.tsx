@@ -24,7 +24,6 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { CategoryGrid, CategoryCard, CategoryCarousel } from "@/components/CategoryDisplayTemplates";
 import { CommunityFeed } from "@/components/CommunityFeed";
-import { ContactSection } from "@/components/ContactSection";
 import { LunarCalendarWidget } from "@/components/LunarCalendarWidget";
 import { AdvertisementWidget } from "@/components/AdvertisementWidget";
 
@@ -149,9 +148,9 @@ const DefaultHero: React.FC = () => (
             Đăng ký Khóa tu
           </Button>
         </Link>
-        <Link to="/events">
+        <Link to="/tra-cuu-dang-ky">
           <Button size="lg" variant="outline" className="rounded-full px-8">
-            Lịch Sự kiện
+            Tra cứu Đăng ký
           </Button>
         </Link>
       </div>
@@ -343,8 +342,8 @@ const YouTubePlaylist: React.FC<{ videos: any[] }> = ({ videos }) => {
           )}
         </div>
 
-        {/* Playlist Sidebar */}
-        <div className="flex flex-col gap-2 lg:max-h-[400px] lg:overflow-y-auto pr-1"
+        {/* Playlist Sidebar — constrained to match video player height */}
+        <div className="flex flex-col gap-2 overflow-y-auto pr-1 max-h-[50vh] lg:max-h-[420px]"
           style={{ scrollbarWidth: "thin" }}>
           <p className="text-xs font-bold text-stone-400 uppercase tracking-wider px-1">
             Danh sách ({videos.length} video)
@@ -517,6 +516,7 @@ export const Home: React.FC = () => {
   const [categoryBlocks, setCategoryBlocks] = useState<any[]>([]);
   const [adImage, setAdImage] = useState<string | null>(null);
   const [adLink, setAdLink] = useState<string | null>(null);
+  const [additionalAds, setAdditionalAds] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
 
@@ -587,12 +587,15 @@ export const Home: React.FC = () => {
       }
       
       // Parse Advertisement settings
-      if (settingsData["HomepageAdImage"]) {
-        setAdImage(settingsData["HomepageAdImage"]);
+      const adImg = settingsData["HomepageAdImage"];
+      if (adImg) {
+        setAdImage(adImg);
       }
-      if (settingsData["HomepageAdLink"]) {
-        setAdLink(settingsData["HomepageAdLink"]);
+      const adLnk = settingsData["HomepageAdLink"];
+      if (adLnk) {
+        setAdLink(adLnk);
       }
+      setAdditionalAds(settingsData["HomepageAdImagesJson"] || null);
     } catch (err) {
       console.error("Error loading home data", err);
     } finally {
@@ -626,100 +629,96 @@ export const Home: React.FC = () => {
         "success"
       );
     } catch (err: any) {
-      // No need to show error toast for duplicate interactions as requested
-      console.log("Interact error:", err);
+      setToast({ message: "Không thể thực hiện tương tác sự kiện", type: "error" });
     }
   };
 
   return (
-    <div className="flex flex-col gap-12 pb-16 font-sans overflow-x-hidden w-full">
-      {/* Toast Alert */}
+    <div className="font-sans pb-16 bg-stone-50/30">
+      {/* Toast popup */}
       {toast && (
-        <div className="fixed top-4 right-4 z-50 animate-in slide-in-from-top-4 duration-300">
-          <div className={cn(
-            "flex items-center gap-2 px-4 py-3 rounded-lg shadow-lg text-sm font-semibold border",
-            toast.type === "success"
-              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-              : "bg-rose-50 border-rose-200 text-rose-800"
-          )}>
-            {toast.type === "success" ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <AlertCircle className="h-4 w-4 text-rose-600" />}
-            <span>{toast.message}</span>
-          </div>
+        <div className={cn(
+          "fixed top-20 right-4 z-50 flex items-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold shadow-lg animate-in slide-in-from-top-5 duration-300",
+          toast.type === "success" ? "bg-emerald-50 text-emerald-800 border border-emerald-100" : "bg-rose-50 text-rose-800 border border-rose-100"
+        )}>
+          {toast.type === "success" ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" /> : <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />}
+          {toast.message}
+          <button onClick={() => setToast(null)} className="ml-2 hover:opacity-70 text-xs font-bold font-sans">✕</button>
         </div>
       )}
 
-      {/* ── Hero Section ─────────────────────────────────────────────────────── */}
+      {/* ── Hero Slider ──────────────────────────────────────────────────────── */}
       {loading ? (
-        <div className="w-full min-h-[480px] bg-stone-100 animate-pulse" />
+        <div className="w-full aspect-[21/9] bg-stone-100 animate-pulse" />
       ) : heroSlides.length > 0 ? (
         <HeroSlider slides={heroSlides} />
       ) : (
         <DefaultHero />
       )}
 
-      {/* ── Events Timeline Carousel ─────────────────────────────────────────── */}
-      <section className="container mx-auto px-4 flex flex-col gap-6">
-        <div className="flex justify-between items-end">
-          <div>
-            <h2 className="font-heading text-xl sm:text-xl font-bold">Dòng Thời Gian</h2>
-            <p className="text-xs sm:text-sm text-stone-500">Các hoạt động và sự kiện vừa được cập nhật mới nhất...
-              <Link to="/events" className="text-md font-semibold text-primary hover:underline ms-1">
-                Xem tất cả &rarr;
-              </Link>
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handlePrev}
-              className="h-8 w-8 p-0 rounded-full border-stone-200 hover:bg-stone-50"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleNext}
-              className="h-8 w-8 p-0 rounded-full border-stone-200 hover:bg-stone-50"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+      {/* ── Khóa tu nổi bật & Sự kiện (Carousel) ──────────────────────────────── */}
+      {!loading && carouselEvents.length > 0 && (
+        <section className="container mx-auto px-4 py-12">
+          <div className="flex flex-col gap-6">
+            <div className="flex items-center justify-between border-b border-stone-200 pb-2">
+              <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight flex items-center gap-2">
+                <span className="w-1.5 h-6 bg-primary rounded-full"></span>
+                Sự kiện & Khóa tu sắp diễn ra
+              </h2>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handlePrev}
+                  className="h-8 w-8 p-0 rounded-full border-stone-200 hover:bg-stone-50"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleNext}
+                  className="h-8 w-8 p-0 rounded-full border-stone-200 hover:bg-stone-50"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
 
-        <div className="relative w-full">
-          {loading ? (
-            <div className="flex gap-6 overflow-x-hidden py-1">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="w-[340px] h-[260px] rounded-xl bg-stone-100 animate-pulse shrink-0" />
-              ))}
-            </div>
-          ) : carouselEvents.length === 0 ? (
-            <div className="text-center py-10 text-stone-400 text-sm border border-dashed rounded-xl bg-white">
-              Chưa có sự kiện nào gần đây.
-            </div>
-          ) : (
             <div className="overflow-hidden" ref={emblaRef}>
-              <div className="flex gap-6 py-2 touch-pan-y">
+              <div className="flex gap-6">
                 {carouselEvents.map((event) => (
-                  <div key={event.id} className="relative flex-[0_0_340px]">
-                    <div className="w-full border border-stone-200 bg-white flex flex-col justify-between overflow-hidden shrink-0 rounded-xl shadow-sm hover:shadow-md transition-all">
-                      {event.thumbnail ? (
-                        <img src={event.thumbnail} alt={event.title} className="w-full aspect-video object-cover shrink-0" />
-                      ) : (
-                        <div className="w-full aspect-video bg-stone-100 flex items-center justify-center text-stone-300 shrink-0 text-sm font-medium">
-                          Không có hình ảnh
+                  <div key={event.id} className="flex-[0_0_100%] sm:flex-[0_0_50%] lg:flex-[0_0_33.33%] min-w-0">
+                    <div className="bg-white rounded-2xl border border-stone-200/60 shadow-sm overflow-hidden flex flex-col justify-between h-full group hover:shadow-md transition-all duration-300">
+                      <div>
+                        <div className="aspect-[16/9] w-full bg-stone-100 overflow-hidden relative">
+                          {event.posterUrl ? (
+                            <img 
+                              src={event.posterUrl} 
+                              alt={event.title} 
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-stone-300 font-bold text-lg bg-stone-50">
+                              Tuổi Trẻ Vạn Đức
+                            </div>
+                          )}
+                          <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wider text-primary shadow-sm border border-stone-100">
+                            {event.status === "Happening" ? "Đang diễn ra" : "Sắp diễn ra"}
+                          </div>
                         </div>
-                      )}
-                      <div className="p-3.5 flex flex-col gap-2 flex-1 justify-between">
-                        <div>
-                          <h3 className="font-heading text-base font-bold text-neutral-850 line-clamp-1 leading-tight" title={event.title}>
-                            {event.title}
-                          </h3>
-                          <div className="flex items-center justify-between text-[11px] text-stone-500 font-medium mt-1">
+                        <div className="p-5 flex flex-col gap-2">
+                          <Link 
+                            to={`/retreat/${event.id}/register`}
+                            className="inline-block"
+                          >
+                            <h3 className="font-heading text-base font-bold text-neutral-850 line-clamp-1 leading-tight group-hover:text-primary transition-colors" title={event.title}>
+                              {event.title}
+                            </h3>
+                          </Link>
+                          <div className="flex flex-col gap-1 text-[11px] text-stone-500 font-medium mt-1">
                             <span className="flex items-center gap-1.5 text-xs text-stone-400 font-semibold mb-1">
-                              <Calendar className="h-3.5 w-3.5" />
+                              <Calendar className="h-3.5 w-3.5 text-primary" />
                               {new Date(event.date).toLocaleDateString("vi-VN", {
                                 weekday: "long",
                                 year: "numeric",
@@ -727,26 +726,26 @@ export const Home: React.FC = () => {
                                 day: "numeric",
                               })}
                             </span>
-                            <span className="flex items-center gap-1 truncate max-w-[150px] text-stone-400" title={event.location}>
-                              <MapPin className="h-3.5 w-3.5 shrink-0" />
+                            <span className="flex items-center gap-1 truncate max-w-[280px] text-stone-400" title={event.location}>
+                              <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
                               {event.location}
                             </span>
                           </div>
                         </div>
-                        <div className="flex flex-col gap-2 mt-2">
-                          <div className="flex items-center justify-between border-t border-stone-100 pt-2 text-xs">
-                            <div className="flex gap-3">
-                              <span className="flex items-center gap-0.5 text-stone-500 font-semibold">
-                                <Heart className="h-3.5 w-3.5 text-rose-500 shrink-0" /> {event.interestedCount}
-                              </span>
-                              <span className="flex items-center gap-0.5 text-stone-500 font-semibold">
-                                <Users className="h-3.5 w-3.5 text-primary shrink-0" /> {event.attendingCount}
-                              </span>
-                            </div>
-                            <div className="flex gap-1.5 shrink-0">
-                              <Button size="sm" variant="outline" onClick={() => handleInteract(event.id, "Interested")} className="h-7 px-2.5 text-xs font-semibold border-sky-600 text-sky-800 hover:bg-sky-900 hover:text-white shrink-0">Quan tâm</Button>
-                              <Button size="sm" onClick={() => handleInteract(event.id, "Attending")} className="h-7 px-2.5 text-xs font-semibold bg-primary hover:bg-primary/90 text-white shrink-0">Tham gia</Button>
-                            </div>
+                      </div>
+                      <div className="p-5 pt-0 flex flex-col gap-2">
+                        <div className="flex items-center justify-between border-t border-stone-100 pt-3 text-xs">
+                          <div className="flex gap-3">
+                            <span className="flex items-center gap-0.5 text-stone-500 font-semibold">
+                              <Heart className="h-3.5 w-3.5 text-rose-500 shrink-0" /> {event.interestedCount}
+                            </span>
+                            <span className="flex items-center gap-0.5 text-stone-500 font-semibold">
+                              <Users className="h-3.5 w-3.5 text-primary shrink-0" /> {event.attendingCount}
+                            </span>
+                          </div>
+                          <div className="flex gap-1.5 shrink-0">
+                            <Button size="sm" variant="outline" onClick={() => handleInteract(event.id, "Interested")} className="h-7 px-2.5 text-xs font-semibold border-sky-600 text-sky-800 hover:bg-sky-900 hover:text-white shrink-0">Quan tâm</Button>
+                            <Button size="sm" onClick={() => handleInteract(event.id, "Attending")} className="h-7 px-2.5 text-xs font-semibold bg-primary hover:bg-primary/90 text-white shrink-0">Tham gia</Button>
                           </div>
                         </div>
                       </div>
@@ -755,9 +754,9 @@ export const Home: React.FC = () => {
                 ))}
               </div>
             </div>
-          )}
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
 
       {/* ── Community Feed ───────────────────────────────────────────────────── */}
       {!loading && <CommunityFeed />}
@@ -770,9 +769,9 @@ export const Home: React.FC = () => {
               <DynamicCategorySection key={block.id} block={block} />
             ))}
           </div>
-          <div className="w-full lg:w-1/3 flex flex-col gap-8 shrink-0">
+          <div className="w-full lg:w-1/3 flex flex-col gap-8 shrink-0 lg:sticky lg:top-24 lg:self-start">
             <LunarCalendarWidget />
-            <AdvertisementWidget imageUrl={adImage} linkUrl={adLink} />
+            <AdvertisementWidget imageUrl={adImage} linkUrl={adLink} additionalAds={additionalAds} />
           </div>
         </section>
       )}
@@ -782,9 +781,6 @@ export const Home: React.FC = () => {
 
       {/* ── Gallery Carousel (only when active images exist) ─────────────────── */}
       {!loading && gallery.length > 0 && <GalleryCarousel images={gallery} />}
-
-      {/* ── Contact Section ──────────────────────────────────────────────────── */}
-      {!loading && <ContactSection />}
     </div>
   );
 };

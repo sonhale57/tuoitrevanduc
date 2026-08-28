@@ -25,3 +25,7 @@ Thumbs.db
 # Agent/Tool cache
 .agents/
 .codegraph/
+
+# Temp images
+/*.png
+

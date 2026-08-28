@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { api } from "@/services/api";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Users, Search, Loader2, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Users, Search, Loader2 } from "lucide-react";
 
 export const MemberManagement: React.FC = () => {
   const [members, setMembers] = useState<any[]>([]);
@@ -32,97 +33,89 @@ export const MemberManagement: React.FC = () => {
     return (
       member.fullName.toLowerCase().includes(query) ||
       (member.dharmaName && member.dharmaName.toLowerCase().includes(query)) ||
-      member.identityCard.includes(query) ||
-      member.phoneNumber.includes(query)
+      (member.identityCard && member.identityCard.includes(query)) ||
+      (member.phoneNumber && member.phoneNumber.includes(query))
     );
   });
 
   return (
-    <div className="h-[calc(100vh-112px)] flex flex-col font-sans overflow-hidden">
-      <Card className="border border-stone-200 bg-white flex flex-col flex-1 h-full min-h-0 overflow-hidden">
-        <CardHeader className="shrink-0 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b">
-          <div>
-            <CardTitle className="font-heading text-lg text-neutral-800 flex items-center gap-1.5">
-              <Users className="h-5 w-5 text-primary" />
-              Hồ Sơ Tu Sinh & Thành Viên
+    <div className="flex-1 flex flex-col min-h-0 overflow-hidden font-sans">
+      {/* Table Container - Fixed Thead & Padding */}
+      <Card className="border border-stone-200 shadow-xs bg-white rounded-2xl flex flex-col flex-1 min-h-0 overflow-hidden">
+        <CardHeader className="bg-stone-50/70 border-b border-stone-200 px-4 py-3 shrink-0 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Users className="h-4 w-4 text-emerald-600" />
+            <CardTitle className="text-sm font-bold text-stone-900">
+              Danh Sách Tu Sinh ({filteredMembers.length})
             </CardTitle>
-            <CardDescription className="text-xs">
-              Thống kê danh sách thành viên tham gia khóa tu dựa trên số CCCD để ghi nhận lịch sử tu học.
-            </CardDescription>
           </div>
-          
-          <div className="relative w-full sm:w-72">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-stone-400" />
-            <Input
-              placeholder="Tìm theo Tên, Pháp danh, CCCD..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 h-9 text-xs"
-            />
+
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative w-full sm:w-80">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-stone-400" />
+              <Input
+                placeholder="Tìm theo Tên, Pháp danh, CCCD, SĐT..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 h-9 text-xs rounded-xl border-stone-300 font-medium bg-white"
+              />
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchMembers}
+              disabled={loading}
+              className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl flex items-center gap-1.5 shadow-xs shrink-0"
+            >
+              <Loader2 className={`h-3.5 w-3.5 ${loading ? "animate-spin text-emerald-600" : "text-stone-500"}`} />
+              <span className="hidden sm:inline">Tải lại</span>
+            </Button>
           </div>
         </CardHeader>
 
-        <CardContent className="flex-1 overflow-hidden p-0 px-6 py-4 flex flex-col">
+        <CardContent className="p-4 flex-1 min-h-0 overflow-hidden">
           {loading ? (
-            <div className="py-20 text-center text-stone-400 text-sm animate-pulse flex-1 flex items-center justify-center">
-              <Loader2 className="h-6 w-6 animate-spin text-primary mr-2" />
+            <div className="p-12 text-center text-stone-400 text-xs">
+              <Loader2 className="h-6 w-6 animate-spin mx-auto mb-2 text-emerald-600" />
               Đang tải danh sách thành viên...
             </div>
           ) : filteredMembers.length === 0 ? (
-            <div className="py-12 text-center text-stone-450 text-sm flex-1 flex flex-col items-center justify-center gap-4">
-              <img src="/images/404.png" alt="Không tìm thấy" className="max-w-[200px] h-auto opacity-75 object-contain" />
-              <span>Không tìm thấy thành viên nào phù hợp.</span>
+            <div className="p-12 text-center text-stone-400 text-xs">
+              Không tìm thấy tu sinh nào phù hợp với từ khóa tìm kiếm.
             </div>
           ) : (
-            <div className="flex-1 overflow-y-auto border border-stone-100 rounded-lg relative">
-              <Table wrapperClassName="overflow-visible">
-                <TableHeader className="sticky top-0 bg-primary z-10 shadow-[inset_0_-1px_0_rgba(0,0,0,0.05)]">
-                  <TableRow>
-                    <TableHead className="font-semibold text-white">Họ & Tên</TableHead>
-                    <TableHead className="font-semibold text-white">Pháp Danh</TableHead>
-                    <TableHead className="font-semibold text-white text-center">Năm Sinh</TableHead>
-                    <TableHead className="font-semibold text-white text-center">Giới Tính</TableHead>
-                    <TableHead className="font-semibold text-white">Số Điện Thoại</TableHead>
-                    <TableHead className="font-semibold text-white">Số CCCD</TableHead>
-                    <TableHead className="font-semibold text-white text-center">Số Khóa Đăng Ký</TableHead>
-                    <TableHead className="font-semibold text-white text-center">Đã Tham Gia</TableHead>
+            <div className="h-full overflow-y-auto border border-stone-200 rounded-xl relative">
+              <Table>
+                <TableHeader className="sticky top-0 bg-stone-100/95 z-20 border-b border-stone-200 shadow-xs">
+                  <TableRow className="h-10">
+                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Họ & Tên</TableHead>
+                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Pháp Danh</TableHead>
+                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center w-24">Năm Sinh</TableHead>
+                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center w-24">Giới Tính</TableHead>
+                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Số Điện Thoại</TableHead>
+                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Số CCCD</TableHead>
+                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center w-36">Số Khóa Đăng Ký</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredMembers.map((member, idx) => (
-                    <TableRow key={idx}>
-                      <TableCell className="font-semibold text-stone-850 text-sm">
-                        {member.fullName}
+                    <TableRow key={idx} className="hover:bg-emerald-50/40 text-xs transition-colors border-b border-stone-100">
+                      <TableCell className="font-bold text-stone-900">{member.fullName}</TableCell>
+                      <TableCell className="text-stone-600 font-medium italic">{member.dharmaName || "—"}</TableCell>
+                      <TableCell className="text-center text-stone-600">{member.birthYear || "—"}</TableCell>
+                      <TableCell className="text-center font-medium text-stone-700">{member.gender || "—"}</TableCell>
+                      <TableCell className="text-stone-700">
+                        <div>{member.phoneNumber}</div>
+                        {member.emergencyPhone && (
+                          <div className="text-[10px] text-stone-400 font-normal">
+                            KC: {member.emergencyPhone}
+                          </div>
+                        )}
                       </TableCell>
-                      <TableCell className="text-xs text-stone-600 italic">
-                        {member.dharmaName || "—"}
-                      </TableCell>
-                      <TableCell className="text-xs text-stone-500 text-center">
-                        {member.birthYear || "—"}
-                      </TableCell>
-                      <TableCell className="text-xs text-stone-500 text-center">
-                        {member.gender || "—"}
-                      </TableCell>
-                      <TableCell className="text-xs text-stone-600 font-medium">
-                        <div className="flex flex-col">
-                          <span>{member.phoneNumber}</span>
-                          {member.emergencyPhone && (
-                            <span className="text-[10px] text-stone-400 font-normal">
-                              Người thân: {member.emergencyPhone}
-                            </span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-xs font-mono text-stone-600">
-                        {member.identityCard}
-                      </TableCell>
-                      <TableCell className="text-xs text-stone-500 text-center font-semibold">
-                        {member.totalRegistrations}
-                      </TableCell>
-                      <TableCell className="text-xs text-center">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">
-                          <ShieldCheck className="h-3.5 w-3.5" />
-                          {member.participatedCount} khóa
+                      <TableCell className="text-stone-600 text-[11px]">{member.identityCard}</TableCell>
+                      <TableCell className="text-center font-bold text-emerald-700 text-xs">
+                        <span className="inline-flex px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          {member.totalRegistrations} khóa
                         </span>
                       </TableCell>
                     </TableRow>

@@ -17,6 +17,7 @@ namespace TuoitreVanDuc.Api.Models
         public int RegisteredCount { get; set; }
         public Guid? EventId { get; set; } // Auto-created corresponding Event
         public bool IsActive { get; set; } = true; // Switch to allow/disallow registrations
+        public string? Notes { get; set; } // HTML Notes/Description
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }

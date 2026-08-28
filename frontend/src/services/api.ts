@@ -91,13 +91,35 @@ export const api = {
     update: (id: string, retreatData: any) => request<any>(`/retreats/${id}`, { method: "PUT", body: retreatData }),
     delete: (id: string) => request<any>(`/retreats/${id}`, { method: "DELETE" }),
     getRegistrations: (retreatId: string) => request<any[]>(`/retreatRegistrations/retreats/${retreatId}/registrations`),
+    getPublicRegistrations: (retreatId: string) => request<any[]>(`/retreatRegistrations/retreats/${retreatId}/registrations/public`),
     getMembers: () => request<any[]>("/retreatRegistrations/members"),
     register: (retreatId: string, registrationData: any) =>
       request<any>(`/retreatRegistrations/retreats/${retreatId}/register`, { method: "POST", body: registrationData }),
     updateRegistrationStatus: (registrationId: string, status: string) =>
       request<any>(`/retreatRegistrations/registrations/${registrationId}/status`, { method: "PUT", body: { status } }),
+    updateRegistration: (registrationId: string, registrationData: any) =>
+      request<any>(`/retreatRegistrations/registrations/${registrationId}`, { method: "PUT", body: registrationData }),
     deleteRegistration: (registrationId: string) =>
       request<any>(`/retreatRegistrations/registrations/${registrationId}`, { method: "DELETE" }),
+    lookupByIdentityCard: (identityCard: string) =>
+      request<any>(`/retreatRegistrations/lookup`, { method: "POST", body: { identityCard } }),
+    getRegistrationById: (id: string) =>
+      request<any>(`/retreatRegistrations/${id}`),
+    memberUpdateStatus: (registrationId: string, identityCard: string, status: string) =>
+      request<any>(`/retreatRegistrations/registrations/${registrationId}/member-status`, { method: "PUT", body: { identityCard, status } }),
+    checkInRegistration: (registrationId: string, status: string = "CheckedIn") =>
+      request<any>(`/retreatRegistrations/registrations/${registrationId}/checkin`, { method: "PUT", body: { status } }),
+    borrowReturnAoTrang: (registrationId: string, status: string) =>
+      request<any>(`/retreatRegistrations/registrations/${registrationId}/aotrang`, { method: "PUT", body: { status } }),
+    saveRetreatGroups: (retreatId: string, groupAssignments: Array<{ registrationId: string; groupNumber: number; groupName?: string }>) =>
+      request<any>(`/retreatRegistrations/retreats/${retreatId}/groups`, { method: "PUT", body: groupAssignments }),
+  },
+  sepay: {
+    getConfig: () => request<any>("/sepay/config"),
+    verifyPayment: (registrationId: string) =>
+      request<any>(`/sepay/verify-payment/${registrationId}`, { method: "POST" }),
+    checkStatus: (registrationId: string) =>
+      request<any>(`/sepay/check-status/${registrationId}`),
   },
   contents: {
     getAll: (type?: string, categoryId?: string, limit?: number, offset?: number) => {
@@ -123,12 +145,6 @@ export const api = {
     update: (id: string, categoryData: any) => request<any>(`/categories/${id}`, { method: "PUT", body: categoryData }),
     delete: (id: string) => request<any>(`/categories/${id}`, { method: "DELETE" }),
   },
-  attendance: {
-    getAll: (eventId?: string) => request<any[]>(`/attendance${eventId ? `?eventId=${eventId}` : ""}`),
-    record: (attendanceData: any) => request<any>("/attendance", { method: "POST", body: attendanceData }),
-    update: (id: string, updateData: any) => request<any>(`/attendance/${id}`, { method: "PUT", body: updateData }),
-    delete: (id: string) => request<any>(`/attendance/${id}`, { method: "DELETE" }),
-  },
   system: {
     getUsers: () => request<any[]>("/system/users"),
     getRoles: () => request<any[]>("/system/roles"),
@@ -143,7 +159,7 @@ export const api = {
     deleteUser: (userId: string) => request<any>(`/system/users/${userId}`, { method: "DELETE" }),
   },
   media: {
-    upload: async (file: File) => {
+    upload: async (file: File, source: string = "general") => {
       const formData = new FormData();
       formData.append("file", file);
       
@@ -153,7 +169,7 @@ export const api = {
         headers["Authorization"] = `Bearer ${token}`;
       }
       
-      const response = await fetch("http://localhost:5260/api/media/upload", {
+      const response = await fetch(`http://localhost:5260/api/media/upload?source=${source}`, {
         method: "POST",
         headers,
         body: formData
@@ -165,7 +181,8 @@ export const api = {
       }
       return response.json();
     },
-    getAll: () => request<any[]>("/media"),
+    getAll: (source: string = "") => request<any[]>(`/media${source ? `?source=${source}` : ""}`),
+    delete: (folder: string, fileName: string) => request<any>(`/media/${folder}/${fileName}`, { method: "DELETE" }),
   },
   heroSettings: {
     getAll: () => request<any[]>("/heroSettings"),
@@ -197,5 +214,29 @@ export const api = {
   systemSettings: {
     getAll: () => request<Record<string, string>>("/systemSettings"),
     update: (settingsData: Record<string, string>) => request<any>("/systemSettings", { method: "PUT", body: settingsData }),
+  },
+  dynamicForms: {
+    getAll: (category?: string) => request<any[]>(`/dynamicForms${category ? `?category=${category}` : ""}`),
+    getById: (id: string) => request<any>(`/dynamicForms/${id}`),
+    create: (formData: any) => request<any>("/dynamicForms", { method: "POST", body: formData }),
+    update: (id: string, formData: any) => request<any>(`/dynamicForms/${id}`, { method: "PUT", body: formData }),
+    delete: (id: string) => request<any>(`/dynamicForms/${id}`, { method: "DELETE" }),
+    getSubmissions: (id: string, search?: string) => request<any>(`/dynamicForms/${id}/submissions${search ? `?search=${encodeURIComponent(search)}` : ""}`),
+    updateSubmissionStatus: (submissionId: string, status: string) => request<any>(`/dynamicForms/submissions/${submissionId}/status`, { method: "PUT", body: { status } }),
+    updateSubmissionDharmaName: (submissionId: string, dharmaName: string) => request<any>(`/dynamicForms/submissions/${submissionId}/dharma-name`, { method: "PUT", body: { dharmaName } }),
+    updateSubmission: (submissionId: string, submissionData: any) => request<any>(`/dynamicForms/submissions/${submissionId}`, { method: "PUT", body: submissionData }),
+    deleteSubmission: (submissionId: string) => request<any>(`/dynamicForms/submissions/${submissionId}`, { method: "DELETE" }),
+    getPublicForm: (slug: string) => request<any>(`/dynamicForms/public/${slug}`),
+    submitPublicForm: (slug: string, submissionData: any) => request<any>(`/dynamicForms/public/${slug}/submit`, { method: "POST", body: submissionData }),
+  },
+  auditLogs: {
+    getAll: (search?: string, actionType?: string, limit = 50, offset = 0) => {
+      const params = new URLSearchParams();
+      if (search) params.append("search", search);
+      if (actionType) params.append("actionType", actionType);
+      params.append("limit", limit.toString());
+      params.append("offset", offset.toString());
+      return request<{ totalCount: number; items: any[] }>(`/auditLogs?${params.toString()}`);
+    },
   },
 };

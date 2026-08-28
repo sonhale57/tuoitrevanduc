@@ -27,10 +27,19 @@ namespace TuoitreVanDuc.Api.Data
         public DbSet<ContentComment> ContentComments { get; set; } = null!;
         public DbSet<ContentReaction> ContentReactions { get; set; } = null!;
         public DbSet<SystemSetting> SystemSettings { get; set; } = null!;
+        public DbSet<Member> Members { get; set; } = null!;
+        public DbSet<AuditLog> AuditLogs { get; set; } = null!;
+        public DbSet<DynamicForm> DynamicForms { get; set; } = null!;
+        public DbSet<DynamicFormSubmission> DynamicFormSubmissions { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            // Configure unique index for Member IdentityCard (CCCD)
+            modelBuilder.Entity<Member>()
+                .HasIndex(m => m.IdentityCard)
+                .IsUnique();
 
             // Configure Content to Category relationship
             modelBuilder.Entity<Content>()

@@ -5,8 +5,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Folder, Trash2, Edit2, Loader2 } from "lucide-react";
+import { Folder, Trash2, Edit2, Loader2, Plus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 
 export const CategoryManagement: React.FC = () => {
   const { hasPermission } = useAuth();
@@ -22,7 +23,10 @@ export const CategoryManagement: React.FC = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Helper function to generate slug from Vietnamese text
+  // Confirm delete modal state
+  const [deletingCategory, setDeletingCategory] = useState<any | null>(null);
+  const [deletingLoading, setDeletingLoading] = useState(false);
+
   const generateSlug = (val: string) => {
     const from = "áàảãạăắằẳẵặâấầẩẫậéèẻẽẹêếềểễệíìỉĩịóòỏõọôốồổỗộơớờởỡợúùủũụưứừửữựýỳỷỹỵđ·/_,:;";
     const to   = "aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd------";
@@ -31,9 +35,9 @@ export const CategoryManagement: React.FC = () => {
       slugVal = slugVal.replace(new RegExp(from.charAt(i), 'g'), to.charAt(i));
     }
     slugVal = slugVal
-      .replace(/[^a-z0-9 -]/g, "") // remove invalid chars
-      .replace(/\s+/g, "-") // collapse whitespace and replace by -
-      .replace(/-+/g, "-"); // collapse dashes
+      .replace(/[^a-z0-9 -]/g, "")
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-");
     return slugVal;
   };
 
@@ -77,7 +81,6 @@ export const CategoryManagement: React.FC = () => {
       fetchCategories();
     } catch (err) {
       console.error("Error saving category", err);
-      alert("Đã xảy ra lỗi khi lưu danh mục.");
     } finally {
       setSubmitting(false);
     }
@@ -91,14 +94,17 @@ export const CategoryManagement: React.FC = () => {
     setDisplayOrder(category.displayOrder);
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Bạn có chắc muốn xóa danh mục này? Các bài viết thuộc danh mục này sẽ chuyển sang không có danh mục.")) return;
+  const confirmDelete = async () => {
+    if (!deletingCategory) return;
+    setDeletingLoading(true);
     try {
-      await api.categories.delete(id);
+      await api.categories.delete(deletingCategory.id);
+      setDeletingCategory(null);
       fetchCategories();
     } catch (err) {
       console.error("Error deleting category", err);
-      alert("Lỗi khi xóa danh mục.");
+    } finally {
+      setDeletingLoading(false);
     }
   };
 
@@ -110,144 +116,146 @@ export const CategoryManagement: React.FC = () => {
     setDisplayOrder(0);
   };
 
-  const canManage = hasPermission("ManageContent", "create") || hasPermission("ManageContent", "update");
+  const canCreate = hasPermission("ManageCategories", "create");
+  const canUpdate = hasPermission("ManageCategories", "update");
+  const canManage = canCreate || canUpdate;
 
   return (
-    <div className="h-[calc(100vh-112px)] flex flex-col font-sans overflow-hidden p-6">
-      <div className={canManage ? "flex flex-col lg:grid lg:grid-cols-3 gap-6 flex-1 min-h-0" : "flex flex-1 min-h-0 flex flex-col"}>
+    <div className="flex-1 flex flex-col min-h-0 overflow-hidden font-sans">
+      <div className={`flex-1 min-h-0 overflow-hidden ${canManage ? "grid grid-cols-1 lg:grid-cols-3 gap-5" : "grid grid-cols-1"}`}>
         {/* Category Form */}
         {canManage && (
-          <Card className={`border border-stone-200 bg-white flex flex-col justify-between overflow-hidden shadow-sm ${editingId ? "ring-2 ring-inset ring-primary shadow-md" : ""}`} style={{ height: "fit-content" }}>
-            <CardHeader className="shrink-0 pb-4">
-              <CardTitle className="font-heading text-base text-neutral-800 flex items-center gap-1.5">
-                <Folder className="h-5 w-5 text-primary" />
+          <Card className="border border-stone-200 bg-white shadow-sm rounded-2xl h-fit">
+            <CardHeader className="pb-3 border-b border-stone-100">
+              <CardTitle className="font-heading text-base font-bold text-stone-900 flex items-center gap-2">
+                <Folder className="h-4 w-4 text-emerald-600" />
                 {editingId ? "Cập Nhật Danh Mục" : "Thêm Danh Mục Mới"}
               </CardTitle>
               <CardDescription className="text-xs">
-                Tạo danh mục để phân loại bài viết tu học, tin tức Phật giáo.
+                Tạo danh mục để gom nhóm bài viết khoa học.
               </CardDescription>
             </CardHeader>
-            <form onSubmit={handleSubmit} className="flex-1 flex flex-col justify-between overflow-hidden">
-              <CardContent className="space-y-4 overflow-y-auto pb-4">
+            <form onSubmit={handleSubmit}>
+              <CardContent className="space-y-4 pt-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="cat-name">Tên danh mục</Label>
+                  <Label htmlFor="cat-name" className="text-xs font-bold text-stone-700">Tên danh mục <span className="text-rose-500">*</span></Label>
                   <Input
                     id="cat-name"
                     placeholder="Ví dụ: Lịch Tu Học"
                     value={name}
                     onChange={handleNameChange}
                     required
-                    className="text-sm h-10"
+                    className="text-xs h-10 rounded-xl border-stone-300 font-semibold"
                   />
                 </div>
+
                 <div className="space-y-1.5">
-                  <Label htmlFor="cat-slug">Slug (Đường dẫn chuẩn SEO)</Label>
+                  <Label htmlFor="cat-slug" className="text-xs font-bold text-stone-700">Slug (Chuẩn SEO)</Label>
                   <Input
                     id="cat-slug"
                     placeholder="lich-tu-hoc"
                     value={slug}
                     onChange={(e) => setSlug(e.target.value)}
                     required
-                    className="text-sm h-10"
+                    className="text-xs h-10 rounded-xl border-stone-300"
                   />
                 </div>
+
                 <div className="space-y-1.5">
-                  <Label htmlFor="cat-desc">Mô tả ngắn</Label>
+                  <Label htmlFor="cat-desc" className="text-xs font-bold text-stone-700">Mô tả ngắn</Label>
                   <textarea
                     id="cat-desc"
                     rows={3}
-                    placeholder="Mô tả tóm tắt về danh mục này..."
+                    placeholder="Mô tả tóm tắt về danh mục..."
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    className="w-full p-3 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                    className="w-full p-3 border border-stone-300 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
                   />
                 </div>
+
                 <div className="space-y-1.5">
-                  <Label htmlFor="cat-order">Thứ tự hiển thị</Label>
+                  <Label htmlFor="cat-order" className="text-xs font-bold text-stone-700">Thứ tự hiển thị</Label>
                   <Input
                     id="cat-order"
                     type="number"
-                    placeholder="0"
                     value={displayOrder}
                     onChange={(e) => setDisplayOrder(parseInt(e.target.value) || 0)}
-                    className="text-sm h-10"
+                    className="text-xs h-10 rounded-xl border-stone-300 font-semibold"
                   />
                 </div>
-              </CardContent>
-              <CardContent className="pt-4 border-t shrink-0 flex gap-2">
-                <Button type="submit" className="flex-1 bg-primary hover:bg-primary/95 text-white" disabled={submitting}>
-                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : editingId ? "Cập nhật" : "Thêm mới"}
-                </Button>
-                {editingId && (
-                  <Button type="button" variant="outline" onClick={resetForm}>
-                    Hủy
+
+                <div className="pt-2 flex gap-2">
+                  <Button
+                    type="submit"
+                    disabled={submitting}
+                    className="flex-1 h-10 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm flex items-center justify-center gap-1.5"
+                  >
+                    {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : editingId ? <Edit2 className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                    <span>{editingId ? "Cập Nhật" : "Thêm Danh Mục"}</span>
                   </Button>
-                )}
+
+                  {editingId && (
+                    <Button type="button" variant="outline" onClick={resetForm} className="h-10 text-xs font-bold border-stone-300 rounded-xl">
+                      Hủy
+                    </Button>
+                  )}
+                </div>
               </CardContent>
             </form>
           </Card>
         )}
 
-        {/* Category List Table */}
-        <Card className={`border border-stone-200 bg-white flex flex-col flex-1 lg:h-full min-h-0 overflow-hidden shadow-sm ${canManage ? "lg:col-span-2" : "col-span-3"}`}>
-          <CardHeader className="shrink-0 pb-4">
-            <CardTitle className="font-heading text-base text-neutral-800">Danh Sách Danh Mục</CardTitle>
-            <CardDescription className="text-xs">Quản lý và hiển thị danh mục bài đăng trên trang chủ</CardDescription>
+        {/* Category Table - Fixed Thead & Padding */}
+        <Card className={`border border-stone-200 bg-white shadow-md rounded-2xl flex flex-col min-h-0 overflow-hidden ${canManage ? "lg:col-span-2" : "col-span-1"}`}>
+          <CardHeader className="bg-stone-50/70 border-b border-stone-200 p-4 shrink-0">
+            <CardTitle className="text-base font-bold text-stone-900 flex items-center justify-between">
+              <span>Danh Sách Danh Mục ({categories.length})</span>
+            </CardTitle>
           </CardHeader>
-          <CardContent className="flex-1 overflow-hidden p-0 px-4 flex flex-col">
+          <CardContent className="p-4 flex-1 min-h-0 overflow-hidden">
             {loading ? (
-              <div className="py-20 text-center text-stone-400 text-sm animate-pulse flex-1 flex items-center justify-center">
-                Đang tải danh sách danh mục...
+              <div className="p-12 text-center text-stone-400 text-xs">
+                <Loader2 className="h-6 w-6 animate-spin mx-auto mb-2 text-emerald-600" /> Đang tải danh sách danh mục...
               </div>
             ) : categories.length === 0 ? (
-              <div className="py-20 text-center text-stone-400 text-sm flex-1 flex items-center justify-center">
-                Chưa có danh mục nào.
-              </div>
+              <div className="p-12 text-center text-stone-400 text-xs">Chưa có danh mục nào được khởi tạo.</div>
             ) : (
-              <div className="flex-1 overflow-y-auto border border-stone-100 relative mb-4">
-                <Table wrapperClassName="overflow-visible">
-                  <TableHeader className="sticky top-0 bg-primary z-10 shadow-[inset_0_-1px_0_rgba(0,0,0,0.05)]">
-                    <TableRow>
-                      <TableHead className="font-semibold text-white">Tên danh mục</TableHead>
-                      <TableHead className="font-semibold text-white">Slug</TableHead>
-                      <TableHead className="font-semibold text-white">Mô tả</TableHead>
-                      <TableHead className="text-center font-semibold text-white w-24">Thứ tự</TableHead>
-                      {canManage && <TableHead className="text-right font-semibold text-white w-24">Thao tác</TableHead>}
+              <div className="h-full overflow-y-auto border border-stone-200 rounded-xl relative">
+                <Table>
+                  <TableHeader className="sticky top-0 bg-stone-100/95 z-20 border-b border-stone-200 shadow-xs">
+                    <TableRow className="h-10">
+                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Tên danh mục</TableHead>
+                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Slug</TableHead>
+                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Mô tả</TableHead>
+                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center w-20">Thứ tự</TableHead>
+                      {canManage && <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-right w-24">Thao tác</TableHead>}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {categories.map((item) => (
-                      <TableRow key={item.id}>
-                        <TableCell className="font-medium text-stone-850 text-sm">
-                          {item.name}
-                        </TableCell>
-                        <TableCell className="text-xs text-stone-500 font-mono">
-                          {item.slug}
-                        </TableCell>
-                        <TableCell className="text-xs text-stone-500 max-w-[200px] truncate">
-                          {item.description || "—"}
-                        </TableCell>
-                        <TableCell className="text-center text-sm text-stone-600">
-                          {item.displayOrder}
-                        </TableCell>
+                      <TableRow key={item.id} className="hover:bg-emerald-50/40 text-xs transition-colors border-b border-stone-100">
+                        <TableCell className="font-bold text-stone-900">{item.name}</TableCell>
+                        <TableCell className="text-stone-500 text-[11px]">{item.slug}</TableCell>
+                        <TableCell className="text-stone-600 max-w-[200px] truncate">{item.description || "—"}</TableCell>
+                        <TableCell className="text-center font-bold text-stone-700">{item.displayOrder}</TableCell>
                         {canManage && (
                           <TableCell className="text-right">
-                            <div className="flex gap-0 justify-end">
+                            <div className="flex gap-1 justify-end">
                               <Button
-                                variant="ghost"
                                 size="sm"
+                                variant="outline"
                                 onClick={() => handleEdit(item)}
-                                className="p-1 text-stone-500 hover:text-primary hover:bg-primary/5 h-8 w-8"
+                                className="h-7 px-2 bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 rounded-lg text-xs font-bold"
                               >
-                                <Edit2 className="h-3.5 w-3.5" />
+                                <Edit2 className="h-3 w-3 mr-1" /> Sửa
                               </Button>
                               <Button
-                                variant="ghost"
                                 size="sm"
-                                onClick={() => handleDelete(item.id)}
-                                className="p-1 text-rose-600 hover:text-rose-700 hover:bg-rose-50 h-8 w-8"
+                                variant="outline"
+                                onClick={() => setDeletingCategory(item)}
+                                className="h-7 px-2 bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 rounded-lg text-xs font-bold"
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <Trash2 className="h-3 w-3 mr-1" /> Xóa
                               </Button>
                             </div>
                           </TableCell>
@@ -261,6 +269,17 @@ export const CategoryManagement: React.FC = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Confirm Delete Modal */}
+      <ConfirmModal
+        isOpen={!!deletingCategory}
+        onClose={() => setDeletingCategory(null)}
+        onConfirm={confirmDelete}
+        loading={deletingLoading}
+        title="Xác nhận xóa danh mục"
+        description="Bạn có chắc chắn muốn xóa danh mục này? Các bài viết liên quan sẽ chuyển về trạng thái không thuộc danh mục nào."
+        itemName={deletingCategory?.name}
+      />
     </div>
   );
 };

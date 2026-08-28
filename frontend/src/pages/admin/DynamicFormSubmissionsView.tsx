@@ -1,0 +1,844 @@
+import React, { useEffect, useState, useRef } from "react";
+import { useParams, Link } from "react-router-dom";
+import { api } from "@/services/api";
+import { Button } from "@/components/ui/button";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { 
+  ArrowLeft, Search, Download, Trash2, Check, X, ShieldAlert, FileSpreadsheet, RefreshCw, BookOpen, Edit3, Edit2, Sparkles, Loader2
+} from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+
+const isFemaleGender = (gender?: string) => {
+  if (!gender) return false;
+  const g = gender.trim().toLowerCase();
+  return g === "nữ" || g === "nu" || g === "female";
+};
+
+const getDharmaPrefix = (gender?: string) => {
+  return isFemaleGender(gender) ? "Tín" : "Nguyện";
+};
+
+const parseDharmaName = (dharmaName: string | null | undefined, gender: string | undefined) => {
+  const prefix = getDharmaPrefix(gender);
+  if (!dharmaName || !dharmaName.trim()) {
+    return { prefix, suffix: "" };
+  }
+  const cleaned = dharmaName.trim();
+  if (cleaned.startsWith("Tín ")) {
+    return { prefix, suffix: cleaned.slice(4).trim() };
+  }
+  if (cleaned === "Tín") {
+    return { prefix, suffix: "" };
+  }
+  if (cleaned.startsWith("Nguyện ")) {
+    return { prefix, suffix: cleaned.slice(7).trim() };
+  }
+  if (cleaned === "Nguyện") {
+    return { prefix, suffix: "" };
+  }
+  return { prefix, suffix: cleaned };
+};
+
+const formatFullDharmaName = (prefix: string, suffix: string) => {
+  const trimmed = suffix.trim();
+  if (!trimmed) return prefix;
+  return `${prefix} ${trimmed}`;
+};
+
+export const DynamicFormSubmissionsView: React.FC = () => {
+  const { hasPermission } = useAuth();
+  const canUpdate = hasPermission("ManageForms", "update");
+  const canDelete = hasPermission("ManageForms", "delete");
+
+  const { id } = useParams<{ id: string }>();
+  const [form, setForm] = useState<any>(null);
+  const [submissions, setSubmissions] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+
+  // States for Dharma Name Modal & Auto-save (Form Quy Y)
+  const [isDharmaModalOpen, setIsDharmaModalOpen] = useState(false);
+  const [dharmaSuffixes, setDharmaSuffixes] = useState<Record<string, string>>({});
+  const [autoSaveStatus, setAutoSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const saveTimeoutRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
+  // State for Custom Status Modal
+  const [customStatusModal, setCustomStatusModal] = useState<{
+    isOpen: boolean;
+    submissionId: string;
+    fullName: string;
+    customText: string;
+  } | null>(null);
+
+  // State for Full Edit Submission Modal
+  const [editingSubmission, setEditingSubmission] = useState<any | null>(null);
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+
+  const showToast = (message: string, type: "success" | "error" = "success") => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const fetchSubmissions = async () => {
+    if (!id) return;
+    setLoading(true);
+    try {
+      const data = await api.dynamicForms.getSubmissions(id, searchQuery);
+      setForm(data.form);
+      setSubmissions(data.submissions);
+
+      // Populate dharmaSuffixes map
+      const map: Record<string, string> = {};
+      data.submissions.forEach((sub: any) => {
+        const { suffix } = parseDharmaName(sub.dharmaName, sub.gender);
+        map[sub.id] = suffix;
+      });
+      setDharmaSuffixes(map);
+    } catch (err) {
+      console.error("Error fetching form submissions", err);
+      showToast("Lỗi khi tải danh sách người đăng ký", "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchSubmissions();
+  }, [id, searchQuery]);
+
+  const handleStatusChange = async (submissionId: string, status: string) => {
+    try {
+      await api.dynamicForms.updateSubmissionStatus(submissionId, status);
+      showToast("Đã cập nhật trạng thái thành công!");
+      fetchSubmissions();
+    } catch (err) {
+      console.error("Error updating submission status", err);
+      showToast("Lỗi khi cập nhật trạng thái!", "error");
+    }
+  };
+
+  const [deleteModal, setDeleteModal] = useState<{
+    isOpen: boolean;
+    submissionId: string;
+    fullName: string;
+    loading: boolean;
+  }>({
+    isOpen: false,
+    submissionId: "",
+    fullName: "",
+    loading: false,
+  });
+
+  const handleDeleteSubmission = (submissionId: string, fullName: string) => {
+    setDeleteModal({
+      isOpen: true,
+      submissionId,
+      fullName,
+      loading: false,
+    });
+  };
+
+  const confirmDeleteSubmission = async () => {
+    setDeleteModal((prev) => ({ ...prev, loading: true }));
+    try {
+      await api.dynamicForms.deleteSubmission(deleteModal.submissionId);
+      showToast("Đã xóa bản đăng ký thành công!");
+      setDeleteModal((prev) => ({ ...prev, isOpen: false, loading: false }));
+      fetchSubmissions();
+    } catch (err) {
+      console.error("Error deleting submission", err);
+      showToast("Lỗi khi xóa bản đăng ký!", "error");
+      setDeleteModal((prev) => ({ ...prev, loading: false }));
+    }
+  };
+
+  const handleSaveSubmissionEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingSubmission) return;
+    setIsSavingEdit(true);
+    try {
+      await api.dynamicForms.updateSubmission(editingSubmission.id, editingSubmission);
+      showToast("Đã cập nhật thông tin đăng ký thành công!");
+      setEditingSubmission(null);
+      fetchSubmissions();
+    } catch (err) {
+      console.error("Error updating submission", err);
+      showToast("Lỗi khi cập nhật thông tin!", "error");
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
+
+  const handleDharmaSuffixChange = (subId: string, gender: string, newSuffix: string) => {
+    const prefix = getDharmaPrefix(gender);
+    setDharmaSuffixes((prev) => ({ ...prev, [subId]: newSuffix }));
+    
+    const fullDharmaName = formatFullDharmaName(prefix, newSuffix);
+    
+    // Update submissions state locally so main table displays updated Dharma name immediately
+    setSubmissions((prev) =>
+      prev.map((item) => (item.id === subId ? { ...item, dharmaName: fullDharmaName } : item))
+    );
+
+    setAutoSaveStatus("saving");
+
+    if (saveTimeoutRef.current[subId]) {
+      clearTimeout(saveTimeoutRef.current[subId]);
+    }
+
+    saveTimeoutRef.current[subId] = setTimeout(async () => {
+      try {
+        await api.dynamicForms.updateSubmissionDharmaName(subId, fullDharmaName);
+        setAutoSaveStatus("saved");
+        setTimeout(() => setAutoSaveStatus("idle"), 2000);
+      } catch (err) {
+        console.error("Error auto-saving dharma name", err);
+        setAutoSaveStatus("error");
+      }
+    }, 400);
+  };
+
+  const exportToCSV = () => {
+    if (!form || submissions.length === 0) {
+      showToast("Không có dữ liệu để xuất Excel!", "error");
+      return;
+    }
+
+    const isQuyY = form.formCategory === "QuyY";
+
+    let headers: string[];
+    let rows: string[][];
+
+    if (isQuyY) {
+      headers = ["STT", "Họ tên", "Pháp danh"];
+      rows = submissions.map((sub, idx) => {
+        const prefix = getDharmaPrefix(sub.gender);
+        const suffix = dharmaSuffixes[sub.id] !== undefined ? dharmaSuffixes[sub.id] : parseDharmaName(sub.dharmaName, sub.gender).suffix;
+        const fullDharmaName = formatFullDharmaName(prefix, suffix);
+        return [
+          (idx + 1).toString(),
+          `"${sub.fullName || ""}"`,
+          `"${fullDharmaName}"`
+        ];
+      });
+    } else {
+      headers = ["STT", "Họ và tên", "Số điện thoại"];
+      if (form.showDharmaName) headers.push("Pháp danh");
+      if (form.showBirthYear) headers.push("Năm sinh");
+      if (form.showIdentityCard) headers.push("CCCD");
+      if (form.showGender) headers.push("Giới tính");
+      if (form.showAddress) headers.push("Địa chỉ");
+
+      for (let i = 1; i <= 10; i++) {
+        const lbl = form[`custom${i}_Label`];
+        if (lbl) headers.push(lbl);
+      }
+      headers.push("Trạng thái");
+      headers.push("Thời gian đăng ký");
+
+      rows = submissions.map((sub, idx) => {
+        const row = [(idx + 1).toString(), `"${sub.fullName}"`, `"${sub.phoneNumber}"`];
+        if (form.showDharmaName) row.push(`"${sub.dharmaName || ""}"`);
+        if (form.showBirthYear) row.push(sub.birthYear || "");
+        if (form.showIdentityCard) row.push(`"${sub.identityCard || ""}"`);
+        if (form.showGender) row.push(`"${sub.gender || ""}"`);
+        if (form.showAddress) row.push(`"${sub.address || ""}"`);
+
+        for (let i = 1; i <= 10; i++) {
+          const lbl = form[`custom${i}_Label`];
+          if (lbl) {
+            row.push(`"${sub[`custom${i}_Value`] || ""}"`);
+          }
+        }
+        row.push(`"${sub.status}"`);
+        row.push(`"${new Date(sub.submittedAt).toLocaleString("vi-VN")}"`);
+
+        return row;
+      });
+    }
+
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Danh_sach_${form.slug}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Đã xuất tập tin CSV thành công!");
+  };
+
+  const getCustomLabels = () => {
+    if (!form) return [];
+    const active: Array<{ key: string; label: string }> = [];
+    for (let i = 1; i <= 10; i++) {
+      const lbl = form[`custom${i}_Label`];
+      if (lbl) {
+        active.push({ key: `custom${i}_Value`, label: lbl });
+      }
+    }
+    return active;
+  };
+
+  const activeCustomFields = getCustomLabels();
+
+  return (
+    <div className="flex-1 flex flex-col min-h-0 overflow-hidden space-y-4 font-sans">
+      {/* Toast Notification */}
+      {toast && (
+        <div className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-xl shadow-lg text-white font-medium flex items-center gap-2 animate-in slide-in-from-top duration-300 ${
+          toast.type === "success" ? "bg-emerald-600" : "bg-rose-600"
+        }`}>
+          {toast.type === "success" ? <Check className="h-5 w-5" /> : <ShieldAlert className="h-5 w-5" />}
+          <span>{toast.message}</span>
+        </div>
+      )}
+
+      {/* Search & Table */}
+      <Card className="border border-stone-200 bg-white shadow-xs rounded-2xl flex flex-col flex-1 min-h-0 overflow-hidden">
+        <CardHeader className="px-4 py-3 bg-stone-50/70 border-b border-stone-200 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 shrink-0">
+          <div>
+            <CardTitle className="text-sm font-bold text-stone-900 flex items-center gap-2">
+              <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+              <span>{form?.title || "Chi Tiết Bản Đăng Ký"} ({submissions.length})</span>
+            </CardTitle>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+            <div className="relative w-full sm:w-60">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-stone-400" />
+              <Input
+                placeholder="Tìm theo Tên, SĐT, CCCD..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 text-xs h-9 rounded-xl border-stone-300 font-medium bg-white"
+              />
+            </div>
+
+            <Link to="/admin/forms">
+              <Button variant="outline" size="sm" className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl flex items-center gap-1.5 shadow-xs">
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Quay lại</span>
+              </Button>
+            </Link>
+
+            {canUpdate && form?.formCategory === "QuyY" && (
+              <Button
+                onClick={() => setIsDharmaModalOpen(true)}
+                className="bg-amber-600 hover:bg-amber-700 text-white flex items-center gap-1.5 text-xs font-bold rounded-xl h-9 px-3.5 shadow-xs"
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                <span>Nhập lại pháp danh</span>
+              </Button>
+            )}
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchSubmissions}
+              disabled={loading}
+              className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl flex items-center gap-1.5 shadow-xs"
+            >
+              <Loader2 className={`h-3.5 w-3.5 ${loading ? "animate-spin text-emerald-600" : "text-stone-500"}`} />
+              <span className="hidden sm:inline">Tải lại</span>
+            </Button>
+
+            <Button
+              onClick={exportToCSV}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 text-xs font-bold rounded-xl h-9 px-3.5 shadow-xs"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Xuất Excel</span>
+            </Button>
+          </div>
+        </CardHeader>
+
+        <CardContent className="p-4 flex-1 min-h-0 overflow-hidden">
+          {loading ? (
+            <div className="py-20 text-center text-stone-400 text-sm animate-pulse flex items-center justify-center">
+              Đang tải danh sách bản đăng ký...
+            </div>
+          ) : submissions.length === 0 ? (
+            <div className="py-20 text-center text-stone-400 text-sm flex items-center justify-center">
+              Chưa có ai gửi đăng ký.
+            </div>
+          ) : (
+            <div className="h-full overflow-y-auto border border-stone-200 rounded-xl relative">
+              <Table>
+                <TableHeader className="sticky top-0 bg-stone-100/95 z-20 border-b border-stone-200 shadow-xs">
+                  <TableRow className="h-10">
+                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-12 text-center">STT</TableHead>
+                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Họ và tên</TableHead>
+                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Số điện thoại</TableHead>
+                    {(form?.showDharmaName || form?.formCategory === "QuyY") && <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Pháp danh</TableHead>}
+                    {form?.showBirthYear && <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Năm sinh</TableHead>}
+                    {form?.showIdentityCard && <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Số CCCD</TableHead>}
+                    {form?.showGender && <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Giới tính</TableHead>}
+                    {form?.showAddress && <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Địa chỉ</TableHead>}
+
+                    {/* Active Custom Fields Headers */}
+                    {activeCustomFields.map(cf => (
+                      <TableHead key={cf.key} className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">{cf.label}</TableHead>
+                    ))}
+
+                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Trạng thái</TableHead>
+                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Thời gian gửi</TableHead>
+                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-right">Thao tác</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {submissions.map((sub, idx) => {
+                    const isQuyY = form?.formCategory === "QuyY";
+                    const formattedDharma = isQuyY
+                      ? formatFullDharmaName(
+                          getDharmaPrefix(sub.gender),
+                          dharmaSuffixes[sub.id] !== undefined
+                            ? dharmaSuffixes[sub.id]
+                            : parseDharmaName(sub.dharmaName, sub.gender).suffix
+                        )
+                      : sub.dharmaName || "—";
+
+                    return (
+                      <TableRow key={sub.id} className="hover:bg-stone-50/60">
+                        <TableCell className="font-medium text-stone-600">{idx + 1}</TableCell>
+                        <TableCell className="font-bold text-neutral-800">{sub.fullName}</TableCell>
+                        <TableCell className="text-xs text-stone-700">{sub.phoneNumber}</TableCell>
+                        {(form?.showDharmaName || isQuyY) && (
+                          <TableCell className="font-medium text-amber-900">{formattedDharma}</TableCell>
+                        )}
+                        {form?.showBirthYear && <TableCell>{sub.birthYear || "—"}</TableCell>}
+                        {form?.showIdentityCard && <TableCell className="text-xs text-stone-700">{sub.identityCard || "—"}</TableCell>}
+                        {form?.showGender && <TableCell>{sub.gender || "—"}</TableCell>}
+                        {form?.showAddress && <TableCell className="max-w-[200px] truncate">{sub.address || "—"}</TableCell>}
+
+                        {/* Custom Field Values */}
+                        {activeCustomFields.map(cf => (
+                          <TableCell key={cf.key} className="max-w-[200px] truncate text-xs">
+                            {sub[cf.key] || "—"}
+                          </TableCell>
+                        ))}
+
+                        <TableCell>
+                          <select
+                            value={["Submitted", "Approved", "Rejected"].includes(sub.status) ? sub.status : sub.status}
+                            onChange={(e) => {
+                              if (e.target.value === "__CUSTOM__") {
+                                setCustomStatusModal({
+                                  isOpen: true,
+                                  submissionId: sub.id,
+                                  fullName: sub.fullName,
+                                  customText: ["Submitted", "Approved", "Rejected"].includes(sub.status) ? "" : sub.status,
+                                });
+                              } else {
+                                handleStatusChange(sub.id, e.target.value);
+                              }
+                            }}
+                            className="text-[10px] border border-stone-200 rounded px-2 py-1 bg-white text-stone-800 cursor-pointer focus:ring-1 focus:ring-primary max-w-[150px]"
+                          >
+                            <option value="Submitted">Đã tiếp nhận</option>
+                            <option value="Approved">Đã duyệt</option>
+                            <option value="Rejected">Từ chối</option>
+                            {!["Submitted", "Approved", "Rejected"].includes(sub.status) && (
+                              <option value={sub.status}>{sub.status}</option>
+                            )}
+                            <option value="__CUSTOM__">✏️ Tùy chọn (Nhập text...)</option>
+                          </select>
+                        </TableCell>
+
+                        <TableCell className="text-xs text-stone-500">
+                          {new Date(sub.submittedAt).toLocaleString("vi-VN")}
+                        </TableCell>
+
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-1">
+                            {canUpdate && (
+                              <button
+                                onClick={() => setEditingSubmission({ ...sub })}
+                                className="p-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-md"
+                                title="Sửa thông tin người dùng đã nhập"
+                              >
+                                <Edit2 className="h-4 w-4" />
+                              </button>
+                            )}
+                            {canDelete && (
+                              <button
+                                onClick={() => handleDeleteSubmission(sub.id, sub.fullName)}
+                                className="p-1.5 text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-md"
+                                title="Xóa bản đăng ký"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Modal Nhập Lại Pháp Danh (Dành riêng cho Form Quy Y) */}
+      {isDharmaModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+            {/* Modal Header */}
+            <div className="p-4 sm:p-5 border-b border-stone-100 flex items-center justify-between bg-stone-50/80">
+              <div>
+                <div className="flex items-center gap-2">
+                  <BookOpen className="h-5 w-5 text-amber-600" />
+                  <h2 className="text-lg font-bold text-stone-850">Nhập Lại Pháp Danh - Form Quy Y</h2>
+                </div>
+                <p className="text-xs text-stone-500 mt-1">
+                  Hệ thống điền sẵn tiền tố <span className="font-semibold text-amber-700">Nguyện</span> (Nam) và <span className="font-semibold text-amber-700">Tín</span> (Nữ) cố định. Nhập tự động lưu tức thì vào cơ sở dữ liệu.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                {/* Auto save indicator */}
+                <div className="text-xs font-medium flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-100 text-stone-600">
+                  {autoSaveStatus === "saving" && (
+                    <>
+                      <RefreshCw className="h-3.5 w-3.5 animate-spin text-amber-600" />
+                      <span className="text-amber-600">Đang lưu...</span>
+                    </>
+                  )}
+                  {autoSaveStatus === "saved" && (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      <span className="text-emerald-600">Đã tự động lưu!</span>
+                    </>
+                  )}
+                  {autoSaveStatus === "idle" && (
+                    <>
+                      <Sparkles className="h-3.5 w-3.5 text-stone-400" />
+                      <span>Tự động lưu khi nhập</span>
+                    </>
+                  )}
+                  {autoSaveStatus === "error" && (
+                    <>
+                      <ShieldAlert className="h-3.5 w-3.5 text-rose-600" />
+                      <span className="text-rose-600">Lỗi lưu dữ liệu</span>
+                    </>
+                  )}
+                </div>
+
+                <button
+                  onClick={() => setIsDharmaModalOpen(false)}
+                  className="text-stone-400 hover:text-stone-600 p-1.5 hover:bg-stone-200/60 rounded-lg transition-colors"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Content - Scrollable Table */}
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4">
+              {submissions.length === 0 ? (
+                <div className="text-center py-12 text-stone-400 text-sm">Chưa có ai đăng ký form quy y này.</div>
+              ) : (
+                <div className="border border-stone-200 rounded-lg overflow-hidden">
+                  <Table>
+                    <TableHeader className="bg-stone-100/70">
+                      <TableRow>
+                        <TableHead className="w-[50px] text-center">STT</TableHead>
+                        <TableHead>Họ và tên</TableHead>
+                        <TableHead className="w-[100px]">Giới tính</TableHead>
+                        <TableHead className="min-w-[280px]">Pháp danh (Tiền tố cố định)</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {submissions.map((sub, idx) => {
+                        const prefix = getDharmaPrefix(sub.gender);
+                        const suffix = dharmaSuffixes[sub.id] ?? parseDharmaName(sub.dharmaName, sub.gender).suffix;
+                        const isFemale = isFemaleGender(sub.gender);
+
+                        return (
+                          <TableRow key={sub.id} className="hover:bg-amber-50/20">
+                            <TableCell className="text-center font-medium text-stone-500 text-xs">{idx + 1}</TableCell>
+                            <TableCell className="font-bold text-stone-850 text-sm">{sub.fullName}</TableCell>
+                            <TableCell>
+                              <span className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
+                                isFemale ? "bg-pink-50 text-pink-700 border-pink-200" : "bg-sky-50 text-sky-700 border-sky-200"
+                              }`}>
+                                {sub.gender || "Nam"}
+                              </span>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center border border-stone-300 rounded-md overflow-hidden bg-white focus-within:ring-2 focus-within:ring-amber-500 focus-within:border-amber-500 transition-all">
+                                <span className={`px-3 py-1.5 text-xs font-bold select-none border-r ${
+                                  isFemale ? "bg-pink-100 text-pink-800 border-pink-300" : "bg-amber-100 text-amber-800 border-amber-300"
+                                }`}>
+                                  {prefix}
+                                </span>
+                                <Input
+                                  type="text"
+                                  value={suffix}
+                                  onChange={(e) => handleDharmaSuffixChange(sub.id, sub.gender, e.target.value)}
+                                  placeholder="Nhập tên pháp danh (ví dụ: Đức, Tâm...)"
+                                  className="border-0 focus-visible:ring-0 rounded-none text-xs h-8 text-stone-850 font-medium"
+                                />
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 border-t border-stone-100 bg-stone-50/80 flex items-center justify-between">
+              <p className="text-xs text-stone-500">
+                Tổng số tu sinh quy y: <strong className="text-stone-850">{submissions.length}</strong>
+              </p>
+              <Button
+                onClick={() => setIsDharmaModalOpen(false)}
+                className="bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs"
+              >
+                Hoàn tất & Đóng
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Custom Status */}
+      {customStatusModal?.isOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl animate-in fade-in zoom-in duration-200">
+            <div className="flex items-center justify-between border-b pb-3">
+              <h3 className="text-base font-bold text-stone-850 flex items-center gap-2">
+                <Edit3 className="h-5 w-5 text-primary" />
+                Cập Nhật Trạng Thái Tùy Chọn
+              </h3>
+              <button
+                onClick={() => setCustomStatusModal(null)}
+                className="text-stone-400 hover:text-stone-600 p-1 rounded-lg"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div>
+              <p className="text-xs text-stone-600 mb-2">
+                Nhập trạng thái tùy chỉnh cho bản đăng ký của <strong className="text-stone-900">{customStatusModal.fullName}</strong>:
+              </p>
+              <Input
+                type="text"
+                placeholder="VD: Đã gọi điện, Đã gửi email, Chờ bổ sung CCCD..."
+                value={customStatusModal.customText}
+                onChange={(e) =>
+                  setCustomStatusModal((prev) =>
+                    prev ? { ...prev, customText: e.target.value } : null
+                  )
+                }
+                className="text-xs"
+                autoFocus
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && customStatusModal.customText.trim()) {
+                    handleStatusChange(customStatusModal.submissionId, customStatusModal.customText.trim());
+                    setCustomStatusModal(null);
+                  }
+                }}
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCustomStatusModal(null)}
+                className="text-xs"
+              >
+                Hủy
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => {
+                  if (!customStatusModal.customText.trim()) return;
+                  handleStatusChange(customStatusModal.submissionId, customStatusModal.customText.trim());
+                  setCustomStatusModal(null);
+                }}
+                className="bg-primary hover:bg-primary/90 text-white text-xs font-semibold"
+              >
+                Lưu Trạng Thái
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Chỉnh Sửa Thông Tin Đăng Ký (Full Edit Submission) */}
+      {editingSubmission && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+            {/* Modal Header */}
+            <div className="p-4 sm:p-5 border-b border-stone-100 flex items-center justify-between bg-stone-50/80">
+              <div>
+                <h2 className="text-lg font-bold text-stone-850 flex items-center gap-2">
+                  <Edit2 className="h-5 w-5 text-primary" />
+                  Chỉnh Sửa Thông Tin Đăng Ký
+                </h2>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  Cập nhật thông tin cho người đăng ký <strong className="text-stone-800">{editingSubmission.fullName}</strong>
+                </p>
+              </div>
+              <button
+                onClick={() => setEditingSubmission(null)}
+                className="text-stone-400 hover:text-stone-600 p-1.5 hover:bg-stone-200/60 rounded-lg transition-colors"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Modal Content Form */}
+            <form onSubmit={handleSaveSubmissionEdit} className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4">
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-xs font-semibold text-stone-700">Họ và tên *</Label>
+                  <Input
+                    type="text"
+                    required
+                    value={editingSubmission.fullName || ""}
+                    onChange={(e) => setEditingSubmission({ ...editingSubmission, fullName: e.target.value })}
+                    className="text-xs mt-1"
+                  />
+                </div>
+
+                <div>
+                  <Label className="text-xs font-semibold text-stone-700">Số điện thoại *</Label>
+                  <Input
+                    type="text"
+                    required
+                    value={editingSubmission.phoneNumber || ""}
+                    onChange={(e) => setEditingSubmission({ ...editingSubmission, phoneNumber: e.target.value })}
+                    className="text-xs mt-1"
+                  />
+                </div>
+
+                <div>
+                  <Label className="text-xs font-semibold text-stone-700">Pháp danh</Label>
+                  <Input
+                    type="text"
+                    value={editingSubmission.dharmaName || ""}
+                    onChange={(e) => setEditingSubmission({ ...editingSubmission, dharmaName: e.target.value })}
+                    className="text-xs mt-1"
+                  />
+                </div>
+
+                <div>
+                  <Label className="text-xs font-semibold text-stone-700">Giới tính</Label>
+                  <select
+                    value={editingSubmission.gender || "Nam"}
+                    onChange={(e) => setEditingSubmission({ ...editingSubmission, gender: e.target.value })}
+                    className="w-full h-9 border border-stone-200 rounded-md px-3 text-xs bg-white text-stone-800 mt-1"
+                  >
+                    <option value="Nam">Nam</option>
+                    <option value="Nữ">Nữ</option>
+                  </select>
+                </div>
+
+                <div>
+                  <Label className="text-xs font-semibold text-stone-700">Năm sinh</Label>
+                  <Input
+                    type="number"
+                    value={editingSubmission.birthYear || ""}
+                    onChange={(e) => setEditingSubmission({ ...editingSubmission, birthYear: e.target.value ? parseInt(e.target.value) : null })}
+                    className="text-xs mt-1"
+                  />
+                </div>
+
+                <div>
+                  <Label className="text-xs font-semibold text-stone-700">Số CCCD</Label>
+                  <Input
+                    type="text"
+                    value={editingSubmission.identityCard || ""}
+                    onChange={(e) => setEditingSubmission({ ...editingSubmission, identityCard: e.target.value })}
+                    className="text-xs mt-1"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label className="text-xs font-semibold text-stone-700">Địa chỉ</Label>
+                <Input
+                  type="text"
+                  value={editingSubmission.address || ""}
+                  onChange={(e) => setEditingSubmission({ ...editingSubmission, address: e.target.value })}
+                  className="text-xs mt-1"
+                />
+              </div>
+
+              {/* Dynamic Custom Fields */}
+              {activeCustomFields.length > 0 && (
+                <div className="pt-3 border-t border-stone-100 space-y-3">
+                  <h4 className="text-xs font-bold text-stone-700 uppercase tracking-wider">Thông tin bổ sung</h4>
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    {activeCustomFields.map((cf) => {
+                      const key = cf.key;
+                      return (
+                        <div key={key}>
+                          <Label className="text-xs font-semibold text-stone-700">{cf.label}</Label>
+                          <Input
+                            type="text"
+                            value={editingSubmission[key] || ""}
+                            onChange={(e) => setEditingSubmission({ ...editingSubmission, [key]: e.target.value })}
+                            className="text-xs mt-1"
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Buttons */}
+              <div className="pt-4 border-t border-stone-100 flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setEditingSubmission(null)}
+                  className="text-xs"
+                >
+                  Hủy bỏ
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isSavingEdit}
+                  className="bg-primary hover:bg-primary/90 text-white font-semibold text-xs"
+                >
+                  {isSavingEdit ? "Đang lưu..." : "Lưu Thay Đổi"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Submission Confirm Modal */}
+      <ConfirmModal
+        isOpen={deleteModal.isOpen}
+        onClose={() => setDeleteModal((prev) => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmDeleteSubmission}
+        title="Xác nhận xóa bản đăng ký"
+        description="Bạn có chắc chắn muốn xóa bản đăng ký này khỏi hệ thống? Dữ liệu không thể hoàn tác."
+        itemName={deleteModal.fullName}
+        confirmText="Xác Nhận Xóa"
+        cancelText="Hủy Bỏ"
+        loading={deleteModal.loading}
+        variant="destructive"
+      />
+    </div>
+  );
+};

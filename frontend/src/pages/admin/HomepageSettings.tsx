@@ -25,6 +25,10 @@ import {
   LayoutGrid,
 } from "lucide-react";
 
+import { Toast, type ToastMessage } from "@/components/ui/Toast";
+import { AdminTabs } from "@/components/admin/AdminTabs";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+
 // ─── Utility: Extract YouTube video ID ────────────────────────────────────────
 function extractYoutubeId(url: string): string | null {
   if (!url) return null;
@@ -41,29 +45,13 @@ function extractYoutubeId(url: string): string | null {
 
 // ─── Toast ────────────────────────────────────────────────────────────────────
 function useToast() {
-  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
-  const showToast = useCallback((message: string, type: "success" | "error" = "success") => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const showToast = useCallback((message: string, type: "success" | "error" | "info" = "success") => {
+    setToast({ id: Date.now().toString(), message, type });
+    setTimeout(() => setToast(null), 4000);
   }, []);
-  return { toast, showToast };
+  return { toast, setToast, showToast };
 }
-
-// ─── Shared Tab Button ─────────────────────────────────────────────────────────
-const TabBtn: React.FC<{ active: boolean; onClick: () => void; icon: React.ReactNode; label: string }> = ({
-  active, onClick, icon, label,
-}) => (
-  <button
-    onClick={onClick}
-    className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${active
-      ? "bg-primary text-white shadow-sm"
-      : "text-stone-600 hover:bg-stone-100 hover:text-stone-800"
-      }`}
-  >
-    {icon}
-    {label}
-  </button>
-);
 
 // ─── Image Selector Component ──────────────────────────────────────────────────
 const ImageSelector: React.FC<{
@@ -227,13 +215,28 @@ const HeroTab: React.FC<{ showToast: (msg: string, type?: "success" | "error") =
     } catch { showToast("Lỗi lưu dữ liệu", "error"); }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Bạn có chắc muốn xóa slide này?")) return;
+  const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; id: string; title: string; loading: boolean }>({
+    isOpen: false,
+    id: "",
+    title: "",
+    loading: false,
+  });
+
+  const handleDelete = (id: string, title?: string) => {
+    setDeleteModal({ isOpen: true, id, title: title || "Slide Hero", loading: false });
+  };
+
+  const confirmDelete = async () => {
+    setDeleteModal((prev) => ({ ...prev, loading: true }));
     try {
-      await api.heroSettings.delete(id);
+      await api.heroSettings.delete(deleteModal.id);
       showToast("Đã xóa slide!");
+      setDeleteModal((prev) => ({ ...prev, isOpen: false, loading: false }));
       load();
-    } catch { showToast("Lỗi xóa", "error"); }
+    } catch {
+      showToast("Lỗi xóa", "error");
+      setDeleteModal((prev) => ({ ...prev, loading: false }));
+    }
   };
 
   const toggleActive = async (item: any) => {
@@ -365,7 +368,7 @@ const HeroTab: React.FC<{ showToast: (msg: string, type?: "success" | "error") =
                 <Button variant="ghost" size="sm" onClick={() => startEdit(item)} className="h-8 w-8 p-0 text-stone-400 hover:text-primary">
                   <Edit className="h-3.5 w-3.5" />
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => handleDelete(item.id)} className="h-8 w-8 p-0 text-stone-400 hover:text-red-500">
+                <Button variant="ghost" size="sm" onClick={() => handleDelete(item.id, item.title)} className="h-8 w-8 p-0 text-stone-400 hover:text-red-500">
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -373,6 +376,19 @@ const HeroTab: React.FC<{ showToast: (msg: string, type?: "success" | "error") =
           ))}
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={deleteModal.isOpen}
+        onClose={() => setDeleteModal((prev) => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmDelete}
+        title="Xác nhận xóa slide"
+        description="Bạn có chắc chắn muốn xóa slide Hero này khỏi trang chủ?"
+        itemName={deleteModal.title}
+        confirmText="Xác Nhận Xóa"
+        cancelText="Hủy Bỏ"
+        loading={deleteModal.loading}
+        variant="destructive"
+      />
     </div>
   );
 };
@@ -410,10 +426,28 @@ const GalleryTab: React.FC<{ showToast: (msg: string, type?: "success" | "error"
     } catch { showToast("Lỗi lưu dữ liệu", "error"); }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Xóa ảnh này khỏi Gallery?")) return;
-    try { await api.galleryImages.delete(id); showToast("Đã xóa ảnh!"); load(); }
-    catch { showToast("Lỗi xóa", "error"); }
+  const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; id: string; title: string; loading: boolean }>({
+    isOpen: false,
+    id: "",
+    title: "",
+    loading: false,
+  });
+
+  const handleDelete = (id: string, title?: string) => {
+    setDeleteModal({ isOpen: true, id, title: title || "Ảnh Gallery", loading: false });
+  };
+
+  const confirmDelete = async () => {
+    setDeleteModal((prev) => ({ ...prev, loading: true }));
+    try {
+      await api.galleryImages.delete(deleteModal.id);
+      showToast("Đã xóa ảnh!");
+      setDeleteModal((prev) => ({ ...prev, isOpen: false, loading: false }));
+      load();
+    } catch {
+      showToast("Lỗi xóa", "error");
+      setDeleteModal((prev) => ({ ...prev, loading: false }));
+    }
   };
 
   if (loading) return <div className="py-12 text-center text-stone-400 animate-pulse">Đang tải...</div>;
@@ -517,7 +551,7 @@ const GalleryTab: React.FC<{ showToast: (msg: string, type?: "success" | "error"
                   <Button variant="ghost" size="sm" onClick={() => startEdit(item)} className="h-7 w-7 p-0 bg-white/20 hover:bg-white/40 text-white">
                     <Edit className="h-3 w-3" />
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={() => handleDelete(item.id)} className="h-7 w-7 p-0 bg-white/20 hover:bg-red-500/80 text-white">
+                  <Button variant="ghost" size="sm" onClick={() => handleDelete(item.id, item.title)} className="h-7 w-7 p-0 bg-white/20 hover:bg-red-500/80 text-white">
                     <Trash2 className="h-3 w-3" />
                   </Button>
                 </div>
@@ -529,6 +563,19 @@ const GalleryTab: React.FC<{ showToast: (msg: string, type?: "success" | "error"
           ))}
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={deleteModal.isOpen}
+        onClose={() => setDeleteModal((prev) => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmDelete}
+        title="Xác nhận xóa ảnh Gallery"
+        description="Bạn có chắc chắn muốn xóa ảnh này khỏi Gallery trang chủ?"
+        itemName={deleteModal.title}
+        confirmText="Xác Nhận Xóa"
+        cancelText="Hủy Bỏ"
+        loading={deleteModal.loading}
+        variant="destructive"
+      />
     </div>
   );
 };
@@ -574,10 +621,28 @@ const VideoTab: React.FC<{ showToast: (msg: string, type?: "success" | "error") 
     } catch { showToast("Lỗi lưu dữ liệu", "error"); }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Xóa video này khỏi Playlist?")) return;
-    try { await api.videoPlaylists.delete(id); showToast("Đã xóa video!"); load(); }
-    catch { showToast("Lỗi xóa", "error"); }
+  const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; id: string; title: string; loading: boolean }>({
+    isOpen: false,
+    id: "",
+    title: "",
+    loading: false,
+  });
+
+  const handleDelete = (id: string, title?: string) => {
+    setDeleteModal({ isOpen: true, id, title: title || "Video Playlist", loading: false });
+  };
+
+  const confirmDelete = async () => {
+    setDeleteModal((prev) => ({ ...prev, loading: true }));
+    try {
+      await api.videoPlaylists.delete(deleteModal.id);
+      showToast("Đã xóa video!");
+      setDeleteModal((prev) => ({ ...prev, isOpen: false, loading: false }));
+      load();
+    } catch {
+      showToast("Lỗi xóa", "error");
+      setDeleteModal((prev) => ({ ...prev, loading: false }));
+    }
   };
 
   const toggleActive = async (item: any) => {
@@ -726,7 +791,7 @@ const VideoTab: React.FC<{ showToast: (msg: string, type?: "success" | "error") 
                   <Button variant="ghost" size="sm" onClick={() => startEdit(item)} className="h-8 w-8 p-0 text-stone-400 hover:text-primary">
                     <Edit className="h-3.5 w-3.5" />
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={() => handleDelete(item.id)} className="h-8 w-8 p-0 text-stone-400 hover:text-red-500">
+                  <Button variant="ghost" size="sm" onClick={() => handleDelete(item.id, item.title)} className="h-8 w-8 p-0 text-stone-400 hover:text-red-500">
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>
@@ -735,6 +800,19 @@ const VideoTab: React.FC<{ showToast: (msg: string, type?: "success" | "error") 
           })}
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={deleteModal.isOpen}
+        onClose={() => setDeleteModal((prev) => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmDelete}
+        title="Xác nhận xóa video"
+        description="Bạn có chắc chắn muốn xóa video này khỏi Playlist trang chủ?"
+        itemName={deleteModal.title}
+        confirmText="Xác Nhận Xóa"
+        cancelText="Hủy Bỏ"
+        loading={deleteModal.loading}
+        variant="destructive"
+      />
     </div>
   );
 };
@@ -817,11 +895,28 @@ const CategoryBlocksTab: React.FC<{ showToast: (msg: string, type?: "success" | 
     setShowForm(true);
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Xóa block danh mục này?")) return;
-    const newBlocks = blocks.filter(b => b.id !== id);
-    await saveBlocks(newBlocks);
-    showToast("Đã xóa block!");
+  const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; id: string; title: string; loading: boolean }>({
+    isOpen: false,
+    id: "",
+    title: "",
+    loading: false,
+  });
+
+  const handleDelete = (id: string, title?: string) => {
+    setDeleteModal({ isOpen: true, id, title: title || "Block Danh Mục", loading: false });
+  };
+
+  const confirmDelete = async () => {
+    setDeleteModal((prev) => ({ ...prev, loading: true }));
+    try {
+      const newBlocks = blocks.filter(b => b.id !== deleteModal.id);
+      await saveBlocks(newBlocks);
+      showToast("Đã xóa block!");
+      setDeleteModal((prev) => ({ ...prev, isOpen: false, loading: false }));
+    } catch {
+      showToast("Lỗi xóa", "error");
+      setDeleteModal((prev) => ({ ...prev, loading: false }));
+    }
   };
 
   const toggleActive = async (block: any) => {
@@ -931,7 +1026,7 @@ const CategoryBlocksTab: React.FC<{ showToast: (msg: string, type?: "success" | 
                 <Button variant="ghost" size="sm" onClick={() => startEdit(block)} className="h-8 w-8 p-0 text-stone-400 hover:text-primary">
                   <Edit className="h-3.5 w-3.5" />
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => handleDelete(block.id)} className="h-8 w-8 p-0 text-stone-400 hover:text-red-500">
+                <Button variant="ghost" size="sm" onClick={() => handleDelete(block.id, block.categoryName)} className="h-8 w-8 p-0 text-stone-400 hover:text-red-500">
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -939,6 +1034,19 @@ const CategoryBlocksTab: React.FC<{ showToast: (msg: string, type?: "success" | 
           ))}
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={deleteModal.isOpen}
+        onClose={() => setDeleteModal((prev) => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmDelete}
+        title="Xác nhận xóa block danh mục"
+        description="Bạn có chắc chắn muốn xóa block danh mục bài viết này khỏi trang chủ?"
+        itemName={deleteModal.title}
+        confirmText="Xác Nhận Xóa"
+        cancelText="Hủy Bỏ"
+        loading={deleteModal.loading}
+        variant="destructive"
+      />
     </div>
   );
 };
@@ -948,61 +1056,38 @@ type TabKey = "hero" | "gallery" | "videos" | "categories";
 
 export const HomepageSettings: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>("hero");
-  const { toast, showToast } = useToast();
+  const { toast, setToast, showToast } = useToast();
+
+  const tabs = [
+    { id: "hero", label: "Hero Section", icon: LayoutTemplate },
+    { id: "gallery", label: "Gallery Ảnh", icon: ImageIcon },
+    { id: "videos", label: "Playlist Video", icon: PlayCircle },
+    { id: "categories", label: "Danh mục Nổi bật", icon: LayoutGrid },
+  ];
 
   return (
-    <div className="h-[calc(100vh-112px)] flex flex-col font-sans overflow-hidden">
+    <div className="flex-1 flex flex-col min-h-0 overflow-hidden font-sans">
       {/* Toast */}
-      {toast && (
-        <div className="fixed top-4 right-4 z-50 animate-in slide-in-from-top-4 duration-300">
-          <div className={`flex items-center gap-2 px-4 py-3 rounded-lg shadow-lg text-sm font-semibold border ${toast.type === "success"
-            ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-            : "bg-red-50 border-red-200 text-red-800"
-            }`}>
-            {toast.type === "success" ? "✓" : "✗"} {toast.message}
-          </div>
-        </div>
-      )}
+      <Toast toast={toast} onClose={() => setToast(null)} />
 
-      {/* Tabs Navigation */}
-      <div className="bg-stone-50 border-b border-stone-200 px-6 py-3 flex-shrink-0">
-        <div className="flex gap-1 p-1 bg-white border border-stone-200 rounded-xl w-fit shadow-sm">
-          <TabBtn
-            active={activeTab === "hero"}
-            onClick={() => setActiveTab("hero")}
-            icon={<LayoutTemplate className="h-4 w-4" />}
-            label="Hero Section"
-          />
-          <TabBtn
-            active={activeTab === "gallery"}
-            onClick={() => setActiveTab("gallery")}
-            icon={<ImageIcon className="h-4 w-4" />}
-            label="Gallery Ảnh"
-          />
-          <TabBtn
-            active={activeTab === "videos"}
-            onClick={() => setActiveTab("videos")}
-            icon={<PlayCircle className="h-4 w-4" />}
-            label="Playlist Video"
-          />
-          <TabBtn
-            active={activeTab === "categories"}
-            onClick={() => setActiveTab("categories")}
-            icon={<LayoutGrid className="h-4 w-4" />}
-            label="Danh mục Nổi bật"
+      <Card className="border border-stone-200 bg-white flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs rounded-2xl">
+        {/* Tabs Navigation */}
+        <div className="bg-stone-50/70 border-b border-stone-200 p-2.5 shrink-0 flex items-center">
+          <AdminTabs
+            tabs={tabs}
+            activeTab={activeTab}
+            onChange={(tab) => setActiveTab(tab as TabKey)}
           />
         </div>
-      </div>
 
-      {/* Tab Content – scrollable */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="p-6">
+        {/* Tab Content – scrollable */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 min-h-0">
           {activeTab === "hero" && <HeroTab showToast={showToast} />}
           {activeTab === "gallery" && <GalleryTab showToast={showToast} />}
           {activeTab === "videos" && <VideoTab showToast={showToast} />}
           {activeTab === "categories" && <CategoryBlocksTab showToast={showToast} />}
         </div>
-      </div>
+      </Card>
     </div>
   );
 };

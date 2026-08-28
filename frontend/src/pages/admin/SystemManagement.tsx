@@ -3,14 +3,26 @@ import { api } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Settings, Key, ShieldCheck, UserPlus, Edit, Trash2, X } from "lucide-react";
+import { Settings, Key, ShieldCheck, UserPlus, Edit, Trash2, X, Loader2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { Toast, type ToastMessage } from "@/components/ui/Toast";
 
 export const SystemManagement: React.FC = () => {
   const { hasPermission } = useAuth();
   const [users, setUsers] = useState<any[]>([]);
   const [permissions, setPermissions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const showToast = (message: string, type: "success" | "error" | "info" = "success") => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  // Confirm delete state
+  const [deletingUserItem, setDeletingUserItem] = useState<any | null>(null);
+  const [deletingLoading, setDeletingLoading] = useState(false);
 
   // User Add/Edit Modal states
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
@@ -97,7 +109,7 @@ export const SystemManagement: React.FC = () => {
       } else {
         // Create mode
         if (!userForm.username || !userForm.password || !userForm.fullName || !userForm.email) {
-          alert("Vui lòng nhập đầy đủ thông tin!");
+          showToast("Vui lòng nhập đầy đủ thông tin!", "error");
           setSavingUser(false);
           return;
         }
@@ -124,30 +136,36 @@ export const SystemManagement: React.FC = () => {
         });
       }
       setIsUserModalOpen(false);
+      showToast("Lưu thông tin thành viên thành công!");
       await fetchData();
     } catch (err: any) {
       console.error("Error saving user", err);
-      alert(err.message || "Lưu thông tin thành viên thất bại!");
+      showToast(err.message || "Lưu thông tin thành viên thất bại!", "error");
     } finally {
       setSavingUser(false);
     }
   };
 
-  const handleDeleteUser = async (user: any) => {
+  const handleDeleteUser = (user: any) => {
     const currentAdmin = api.auth.getCurrentUser();
     if (user.id === currentAdmin?.id) {
-      alert("Bạn không thể tự xóa tài khoản của chính mình!");
+      showToast("Bạn không thể tự xóa tài khoản của chính mình!", "error");
       return;
     }
+    setDeletingUserItem(user);
+  };
 
-    if (confirm(`Bạn có chắc chắn muốn xóa tài khoản "${user.fullName}" (${user.username}) không? Hành động này sẽ xóa mọi phân quyền liên kết.`)) {
-      try {
-        await api.system.deleteUser(user.id);
-        await fetchData();
-      } catch (err: any) {
-        console.error("Error deleting user", err);
-        alert(err.message || "Xóa thành viên thất bại!");
-      }
+  const confirmDeleteUser = async () => {
+    if (!deletingUserItem) return;
+    setDeletingLoading(true);
+    try {
+      await api.system.deleteUser(deletingUserItem.id);
+      setDeletingUserItem(null);
+      await fetchData();
+    } catch (err: any) {
+      console.error("Error deleting user", err);
+    } finally {
+      setDeletingLoading(false);
     }
   };
 
@@ -182,6 +200,28 @@ export const SystemManagement: React.FC = () => {
     );
   };
 
+  const handleSetAllPermissions = (type: "all" | "none" | "readOnly") => {
+    setTempPermissions(
+      tempPermissions.map((tp) => ({
+        ...tp,
+        canRead: type === "all" || type === "readOnly",
+        canCreate: type === "all",
+        canUpdate: type === "all",
+        canDelete: type === "all",
+      }))
+    );
+  };
+
+  const handleToggleColumn = (field: "canRead" | "canCreate" | "canUpdate" | "canDelete") => {
+    const allChecked = tempPermissions.every((tp) => tp[field]);
+    setTempPermissions(
+      tempPermissions.map((tp) => ({
+        ...tp,
+        [field]: !allChecked,
+      }))
+    );
+  };
+
   const handleSavePermissions = async () => {
     if (!selectedUser) return;
     setSavingPermissions(true);
@@ -195,34 +235,61 @@ export const SystemManagement: React.FC = () => {
       }));
       await api.system.updateUserPermissions(selectedUser.id, payload);
       setSelectedUser(null);
+      showToast("Cập nhật quyền chức năng thành công!");
       await fetchData();
     } catch (err) {
       console.error("Error updating user permissions", err);
-      alert("Cập nhật quyền chức năng thất bại!");
+      showToast("Cập nhật quyền chức năng thất bại!", "error");
     } finally {
       setSavingPermissions(false);
     }
   };
 
+  // Group permissions for modal rendering
+  const groupedPermissions = React.useMemo(() => {
+    const groups: Record<string, typeof tempPermissions> = {};
+    tempPermissions.forEach((tp) => {
+      const g = tp.groupName || "Chức năng khác";
+      if (!groups[g]) groups[g] = [];
+      groups[g].push(tp);
+    });
+    return groups;
+  }, [tempPermissions]);
+
   return (
-    <div className="font-sans">
-      <Card className="border border-stone-200 bg-white">
-        <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-stone-100">
-          <div className="space-y-1">
-            <CardTitle className="font-heading text-lg text-neutral-800 flex items-center gap-2">
-              <Settings className="h-5 w-5 text-primary" /> Quản Lý Thành Viên & Phân Quyền
+    <div className="flex-1 flex flex-col min-h-0 overflow-hidden font-sans">
+      <Card className="border border-stone-200 bg-white flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs rounded-2xl">
+        <CardHeader className="bg-stone-50/70 border-b border-stone-200 px-4 py-3 shrink-0 flex flex-row items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Settings className="h-4 w-4 text-emerald-600" />
+            <CardTitle className="text-sm font-bold text-stone-900">
+              Danh Sách Tài Khoản ({users.length})
             </CardTitle>
-            <CardDescription className="text-xs">
-              Xem danh sách người dùng đã đăng ký, thêm mới, sửa đổi thông tin hoặc gán ma trận phân quyền chi tiết (CRUD) cho từng tài khoản.
-            </CardDescription>
           </div>
-          {hasPermission("ManageSystem", "create") && (
-            <Button onClick={handleOpenCreateUser} className="text-xs bg-primary hover:bg-primary/90 flex items-center gap-1.5 h-9 shrink-0 text-white">
-              <UserPlus className="h-4 w-4" /> Thêm thành viên
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchData}
+              disabled={loading}
+              className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl flex items-center gap-1.5 shadow-xs shrink-0"
+            >
+              <Loader2 className={`h-3.5 w-3.5 ${loading ? "animate-spin text-emerald-600" : "text-stone-500"}`} />
+              <span className="hidden sm:inline">Tải lại</span>
             </Button>
-          )}
+            {hasPermission("ManageSystem", "create") && (
+              <Button
+                onClick={handleOpenCreateUser}
+                className="text-xs bg-emerald-600 hover:bg-emerald-700 font-bold rounded-xl flex items-center gap-1.5 h-9 px-3.5 shrink-0 text-white shadow-xs"
+              >
+                <UserPlus className="h-4 w-4" />
+                <span>Thêm thành viên</span>
+              </Button>
+            )}
+          </div>
         </CardHeader>
-        <CardContent className="p-0">
+        <CardContent className="p-4 flex-1 min-h-0 overflow-hidden">
           {loading ? (
             <div className="py-20 text-center text-stone-400 text-sm animate-pulse">
               Đang tải danh sách người dùng...
@@ -232,32 +299,33 @@ export const SystemManagement: React.FC = () => {
               Không tìm thấy tài khoản người dùng nào.
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="text-center">#</TableHead>
-                  <TableHead>Tên đầy đủ</TableHead>
-                  <TableHead>Tên đăng nhập</TableHead>
-                  <TableHead>Vai trò</TableHead>
-                  <TableHead>Trạng thái</TableHead>
-                  <TableHead className="text-right">Hành động</TableHead>
+            <div className="h-full overflow-y-auto border border-stone-200 rounded-xl relative">
+              <Table>
+                <TableHeader className="sticky top-0 bg-stone-100/95 z-20 border-b border-stone-200 shadow-xs">
+                  <TableRow className="h-10">
+                  <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center w-12">STT</TableHead>
+                  <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Tên đầy đủ</TableHead>
+                  <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Tên đăng nhập</TableHead>
+                  <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Vai trò</TableHead>
+                  <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Trạng thái</TableHead>
+                  <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-right">Thao tác</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {users.map((u, index) => {
                   return (
-                    <TableRow key={u.id}>
-                      <TableCell className="font-medium text-stone-850 text-center text-sm">{index + 1}</TableCell>
-                      <TableCell className="font-medium text-stone-850 text-sm">{u.fullName}</TableCell>
-                      <TableCell className="text-xs text-stone-500 font-semibold">{u.username}</TableCell>
+                    <TableRow key={u.id} className="hover:bg-emerald-50/40 text-xs transition-colors border-b border-stone-100">
+                      <TableCell className="font-bold text-stone-700 text-center">{index + 1}</TableCell>
+                      <TableCell className="font-bold text-stone-900">{u.fullName}</TableCell>
+                      <TableCell className="text-xs text-stone-600 font-semibold">{u.username}</TableCell>
                       <TableCell>
                         <div className="flex gap-1.5 flex-wrap">
                           {u.roles && u.roles.map((role: string) => (
                             <span
                               key={role}
-                              className={`px-1.5 py-0.5 rounded text-[10px] font-semibold tracking-wider ${role.toLowerCase() === "admin"
-                                ? "bg-rose-50 text-rose-600 border border-rose-100"
-                                : "bg-primary/10 text-primary"
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider ${role.toLowerCase() === "admin"
+                                ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                : "bg-emerald-50 text-emerald-800 border border-emerald-200"
                                 }`}
                             >
                               {role.toUpperCase()}
@@ -267,27 +335,26 @@ export const SystemManagement: React.FC = () => {
                       </TableCell>
                       <TableCell>
                         {u.isActive ? (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold tracking-wider bg-emerald-50 text-emerald-600 border border-emerald-100">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
                             HOẠT ĐỘNG
                           </span>
                         ) : (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold tracking-wider bg-rose-50 text-rose-600 border border-rose-100">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
                             BỊ KHÓA
                           </span>
                         )}
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-1.5">
+                        <div className="flex justify-end gap-1">
                           {hasPermission("ManageSystem", "update") && (
                             <Button
                               variant="outline"
                               size="sm"
                               onClick={() => handleOpenPermissionModal(u)}
                               title="Phân quyền chức năng"
-                              className="text-xs h-8 px-2.5 flex items-center gap-1 border-stone-200 hover:bg-stone-50"
+                              className="h-7 px-2.5 bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 rounded-lg text-xs font-bold"
                             >
-                              <Key className="h-3.5 w-3.5 text-stone-500" />
-                              Phân quyền
+                              <Key className="h-3 w-3 mr-1" /> Phân quyền
                             </Button>
                           )}
                           {hasPermission("ManageSystem", "update") && (
@@ -296,20 +363,20 @@ export const SystemManagement: React.FC = () => {
                               size="sm"
                               onClick={() => handleOpenEditUser(u)}
                               title="Chỉnh sửa thông tin"
-                              className="text-xs h-8 px-2.5 flex items-center border-stone-200 hover:bg-stone-50"
+                              className="h-7 px-2.5 bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 rounded-lg text-xs font-bold"
                             >
-                              <Edit className="h-3.5 w-3.5 text-stone-500" />
+                              <Edit className="h-3 w-3 mr-1" /> Sửa
                             </Button>
                           )}
                           {hasPermission("ManageSystem", "delete") && (
                             <Button
-                              variant="destructive"
+                              variant="outline"
                               size="sm"
                               onClick={() => handleDeleteUser(u)}
                               title="Xóa tài khoản"
-                              className="text-xs h-8 px-2.5 flex items-center bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-100"
+                              className="h-7 px-2.5 bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 rounded-lg text-xs font-bold"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Trash2 className="h-3 w-3 mr-1" /> Xóa
                             </Button>
                           )}
                         </div>
@@ -319,6 +386,7 @@ export const SystemManagement: React.FC = () => {
                 })}
               </TableBody>
             </Table>
+          </div>
           )}
         </CardContent>
       </Card>
@@ -450,65 +518,118 @@ export const SystemManagement: React.FC = () => {
       {/* Permission Modal */}
       {selectedUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in-0 duration-100">
-          <Card className="w-full max-w-xl bg-white border border-stone-200 overflow-hidden animate-in zoom-in-95 duration-100">
-            <CardHeader className="bg-stone-50 border-b border-stone-100">
-              <CardTitle className="font-heading text-base text-stone-900 flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-primary" /> Phân quyền Users
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Cấp quyền chi tiết cho tài khoản <strong className="text-stone-850">{selectedUser.fullName}</strong> ({selectedUser.username})
-              </CardDescription>
+          <Card className="w-full max-w-3xl bg-white border border-stone-200 shadow-2xl rounded-2xl overflow-hidden animate-in zoom-in-95 duration-100 flex flex-col max-h-[85vh]">
+            <CardHeader className="bg-stone-50/90 border-b border-stone-200 px-5 py-3.5 shrink-0 flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-base font-bold text-stone-900 flex items-center gap-2">
+                  <ShieldCheck className="h-5 w-5 text-emerald-600" /> Phân Quyền Chi Tiết Từng Chức Năng
+                </CardTitle>
+                <CardDescription className="text-xs text-stone-500 mt-0.5">
+                  Tài khoản: <strong className="text-stone-850 font-bold">{selectedUser.fullName}</strong> (@{selectedUser.username})
+                </CardDescription>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => handleSetAllPermissions("all")}
+                  className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-colors"
+                >
+                  Cấp toàn quyền
+                </button>
+                <button
+                  onClick={() => handleSetAllPermissions("readOnly")}
+                  className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200 transition-colors"
+                >
+                  Chỉ cho xem
+                </button>
+                <button
+                  onClick={() => handleSetAllPermissions("none")}
+                  className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition-colors"
+                >
+                  Xóa tất cả
+                </button>
+              </div>
             </CardHeader>
-            <CardContent className="px-6 py-2 space-y-4 max-h-[70vh] overflow-y-auto">
-              <div className="space-y-2.5">
-                <div className="overflow-hidden border border-stone-200 rounded-lg">
-                  <table className="w-full text-xs text-left border-collapse">
-                    <thead className="bg-stone-50 text-stone-600 uppercase tracking-wider text-[10px] border-b border-stone-200">
+
+            <CardContent className="p-4 space-y-4 overflow-y-auto flex-1 min-h-0">
+              {Object.entries(groupedPermissions).map(([groupTitle, perms]) => (
+                <div key={groupTitle} className="border border-stone-200 rounded-xl overflow-hidden shadow-2xs">
+                  <div className="bg-stone-100/90 px-3.5 py-2 font-bold text-xs text-stone-800 flex items-center justify-between border-b border-stone-200">
+                    <span>{groupTitle}</span>
+                    <span className="text-[10px] text-stone-500 font-normal">{perms.length} chức năng</span>
+                  </div>
+
+                  <table className="w-full text-xs text-left border-collapse bg-white">
+                    <thead className="bg-stone-50/70 text-stone-600 uppercase tracking-wider text-[10px] border-b border-stone-200">
                       <tr>
-                        <th className="py-3 px-4 font-semibold">Chức năng</th>
-                        <th className="py-3 px-2 text-center font-semibold w-[75px]">Xem (Read)</th>
-                        <th className="py-3 px-2 text-center font-semibold w-[75px]">Tạo (Create)</th>
-                        <th className="py-3 px-2 text-center font-semibold w-[75px]">Sửa (Update)</th>
-                        <th className="py-3 px-2 text-center font-semibold w-[75px]">Xóa (Delete)</th>
+                        <th className="py-2.5 px-4 font-extrabold text-stone-700">Chức năng</th>
+                        <th
+                          onClick={() => handleToggleColumn("canRead")}
+                          className="py-2.5 px-2 text-center font-extrabold text-stone-700 w-[80px] cursor-pointer hover:bg-stone-200/60 select-none"
+                          title="Bấm để chọn/bỏ tất cả cột Xem"
+                        >
+                          Xem (R)
+                        </th>
+                        <th
+                          onClick={() => handleToggleColumn("canCreate")}
+                          className="py-2.5 px-2 text-center font-extrabold text-stone-700 w-[80px] cursor-pointer hover:bg-stone-200/60 select-none"
+                          title="Bấm để chọn/bỏ tất cả cột Tạo"
+                        >
+                          Tạo (C)
+                        </th>
+                        <th
+                          onClick={() => handleToggleColumn("canUpdate")}
+                          className="py-2.5 px-2 text-center font-extrabold text-stone-700 w-[80px] cursor-pointer hover:bg-stone-200/60 select-none"
+                          title="Bấm để chọn/bỏ tất cả cột Sửa"
+                        >
+                          Sửa (U)
+                        </th>
+                        <th
+                          onClick={() => handleToggleColumn("canDelete")}
+                          className="py-2.5 px-2 text-center font-extrabold text-stone-700 w-[80px] cursor-pointer hover:bg-stone-200/60 select-none"
+                          title="Bấm để chọn/bỏ tất cả cột Xóa"
+                        >
+                          Xóa (D)
+                        </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-stone-200">
-                      {tempPermissions.map((tp) => (
-                        <tr key={tp.permissionName} className="hover:bg-stone-50/50">
-                          <td className="py-3 px-4 font-medium">
-                            <div className="font-semibold text-stone-850 text-xs">{tp.description}</div>
-                            <div className="text-[9px] text-stone-400 font-mono leading-none mt-0.5">{tp.permissionName}</div>
+                    <tbody className="divide-y divide-stone-100">
+                      {perms.map((tp) => (
+                        <tr key={tp.permissionName} className="hover:bg-emerald-50/30 transition-colors">
+                          <td className="py-2.5 px-4">
+                            <div className="font-bold text-stone-850 text-xs">{tp.description}</div>
+                            <div className="text-[10px] text-stone-400 leading-none mt-0.5">{tp.permissionName}</div>
                           </td>
-                          <td className="py-3 px-2 text-center">
+                          <td className="py-2.5 px-2 text-center">
                             <input
                               type="checkbox"
                               checked={tp.canRead}
                               onChange={() => handleTogglePermissionTemp(tp.permissionName, "canRead")}
-                              className="rounded border-stone-300 text-primary focus:ring-primary h-4.5 w-4.5 cursor-pointer"
+                              className="rounded border-stone-300 text-emerald-600 focus:ring-emerald-500 h-4 w-4 cursor-pointer accent-emerald-600"
                             />
                           </td>
-                          <td className="py-3 px-2 text-center">
+                          <td className="py-2.5 px-2 text-center">
                             <input
                               type="checkbox"
                               checked={tp.canCreate}
                               onChange={() => handleTogglePermissionTemp(tp.permissionName, "canCreate")}
-                              className="rounded border-stone-300 text-primary focus:ring-primary h-4.5 w-4.5 cursor-pointer"
+                              className="rounded border-stone-300 text-emerald-600 focus:ring-emerald-500 h-4 w-4 cursor-pointer accent-emerald-600"
                             />
                           </td>
-                          <td className="py-3 px-2 text-center">
+                          <td className="py-2.5 px-2 text-center">
                             <input
                               type="checkbox"
                               checked={tp.canUpdate}
                               onChange={() => handleTogglePermissionTemp(tp.permissionName, "canUpdate")}
-                              className="rounded border-stone-300 text-primary focus:ring-primary h-4.5 w-4.5 cursor-pointer"
+                              className="rounded border-stone-300 text-emerald-600 focus:ring-emerald-500 h-4 w-4 cursor-pointer accent-emerald-600"
                             />
                           </td>
-                          <td className="py-3 px-2 text-center">
+                          <td className="py-2.5 px-2 text-center">
                             <input
                               type="checkbox"
                               checked={tp.canDelete}
                               onChange={() => handleTogglePermissionTemp(tp.permissionName, "canDelete")}
-                              className="rounded border-stone-300 text-primary focus:ring-primary h-4.5 w-4.5 cursor-pointer"
+                              className="rounded border-stone-300 text-emerald-600 focus:ring-emerald-500 h-4 w-4 cursor-pointer accent-emerald-600"
                             />
                           </td>
                         </tr>
@@ -516,30 +637,44 @@ export const SystemManagement: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
-              </div>
-              <div className="flex justify-end gap-2.5 pt-4 border-t border-stone-100">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setSelectedUser(null)}
-                  disabled={savingPermissions}
-                  className="text-xs h-9 text-stone-700"
-                >
-                  Hủy bỏ
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={handleSavePermissions}
-                  disabled={savingPermissions}
-                  className="text-xs h-9 bg-primary hover:bg-primary/90 text-white"
-                >
-                  {savingPermissions ? "Đang lưu..." : "Lưu thay đổi"}
-                </Button>
-              </div>
+              ))}
             </CardContent>
+
+            <div className="flex justify-end gap-2.5 p-3.5 px-5 border-t border-stone-200 bg-stone-50/70 shrink-0">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSelectedUser(null)}
+                disabled={savingPermissions}
+                className="text-xs h-9 px-4 rounded-xl border-stone-300 font-bold text-stone-700 hover:bg-stone-100"
+              >
+                Hủy bỏ
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleSavePermissions}
+                disabled={savingPermissions}
+                className="text-xs h-9 px-5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-xs"
+              >
+                {savingPermissions ? "Đang lưu..." : "Lưu phân quyền"}
+              </Button>
+            </div>
           </Card>
         </div>
       )}
+
+      {/* Confirm Delete User Modal */}
+      <ConfirmModal
+        isOpen={!!deletingUserItem}
+        onClose={() => setDeletingUserItem(null)}
+        onConfirm={confirmDeleteUser}
+        loading={deletingLoading}
+        title="Xác nhận xóa tài khoản Admin"
+        description="Hành động này sẽ xóa tài khoản người dùng và toàn bộ phân quyền liên kết khỏi hệ thống."
+        itemName={deletingUserItem ? `${deletingUserItem.fullName} (@${deletingUserItem.username})` : undefined}
+      />
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 };

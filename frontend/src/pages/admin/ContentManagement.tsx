@@ -1,21 +1,31 @@
 import React, { useEffect, useState } from "react";
 import { api } from "@/services/api";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { FileText, Trash2, Edit2, Loader2, Image as ImageIcon, Upload, CheckCircle2, Globe, AlertCircle, FileEdit, Settings } from "lucide-react";
+import { FileText, Trash2, Edit2, Loader2, Image as ImageIcon, Globe, FileEdit, Settings } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { RichTextEditor } from "@/components/RichTextEditor";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { Toast, type ToastMessage } from "@/components/ui/Toast";
 
 export const ContentManagement: React.FC = () => {
   const { hasPermission } = useAuth();
   const [contents, setContents] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
-  const [mediaList, setMediaList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingMedia, setLoadingMedia] = useState(false);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const showToast = (message: string, type: "success" | "error" | "info" = "success") => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  // Confirm Delete Modal State
+  const [deletingContent, setDeletingContent] = useState<any | null>(null);
+  const [deletingLoading, setDeletingLoading] = useState(false);
 
   // Form states
   const [title, setTitle] = useState("");
@@ -37,8 +47,6 @@ export const ContentManagement: React.FC = () => {
   // UI state
   const [editingId, setEditingId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [thumbnailMode, setThumbnailMode] = useState<"upload" | "library" | "url">("upload");
-  const [uploadingImage, setUploadingImage] = useState(false);
   const [showEditorForm, setShowEditorForm] = useState(false);
 
   // Slug generator helper
@@ -86,49 +94,16 @@ export const ContentManagement: React.FC = () => {
     }
   };
 
-  const fetchMediaList = async () => {
-    setLoadingMedia(true);
-    try {
-      const data = await api.media.getAll();
-      setMediaList(data);
-    } catch (err) {
-      console.error("Error loading media", err);
-    } finally {
-      setLoadingMedia(false);
-    }
-  };
-
   useEffect(() => {
     fetchContents();
     fetchCategories();
   }, []);
 
-  useEffect(() => {
-    if (thumbnailMode === "library") {
-      fetchMediaList();
-    }
-  }, [thumbnailMode]);
-
-  const handleUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setUploadingImage(true);
-    try {
-      const res = await api.media.upload(file);
-      setImageUrl(res.url);
-    } catch (err) {
-      console.error("Error uploading file", err);
-      alert("Lỗi tải lên hình ảnh!");
-    } finally {
-      setUploadingImage(false);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
-      alert("Vui lòng nhập tiêu đề bài viết.");
+      showToast("Vui lòng nhập tiêu đề bài viết.", "error");
       return;
     }
 
@@ -152,15 +127,17 @@ export const ContentManagement: React.FC = () => {
 
       if (editingId) {
         await api.contents.update(editingId, payload);
+        showToast("Cập nhật bài viết thành công!");
       } else {
         await api.contents.create(payload);
+        showToast("Tạo bài viết mới thành công!");
       }
       resetForm();
       fetchContents();
       setShowEditorForm(false);
     } catch (err) {
       console.error("Error saving content", err);
-      alert("Lỗi xảy ra khi lưu bài viết.");
+      showToast("Lỗi xảy ra khi lưu bài viết.", "error");
     } finally {
       setSubmitting(false);
     }
@@ -185,13 +162,17 @@ export const ContentManagement: React.FC = () => {
     setShowEditorForm(true);
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Bạn có chắc muốn xóa bài viết này? Hành động này không thể hoàn tác.")) return;
+  const confirmDeleteContent = async () => {
+    if (!deletingContent) return;
+    setDeletingLoading(true);
     try {
-      await api.contents.delete(id);
+      await api.contents.delete(deletingContent.id);
+      setDeletingContent(null);
       fetchContents();
     } catch (err) {
       console.error("Error deleting content", err);
+    } finally {
+      setDeletingLoading(false);
     }
   };
 
@@ -209,7 +190,6 @@ export const ContentManagement: React.FC = () => {
     setSource("");
     setMetaTitle("");
     setMetaDescription("");
-    setMetaKeywords("");
   };
 
   const handleAddNew = () => {
@@ -221,7 +201,7 @@ export const ContentManagement: React.FC = () => {
   const isTitleSeoOptimal = titleLength >= 50 && titleLength <= 65;
 
   return (
-    <div className={showEditorForm ? "font-sans p-6 space-y-6" : "h-[calc(100vh-112px)] flex flex-col font-sans overflow-hidden p-6"}>
+    <div className={showEditorForm ? "font-sans space-y-6 overflow-y-auto" : "flex-1 flex flex-col min-h-0 overflow-hidden font-sans space-y-6"}>
       {showEditorForm ? (
         <form onSubmit={handleSubmit} className="grid lg:grid-cols-3 gap-8">
           {/* Main Editing Area (Left Columns) */}
@@ -239,307 +219,224 @@ export const ContentManagement: React.FC = () => {
                   <div className="flex justify-between items-center">
                     <Label htmlFor="title" className="font-medium text-stone-700">Tiêu đề bài viết <span className="text-rose-500">*</span></Label>
                     <span className={`text-xs ${isTitleSeoOptimal ? 'text-green-600 font-semibold' : titleLength > 65 ? 'text-rose-500' : 'text-stone-400'}`}>
-                      {titleLength} ký tự (Khuyên dùng: 50-65 ký tự)
+                      {titleLength}/65 ký tự {isTitleSeoOptimal && "(Tối ưu SEO)"}
                     </span>
                   </div>
                   <Input
                     id="title"
-                    placeholder="Nhập tiêu đề chính bài viết..."
+                    placeholder="Nhập tiêu đề hấp dẫn..."
                     value={title}
                     onChange={handleTitleChange}
-                    maxLength={100}
                     required
-                    className={`h-11 text-base font-semibold ${isTitleSeoOptimal ? 'border-green-300 focus:ring-green-100' : ''}`}
+                    className="font-medium text-base h-11"
                   />
-                  {titleLength > 0 && !isTitleSeoOptimal && (
-                    <p className="text-[10px] text-stone-400 flex items-center gap-1">
-                      <AlertCircle className="h-3 w-3 text-stone-500" />
-                      {titleLength < 50 ? "Tiêu đề hơi ngắn, nên bổ sung thêm từ khóa để tối ưu SEO." : "Tiêu đề hơi dài, có thể bị ẩn bớt trên trang kết quả tìm kiếm Google."}
-                    </p>
-                  )}
                 </div>
 
-                {/* Slug (SEO URL) */}
+                {/* Slug */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="slug" className="font-medium text-stone-700">Đường dẫn tĩnh (Slug chuẩn SEO)</Label>
-                  <div className="flex items-center">
-                    <span className="bg-stone-50 border border-r-0 border-stone-200 px-3 py-2 text-xs text-stone-400 rounded-l-lg select-none h-10 flex items-center">
-                      /post/
-                    </span>
+                  <Label htmlFor="slug" className="font-medium text-stone-700">Đường dẫn tĩnh (Slug)</Label>
+                  <div className="flex items-center gap-2">
                     <Input
                       id="slug"
-                      placeholder="tieu-de-bai-viet-seo"
+                      placeholder="duong-dan-bai-viet"
                       value={slug}
-                      onChange={(e) => setSlug(generateSlug(e.target.value))}
+                      onChange={(e) => setSlug(e.target.value)}
                       required
-                      className="rounded-l-none text-xs h-10 font-mono"
+                      className="text-xs text-stone-600"
                     />
+                    <span className="text-xs text-stone-400 whitespace-nowrap">.html</span>
                   </div>
                 </div>
 
-                {/* Sapo / Lead Summary */}
+                {/* Sapo / Tóm tắt */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="sapo" className="font-medium text-stone-700">Tóm tắt bài viết (Sapo - Chuẩn Báo Chí)</Label>
+                  <div className="flex justify-between items-center">
+                    <Label htmlFor="sapo" className="font-medium text-stone-700">Đoạn mở đầu / Tóm tắt (Sapo)</Label>
+                    <span className={`text-xs ${sapo.length >= 100 && sapo.length <= 160 ? 'text-green-600 font-semibold' : sapo.length > 160 ? 'text-rose-500' : 'text-stone-400'}`}>
+                      {sapo.length}/160 ký tự {sapo.length >= 100 && sapo.length <= 160 && "(Tối ưu SEO Meta Description)"}
+                    </span>
+                  </div>
                   <textarea
                     id="sapo"
                     rows={3}
-                    placeholder="Nhập đoạn dẫn dắt tóm tắt bài viết (Sapo), in đậm nổi bật ở đầu trang..."
+                    placeholder="Nhập đoạn tóm tắt bài viết (sẽ dùng làm Meta Description nếu không cấu hình riêng)..."
                     value={sapo}
                     onChange={(e) => setSapo(e.target.value)}
-                    className="w-full p-3 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-stone-750 font-medium"
+                    className="w-full p-3 border border-stone-200 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary font-sans"
                   />
                 </div>
 
                 {/* Rich Text Editor */}
                 <div className="space-y-1.5">
-                  <Label className="font-medium text-stone-700">Nội dung chi tiết <span className="text-rose-500">*</span></Label>
-                  <RichTextEditor
-                    value={body}
-                    onChange={setBody}
-                    placeholder="Soạn thảo nội dung chính của bài báo Phật giáo..."
-                  />
+                  <Label className="font-medium text-stone-700">Nội dung chi tiết bài viết <span className="text-rose-500">*</span></Label>
+                  <div className="border border-stone-200 rounded-md p-1 min-h-[350px]">
+                    <RichTextEditor
+                      value={body}
+                      onChange={(val) => setBody(val)}
+                      placeholder="Soạn thảo nội dung bài viết ở đây..."
+                    />
+                  </div>
                 </div>
               </CardContent>
             </Card>
           </div>
 
-          {/* Sidebar Area (Right Column) */}
+          {/* Right Column: Settings & SEO */}
           <div className="space-y-6">
-            {/* Metadata & Publishing */}
+            {/* Publish Settings */}
             <Card className="border border-stone-200 bg-white shadow-sm">
-              <CardHeader className="pb-3 border-b">
-                <CardTitle className="text-sm font-heading flex items-center gap-1.5 text-stone-850">
-                  <Settings className="h-4 w-4 text-primary" />
-                  Xuất bản & Phân loại
+              <CardHeader className="border-b pb-3 bg-stone-50/50">
+                <CardTitle className="font-heading text-sm text-neutral-800 flex items-center gap-2">
+                  <Settings className="h-4 w-4 text-stone-500" />
+                  Cấu hình xuất bản
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-4 space-y-4">
-
-
-                {/* Category Selection */}
+                {/* Chuyên mục */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="category" className="text-xs font-semibold text-stone-600">Danh mục chuyên mục</Label>
+                  <Label htmlFor="category" className="text-xs font-semibold text-stone-700">Chuyên mục bài viết</Label>
                   <select
                     id="category"
                     value={categoryId}
                     onChange={(e) => setCategoryId(e.target.value)}
-                    className="w-full h-10 px-3 border border-stone-200 rounded-lg text-xs bg-white focus:outline-none focus:border-primary text-stone-700"
+                    className="w-full p-2 border border-stone-200 rounded-md text-xs bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
-                    <option value="">-- Chưa chọn danh mục --</option>
-                    {categories.map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.name}
+                    <option value="">-- Chọn chuyên mục --</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
                       </option>
                     ))}
                   </select>
                 </div>
 
-                {/* Publishing Status */}
+                {/* Trạng thái xuất bản */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="status" className="text-xs font-semibold text-stone-600">Trạng thái bài đăng</Label>
+                  <Label htmlFor="status" className="text-xs font-semibold text-stone-700">Trạng thái bài viết</Label>
                   <select
                     id="status"
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
-                    className="w-full h-10 px-3 border border-stone-200 rounded-lg text-xs bg-white focus:outline-none focus:border-primary text-stone-700"
+                    className="w-full p-2 border border-stone-200 rounded-md text-xs bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
-                    <option value="Published">Công khai (Published)</option>
-                    <option value="Draft">Bản nháp (Draft)</option>
+                    <option value="Published">Công khai ngay</option>
+                    <option value="Draft">Lưu bản nháp</option>
                   </select>
                 </div>
 
-                {/* Journalism Author & Source */}
-                <div className="space-y-3 pt-2 border-t border-stone-150">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="authorName" className="text-xs font-semibold text-stone-600">Tác giả / Bút danh</Label>
-                    <Input
-                      id="authorName"
-                      placeholder="Ví dụ: Ban Biên Tập"
-                      value={authorName}
-                      onChange={(e) => setAuthorName(e.target.value)}
-                      className="h-9 text-xs"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="source" className="text-xs font-semibold text-stone-600">Nguồn bài viết</Label>
-                    <Input
-                      id="source"
-                      placeholder="Ví dụ: Chùa Vạn Đức / Sưu tầm"
-                      value={source}
-                      onChange={(e) => setSource(e.target.value)}
-                      className="h-9 text-xs"
-                    />
-                  </div>
+                {/* Bút danh Tác giả */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="author" className="text-xs font-semibold text-stone-700">Tác giả (Bút danh)</Label>
+                  <Input
+                    id="author"
+                    placeholder="VD: Ban Truyền Thông"
+                    value={authorName}
+                    onChange={(e) => setAuthorName(e.target.value)}
+                    className="text-xs"
+                  />
+                </div>
+
+                {/* Nguồn bài viết */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="source" className="text-xs font-semibold text-stone-700">Nguồn trích dẫn (nếu có)</Label>
+                  <Input
+                    id="source"
+                    placeholder="VD: Chùa Vạn Đức"
+                    value={source}
+                    onChange={(e) => setSource(e.target.value)}
+                    className="text-xs"
+                  />
                 </div>
               </CardContent>
             </Card>
 
-            {/* Thumbnail Selection */}
+            {/* Thumbnail Image */}
             <Card className="border border-stone-200 bg-white shadow-sm">
-              <CardHeader className="pb-3 border-b">
-                <CardTitle className="text-sm font-heading flex items-center gap-1.5 text-stone-850">
-                  <ImageIcon className="h-4 w-4 text-primary" />
+              <CardHeader className="border-b pb-3 bg-stone-50/50">
+                <CardTitle className="font-heading text-sm text-neutral-800 flex items-center gap-2">
+                  <ImageIcon className="h-4 w-4 text-stone-500" />
                   Ảnh đại diện (Thumbnail)
                 </CardTitle>
               </CardHeader>
-              <CardContent className="pt-4 space-y-4">
-                {/* Thumbnail Modes Tabs */}
-                <div className="grid grid-cols-3 gap-1 bg-stone-100 p-1 rounded-lg text-center">
-                  <button
-                    type="button"
-                    onClick={() => setThumbnailMode("upload")}
-                    className={`py-1.5 text-[10px] font-semibold rounded-md transition-all ${thumbnailMode === "upload" ? "bg-white shadow-sm text-primary" : "text-stone-600 hover:text-stone-800"}`}
-                  >
-                    Tải lên
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setThumbnailMode("library")}
-                    className={`py-1.5 text-[10px] font-semibold rounded-md transition-all ${thumbnailMode === "library" ? "bg-white shadow-sm text-primary" : "text-stone-600 hover:text-stone-800"}`}
-                  >
-                    Thư viện ảnh
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setThumbnailMode("url")}
-                    className={`py-1.5 text-[10px] font-semibold rounded-md transition-all ${thumbnailMode === "url" ? "bg-white shadow-sm text-primary" : "text-stone-600 hover:text-stone-800"}`}
-                  >
-                    Link ảnh URL
-                  </button>
+              <CardContent className="pt-4 space-y-3">
+                <div className="flex items-center gap-2">
+                  <Input
+                    placeholder="Dán đường dẫn ảnh (https://...)"
+                    value={imageUrl}
+                    onChange={(e) => setImageUrl(e.target.value)}
+                    className="text-xs flex-1"
+                  />
                 </div>
 
-                {/* Content based on Tab */}
-                {thumbnailMode === "upload" && (
-                  <div className="space-y-2">
-                    <Label htmlFor="upload-thumbnail" className="flex flex-col items-center justify-center border-2 border-dashed border-stone-200 rounded-lg p-4 cursor-pointer hover:bg-stone-50 transition-colors min-h-[90px]">
-                      {uploadingImage ? (
-                        <Loader2 className="h-5 w-5 animate-spin text-stone-400" />
-                      ) : (
-                        <>
-                          <Upload className="h-5 w-5 text-stone-400 mb-1" />
-                          <span className="text-[10px] text-stone-500 font-medium">Chọn tệp hình ảnh (.jpg, .png)</span>
-                        </>
-                      )}
-                      <input
-                        id="upload-thumbnail"
-                        type="file"
-                        accept="image/*"
-                        onChange={handleUploadFile}
-                        className="hidden"
-                        disabled={uploadingImage}
-                      />
-                    </Label>
+                {imageUrl ? (
+                  <div className="relative aspect-video rounded-md overflow-hidden border border-stone-200 bg-stone-50">
+                    <img src={imageUrl} alt="Preview" className="w-full h-full object-cover" />
                   </div>
-                )}
-
-                {thumbnailMode === "library" && (
-                  <div className="space-y-2">
-                    <div className="max-h-[140px] overflow-y-auto border border-stone-100 rounded-lg p-2 bg-stone-50">
-                      {loadingMedia ? (
-                        <div className="py-8 text-center text-[10px] text-stone-400">Đang tải thư viện...</div>
-                      ) : mediaList.length === 0 ? (
-                        <div className="py-8 text-center text-[10px] text-stone-400">Không có ảnh nào trong thư viện.</div>
-                      ) : (
-                        <div className="grid grid-cols-3 gap-1.5">
-                          {mediaList.map((m, idx) => (
-                            <div
-                              key={idx}
-                              onClick={() => setImageUrl(m.url)}
-                              className={`aspect-video border rounded overflow-hidden cursor-pointer relative group transition-all ${imageUrl === m.url ? 'border-primary ring-2 ring-primary/10' : 'border-stone-200 hover:border-stone-400'}`}
-                            >
-                              <img src={m.url} alt={m.fileName} className="w-full h-full object-cover" />
-                              {imageUrl === m.url && (
-                                <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
-                                  <CheckCircle2 className="h-4 w-4 text-white" />
-                                </div>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {thumbnailMode === "url" && (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="image-link" className="text-xs font-semibold text-stone-600">Địa chỉ URL ảnh</Label>
-                    <Input
-                      id="image-link"
-                      placeholder="https://example.com/image.jpg"
-                      value={imageUrl}
-                      onChange={(e) => setImageUrl(e.target.value)}
-                      className="h-9 text-xs"
-                    />
-                  </div>
-                )}
-
-                {/* Display Current Image Preview */}
-                {imageUrl && (
-                  <div className="border border-stone-200 rounded-lg p-2 bg-stone-50 space-y-2 relative group">
-                    <img src={imageUrl} alt="Thumbnail Preview" className="w-full h-24 object-cover rounded" />
-                    <div className="flex justify-between items-center text-[9px] text-stone-500">
-                      <span className="truncate max-w-[150px]">{imageUrl}</span>
-                      <button
-                        type="button"
-                        onClick={() => setImageUrl("")}
-                        className="text-rose-500 hover:underline font-semibold"
-                      >
-                        Xóa ảnh
-                      </button>
-                    </div>
+                ) : (
+                  <div className="aspect-video rounded-md border border-dashed border-stone-200 bg-stone-50 flex flex-col items-center justify-center text-stone-400 text-xs">
+                    <ImageIcon className="h-6 w-6 mb-1 opacity-50" />
+                    Chưa có ảnh đại diện
                   </div>
                 )}
               </CardContent>
             </Card>
 
-            {/* SEO Configurations */}
+            {/* Advanced SEO Config */}
             <Card className="border border-stone-200 bg-white shadow-sm">
-              <CardHeader className="pb-3 border-b">
-                <CardTitle className="text-sm font-heading flex items-center gap-1.5 text-stone-850">
-                  <Globe className="h-4 w-4 text-primary" />
-                  Cấu hình SEO Google
+              <CardHeader className="border-b pb-3 bg-stone-50/50">
+                <CardTitle className="font-heading text-sm text-neutral-800 flex items-center gap-2">
+                  <Globe className="h-4 w-4 text-stone-500" />
+                  Cấu hình SEO Nâng Cao
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-4 space-y-4">
+                {/* Meta Title */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="metaTitle" className="text-xs font-semibold text-stone-600">Thẻ tiêu đề SEO (Meta Title)</Label>
+                  <div className="flex justify-between">
+                    <Label htmlFor="metaTitle" className="text-xs font-semibold text-stone-700">Thẻ Tiêu Đề SEO (Meta Title)</Label>
+                    <span className="text-[10px] text-stone-400">{metaTitle.length}/60</span>
+                  </div>
                   <Input
                     id="metaTitle"
-                    placeholder="Mặc định theo tiêu đề bài viết..."
+                    placeholder="Để trống sẽ tự lấy tiêu đề bài viết"
                     value={metaTitle}
                     onChange={(e) => setMetaTitle(e.target.value)}
-                    maxLength={80}
-                    className="h-9 text-xs"
+                    className="text-xs"
                   />
                 </div>
+
+                {/* Meta Description */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="metaDesc" className="text-xs font-semibold text-stone-600">Thẻ mô tả SEO (Meta Description)</Label>
+                  <div className="flex justify-between">
+                    <Label htmlFor="metaDesc" className="text-xs font-semibold text-stone-700">Mô Tả SEO (Meta Description)</Label>
+                    <span className="text-[10px] text-stone-400">{metaDescription.length}/160</span>
+                  </div>
                   <textarea
                     id="metaDesc"
-                    rows={3}
-                    placeholder="Tóm tắt nội dung để hiển thị trên công cụ tìm kiếm (150-160 ký tự)..."
+                    rows={2}
+                    placeholder="Để trống sẽ tự lấy đoạn Sapo mở đầu"
                     value={metaDescription}
                     onChange={(e) => setMetaDescription(e.target.value)}
-                    maxLength={200}
-                    className="w-full p-2 border border-stone-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary/20 focus:border-primary text-stone-700"
+                    className="w-full p-2 border border-stone-200 rounded-md text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 font-sans"
                   />
                 </div>
+
+                {/* Meta Keywords */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="metaKeywords" className="text-xs font-semibold text-stone-600">Từ khóa SEO (Meta Keywords)</Label>
+                  <Label htmlFor="metaKeys" className="text-xs font-semibold text-stone-700">Từ Khóa SEO (Meta Keywords)</Label>
                   <Input
-                    id="metaKeywords"
-                    placeholder="tu hoc, chua van duc, phat phap..."
+                    id="metaKeys"
+                    placeholder="phat giau, khoa tu, van duc..."
                     value={metaKeywords}
                     onChange={(e) => setMetaKeywords(e.target.value)}
-                    className="h-9 text-xs"
+                    className="text-xs"
                   />
                 </div>
               </CardContent>
             </Card>
 
             {/* Submit & Cancel Buttons */}
-            <div className="flex gap-2">
+            <div className="flex gap-2 pt-2">
               <Button type="submit" className="flex-1 bg-primary hover:bg-primary/95 text-white" disabled={submitting}>
                 {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : editingId ? "Lưu thay đổi" : "Xuất bản bài viết"}
               </Button>
@@ -550,21 +447,40 @@ export const ContentManagement: React.FC = () => {
           </div>
         </form>
       ) : (
-        /* Content List Table */
-        <Card className="border border-stone-200 bg-white flex flex-col flex-1 min-h-0 overflow-hidden shadow-sm">
-          <CardHeader className="shrink-0 pb-4 flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="font-heading text-base text-neutral-800">Quản Lý Bài Viết & Nội Dung</CardTitle>
-              <CardDescription className="text-xs">Soạn thảo bài viết chuẩn dạng báo chí, hỗ trợ cấu hình SEO nâng cao.</CardDescription>
-            </div>
-            {hasPermission("ManageContent", "create") && (
-              <Button onClick={handleAddNew} className="bg-primary hover:bg-primary/95 text-white flex items-center gap-1">
-                <FileText className="h-4 w-4" />
-                Viết bài mới
-              </Button>
-            )}
-          </CardHeader>
-          <CardContent className="flex-1 overflow-hidden p-0 px-4 flex flex-col">
+        <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+          {/* Content List Table - Fixed Thead & Padding */}
+          <Card className="border border-stone-200 bg-white flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs rounded-2xl">
+            <CardHeader className="shrink-0 px-4 py-3 flex flex-row items-center justify-between bg-stone-50/70 border-b border-stone-200">
+              <div className="flex items-center gap-2">
+                <FileText className="h-4 w-4 text-emerald-600" />
+                <CardTitle className="text-sm text-stone-900 font-bold">
+                  Danh sách bài viết ({contents.length})
+                </CardTitle>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={fetchContents}
+                  disabled={loading}
+                  className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl flex items-center gap-1.5 shadow-xs"
+                >
+                  <Loader2 className={`h-3.5 w-3.5 ${loading ? "animate-spin text-emerald-600" : "text-stone-500"}`} />
+                  <span className="hidden sm:inline">Tải lại</span>
+                </Button>
+                {hasPermission("ManageContent", "create") && (
+                  <Button
+                    onClick={handleAddNew}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl h-9 px-3.5 flex items-center gap-1.5 shadow-xs"
+                  >
+                    <FileText className="h-4 w-4" />
+                    <span>Viết bài mới</span>
+                  </Button>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent className="p-4 flex-1 min-h-0 overflow-hidden">
             {loading ? (
               <div className="py-20 text-center text-stone-400 text-sm animate-pulse flex-1 flex items-center justify-center">
                 Đang tải danh sách bài viết...
@@ -574,32 +490,32 @@ export const ContentManagement: React.FC = () => {
                 Chưa có nội dung nào được đăng tải.
               </div>
             ) : (
-              <div className="flex-1 overflow-y-auto border border-stone-100 relative mb-4">
+              <div className="h-full overflow-y-auto border border-stone-200 rounded-xl relative">
                 <Table wrapperClassName="overflow-visible">
-                  <TableHeader className="sticky top-0 bg-primary z-10 shadow-[inset_0_-1px_0_rgba(0,0,0,0.05)]">
-                    <TableRow>
-                      <TableHead className="font-semibold text-white w-[35%]">Tiêu đề bài viết</TableHead>
-                      <TableHead className="font-semibold text-white w-[20%]">Chuyên mục</TableHead>
-                      <TableHead className="font-semibold text-white w-[15%]">Tác giả (Bút danh)</TableHead>
-                      <TableHead className="font-semibold text-white w-[10%]">Trạng thái</TableHead>
-                      <TableHead className="font-semibold text-white w-[13%]">Ngày tạo</TableHead>
-                      {hasPermission("ManageContent", "update") && <TableHead className="text-right font-semibold text-white w-[7%]">Thao tác</TableHead>}
+                  <TableHeader className="sticky top-0 bg-stone-100/95 z-20 border-b border-stone-200 shadow-xs">
+                    <TableRow className="h-10">
+                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[35%]">Tiêu đề bài viết</TableHead>
+                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[20%]">Chuyên mục</TableHead>
+                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[15%]">Tác giả (Bút danh)</TableHead>
+                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[10%]">Trạng thái</TableHead>
+                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[13%]">Ngày tạo</TableHead>
+                      {hasPermission("ManageContent", "update") && <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-right w-24">Thao tác</TableHead>}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {contents.map((item) => (
-                      <TableRow key={item.id}>
-                        <TableCell className="font-medium text-stone-850 text-sm max-w-[250px] truncate">
+                      <TableRow key={item.id} className="hover:bg-emerald-50/40 text-xs transition-colors border-b border-stone-100">
+                        <TableCell className="font-bold text-stone-900 text-sm max-w-[250px] truncate">
                           <div className="flex items-center gap-2">
                             {item.imageUrl && (
-                              <img src={item.imageUrl} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />
+                              <img src={item.imageUrl} alt="" className="w-8 h-8 rounded-lg object-cover flex-shrink-0" />
                             )}
                             <span className="truncate">{item.title}</span>
                           </div>
                         </TableCell>
                         <TableCell className="text-xs text-stone-600 font-semibold">
                           {item.category ? (
-                            <span className="inline-flex px-2 py-0.5 rounded bg-primary/5 text-primary text-[10px]">
+                            <span className="inline-flex px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold">
                               {item.category.name}
                             </span>
                           ) : (
@@ -607,17 +523,17 @@ export const ContentManagement: React.FC = () => {
                           )}
                         </TableCell>
 
-                        <TableCell className="text-xs text-stone-600 italic">
+                        <TableCell className="text-xs text-stone-600 font-medium italic">
                           {item.authorName || item.author?.fullName || "BQT"}
                         </TableCell>
-                        <TableCell className="text-xs">
+                        <TableCell className="text-xs font-bold">
                           {item.status === "Draft" ? (
-                            <span className="inline-flex px-2 py-0.5 rounded-full text-[9px] bg-amber-50 text-amber-600 border border-amber-200">Bản nháp</span>
+                            <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] bg-amber-50 text-amber-700 border border-amber-200">Bản nháp</span>
                           ) : (
-                            <span className="inline-flex px-2 py-0.5 rounded-full text-[9px] bg-green-50 text-green-600 border border-green-200">Công khai</span>
+                            <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200">Công khai</span>
                           )}
                         </TableCell>
-                        <TableCell className="text-xs text-stone-400">
+                        <TableCell className="text-xs text-stone-500 font-medium">
                           {new Date(item.createdAt).toLocaleDateString("vi-VN", {
                             year: "numeric",
                             month: "short",
@@ -625,25 +541,25 @@ export const ContentManagement: React.FC = () => {
                           })}
                         </TableCell>
                         <TableCell className="text-right">
-                          <div className="flex gap-0 justify-end">
+                          <div className="flex gap-1 justify-end">
                             {hasPermission("ManageContent", "update") && (
                               <Button
-                                variant="ghost"
                                 size="sm"
+                                variant="outline"
                                 onClick={() => handleEdit(item)}
-                                className="p-1 text-stone-500 hover:text-primary hover:bg-primary/5 h-8 w-8"
+                                className="h-7 px-2.5 bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 rounded-lg text-xs font-bold"
                               >
-                                <Edit2 className="h-3.5 w-3.5" />
+                                <Edit2 className="h-3 w-3 mr-1" /> Sửa
                               </Button>
                             )}
                             {hasPermission("ManageContent", "delete") && (
                               <Button
-                                variant="ghost"
                                 size="sm"
-                                onClick={() => handleDelete(item.id)}
-                                className="p-1 text-rose-600 hover:text-rose-700 hover:bg-rose-50 h-8 w-8"
+                                variant="outline"
+                                onClick={() => setDeletingContent(item)}
+                                className="h-7 px-2.5 bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 rounded-lg text-xs font-bold"
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <Trash2 className="h-3 w-3 mr-1" /> Xóa
                               </Button>
                             )}
                           </div>
@@ -656,7 +572,21 @@ export const ContentManagement: React.FC = () => {
             )}
           </CardContent>
         </Card>
+      </div>
       )}
+
+      {/* Confirm Delete Modal */}
+      <ConfirmModal
+        isOpen={!!deletingContent}
+        onClose={() => setDeletingContent(null)}
+        onConfirm={confirmDeleteContent}
+        loading={deletingLoading}
+        title="Xác nhận xóa bài viết"
+        description="Bạn có chắc chắn muốn xóa bài viết này? Hành động này không thể hoàn tác."
+        itemName={deletingContent?.title}
+      />
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 };

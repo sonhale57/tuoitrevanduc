@@ -1,4 +1,5 @@
 using System;
+using TuoitreVanDuc.Api.Helpers;
 
 namespace TuoitreVanDuc.Api.Models
 {
@@ -6,7 +7,7 @@ namespace TuoitreVanDuc.Api.Models
     {
         public Guid Id { get; set; } = Guid.NewGuid();
         public string TuSinhName { get; set; } = string.Empty;
-        public DateTime CheckInTime { get; set; } = DateTime.UtcNow;
+        public DateTime CheckInTime { get; set; } = DateTimeHelper.VietnamNow;
         
         public Guid EventId { get; set; }
         public Event Event { get; set; } = null!;

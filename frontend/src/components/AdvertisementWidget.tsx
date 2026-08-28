@@ -1,51 +1,77 @@
 import React from "react";
-import { ExternalLink, Image as ImageIcon } from "lucide-react";
+import { Image as ImageIcon } from "lucide-react";
+
+interface AdItem {
+  imageUrl: string;
+  linkUrl: string;
+}
 
 interface AdvertisementWidgetProps {
   imageUrl?: string | null;
   linkUrl?: string | null;
+  additionalAds?: string | null;
 }
 
-export const AdvertisementWidget: React.FC<AdvertisementWidgetProps> = ({ imageUrl, linkUrl }) => {
-  const content = (
-    <div className="w-full aspect-[3/4] bg-stone-100 rounded-2xl overflow-hidden relative group border border-stone-200 shadow-sm">
-      {imageUrl ? (
+export const AdvertisementWidget: React.FC<AdvertisementWidgetProps> = ({ imageUrl, linkUrl, additionalAds }) => {
+  const parsedAds: AdItem[] = React.useMemo(() => {
+    if (!additionalAds) return [];
+    try {
+      return JSON.parse(additionalAds);
+    } catch (e) {
+      console.error("Failed to parse additional ads", e);
+      return [];
+    }
+  }, [additionalAds]);
+
+  const renderAdImage = (img: string, lnk: string | null | undefined, index?: number) => {
+    const isPrimary = index === undefined;
+    const key = isPrimary ? "primary" : `additional-${index}`;
+    
+    const imageElement = (
+      <div className="w-full overflow-hidden rounded-xl border border-stone-200/60 bg-stone-50 transition-all duration-300 hover:shadow-sm">
         <img 
-          src={imageUrl} 
+          src={img} 
           alt="Quảng cáo" 
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-in-out"
+          className="w-full h-auto object-contain block hover:scale-[1.01] transition-transform duration-500 ease-in-out"
         />
+      </div>
+    );
+
+    if (lnk) {
+      return (
+        <a key={key} href={lnk} target="_blank" rel="noreferrer" className="block w-full">
+          {imageElement}
+        </a>
+      );
+    }
+
+    return <div key={key} className="w-full">{imageElement}</div>;
+  };
+
+  const hasAnyAds = imageUrl || parsedAds.some(ad => ad.imageUrl);
+
+  return (
+    <div className="w-full bg-white rounded-2xl p-4 border border-stone-200 shadow-sm flex flex-col gap-4">
+      <div className="flex items-center justify-between border-b border-stone-100 pb-2">
+        <span className="text-[10px] font-extrabold uppercase tracking-widest text-stone-500">
+          Nội dung được tài trợ
+        </span>
+      </div>
+
+      {!hasAnyAds ? (
+        <div className="flex flex-col items-center justify-center text-stone-300 gap-3 py-8 text-center bg-stone-50 rounded-xl border border-dashed border-stone-200">
+          <ImageIcon className="w-10 h-10" />
+          <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">Không gian Quảng cáo</p>
+        </div>
       ) : (
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-stone-300 gap-3 p-6 text-center">
-          <ImageIcon className="w-12 h-12" />
-          <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">Không gian Quảng cáo</p>
-          <p className="text-[10px] text-stone-400/80">Có thể thiết lập hình ảnh tại Cấu hình giao diện</p>
+        <div className="flex flex-col gap-4">
+          {imageUrl && renderAdImage(imageUrl, linkUrl)}
+          {parsedAds.map((ad, idx) => {
+            if (!ad.imageUrl) return null;
+            return renderAdImage(ad.imageUrl, ad.linkUrl, idx);
+          })}
         </div>
       )}
-      
-      {/* Overlay gradient for text readability if needed, and hover effect */}
-      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300 flex items-end justify-end p-4">
-        {linkUrl && (
-          <div className="bg-white/90 backdrop-blur-sm p-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity translate-y-2 group-hover:translate-y-0 duration-300 shadow-lg">
-            <ExternalLink className="w-4 h-4 text-zinc-900" />
-          </div>
-        )}
-      </div>
-      
-      {/* Tiny badge */}
-      <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-widest text-stone-500 shadow-sm">
-        Tài trợ
-      </div>
     </div>
   );
-
-  if (linkUrl) {
-    return (
-      <a href={linkUrl} target="_blank" rel="noreferrer" className="block w-full">
-        {content}
-      </a>
-    );
-  }
-
-  return content;
 };

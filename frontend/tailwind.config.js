@@ -19,7 +19,8 @@ export default {
     extend: {
       fontFamily: {
         sans: ["Nunito Sans", ...defaultTheme.fontFamily.sans],
-        heading: ["Quicksand", "sans-serif"],
+        heading: ["Nunito Sans", ...defaultTheme.fontFamily.sans],
+        mono: ["Nunito Sans", ...defaultTheme.fontFamily.sans],
         logo: ["Zen Maru Gothic", "sans-serif"],
       },
       colors: {

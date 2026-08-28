@@ -2,14 +2,20 @@ import React, { useState, useEffect } from "react";
 import { api } from "@/services/api";
 import { useAuth } from "@/context/AuthContext";
 import { ThumbsUp, Heart, Smile, MessageCircle, Send, Trash2 } from "lucide-react";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 
-export const ContentReactionsAndComments: React.FC<{ contentId: string }> = ({ contentId }) => {
+export const ContentReactionsAndComments: React.FC<{ contentId: string; noBorder?: boolean; renderShare?: React.ReactNode }> = ({ contentId, noBorder = false, renderShare }) => {
   const [reactions, setReactions] = useState<any[]>([]);
   const [userReactions, setUserReactions] = useState<string[]>([]);
   const [comments, setComments] = useState<any[]>([]);
   const [newComment, setNewComment] = useState("");
   const [replyTo, setReplyTo] = useState<{ id: string; name: string } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; id: string; loading: boolean }>({
+    isOpen: false,
+    id: "",
+    loading: false,
+  });
   const { isAuthenticated, openAuthModal, user: authUser } = useAuth();
   const user = authUser || api.auth.getCurrentUser();
   const isAdmin = user?.roles?.includes("Admin");
@@ -69,46 +75,54 @@ export const ContentReactionsAndComments: React.FC<{ contentId: string }> = ({ c
     }
   };
 
-  const handleDeleteComment = async (id: string) => {
-    if (!window.confirm("Bạn có chắc muốn xóa bình luận này?")) return;
+  const handleDeleteComment = (id: string) => {
+    setDeleteModal({ isOpen: true, id, loading: false });
+  };
+
+  const confirmDeleteComment = async () => {
+    setDeleteModal((prev) => ({ ...prev, loading: true }));
     try {
-      await api.contentComments.delete(id);
+      await api.contentComments.delete(deleteModal.id);
+      setDeleteModal((prev) => ({ ...prev, isOpen: false, loading: false }));
       loadData();
     } catch (e) {
       console.error(e);
-      alert("Có lỗi xảy ra khi xóa bình luận.");
+      setDeleteModal((prev) => ({ ...prev, loading: false }));
     }
   };
 
   if (loading) return <div className="animate-pulse h-20 bg-stone-100 rounded-xl my-6"></div>;
 
   return (
-    <div className="border-t border-stone-200 mt-10 pt-8 font-sans">
-      {/* Reactions */}
-      <div className="flex items-center gap-4 mb-8">
-        <span className="text-sm font-semibold text-stone-600">Thích bài viết:</span>
-        <div className="flex gap-2">
-          {["Like", "Love", "Haha"].map(type => {
-            const isActive = userReactions.includes(type);
-            const count = reactions.find(r => r.type === type)?.count || 0;
-            return (
-              <button
-                key={type}
-                onClick={() => toggleReaction(type)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-all ${
-                  isActive 
-                    ? "bg-primary/10 border-primary/30 text-primary" 
-                    : "bg-white border-stone-200 text-stone-500 hover:bg-stone-50"
-                }`}
-              >
-                {type === "Like" && <ThumbsUp className="h-3.5 w-3.5" />}
-                {type === "Love" && <Heart className="h-3.5 w-3.5" />}
-                {type === "Haha" && <Smile className="h-3.5 w-3.5" />}
-                {count > 0 && <span>{count}</span>}
-              </button>
-            );
-          })}
+    <div className={noBorder ? "font-sans" : "border-t border-stone-200 mt-10 pt-8 font-sans"}>
+      {/* Reactions & Share */}
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+        <div className="flex items-center gap-4">
+          <span className="text-sm font-semibold text-stone-600">Thích bài viết:</span>
+          <div className="flex gap-2">
+            {["Like", "Love", "Haha"].map(type => {
+              const isActive = userReactions.includes(type);
+              const count = reactions.find(r => r.type === type)?.count || 0;
+              return (
+                <button
+                  key={type}
+                  onClick={() => toggleReaction(type)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-all ${
+                    isActive 
+                      ? "bg-primary/10 border-primary/30 text-primary" 
+                      : "bg-white border-stone-200 text-stone-500 hover:bg-stone-50"
+                  }`}
+                >
+                  {type === "Like" && <ThumbsUp className="h-3.5 w-3.5" />}
+                  {type === "Love" && <Heart className="h-3.5 w-3.5" />}
+                  {type === "Haha" && <Smile className="h-3.5 w-3.5" />}
+                  {count > 0 && <span>{count}</span>}
+                </button>
+              );
+            })}
+          </div>
         </div>
+        {renderShare}
       </div>
 
       {/* Comments */}
@@ -250,6 +264,18 @@ export const ContentReactionsAndComments: React.FC<{ contentId: string }> = ({ c
           )}
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={deleteModal.isOpen}
+        onClose={() => setDeleteModal((prev) => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmDeleteComment}
+        title="Xác nhận xóa bình luận"
+        description="Bạn có chắc chắn muốn xóa bình luận này?"
+        confirmText="Xác Nhận Xóa"
+        cancelText="Hủy Bỏ"
+        loading={deleteModal.loading}
+        variant="destructive"
+      />
     </div>
   );
 };

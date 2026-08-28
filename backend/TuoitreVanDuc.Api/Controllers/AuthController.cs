@@ -205,7 +205,7 @@ namespace TuoitreVanDuc.Api.Controllers
                 issuer: jwtSection["Issuer"] ?? "TuoitreVanDucApi",
                 audience: jwtSection["Audience"] ?? "TuoitreVanDucFrontend",
                 claims: claims,
-                expires: DateTime.UtcNow.AddMinutes(double.Parse(jwtSection["ExpiryInMinutes"] ?? "1440")),
+                expires: DateTime.UtcNow.AddDays(30),
                 signingCredentials: creds
             );
 

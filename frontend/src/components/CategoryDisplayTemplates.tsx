@@ -14,6 +14,8 @@ interface CategoryTemplateProps {
 
 export const CategoryGrid: React.FC<CategoryTemplateProps> = ({ categoryName, posts }) => {
   if (!posts || posts.length === 0) return null;
+  const categorySlug = posts.find((p) => p.category?.slug)?.category?.slug || "";
+  const displayedPosts = posts.slice(0, 6);
 
   return (
     <section className="w-full flex flex-col gap-6 sm:gap-8">
@@ -24,10 +26,18 @@ export const CategoryGrid: React.FC<CategoryTemplateProps> = ({ categoryName, po
             {categoryName}
           </h2>
         </div>
+        {categorySlug && (
+          <Link 
+            to={`/category/${categorySlug}`} 
+            className="text-xs sm:text-sm font-bold text-primary hover:underline hover:text-primary/80 transition-colors shrink-0"
+          >
+            Xem tất cả &rarr;
+          </Link>
+        )}
       </div>
       
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-        {posts.map((post) => (
+        {displayedPosts.map((post) => (
           <Link key={post.id} to={`/post/${post.slug || post.id}`} className="group flex flex-col gap-3">
             <div className="w-full aspect-[4/3] rounded-xl overflow-hidden bg-stone-100 relative">
               {post.imageUrl ? (
@@ -62,6 +72,7 @@ export const CategoryGrid: React.FC<CategoryTemplateProps> = ({ categoryName, po
 
 export const CategoryCard: React.FC<CategoryTemplateProps> = ({ categoryName, posts }) => {
   if (!posts || posts.length === 0) return null;
+  const categorySlug = posts.find((p) => p.category?.slug)?.category?.slug || "";
   const mainPost = posts[0];
   const sidePosts = posts.slice(1, 4); // Take up to 3 more posts
 
@@ -74,6 +85,14 @@ export const CategoryCard: React.FC<CategoryTemplateProps> = ({ categoryName, po
             {categoryName}
           </h2>
         </div>
+        {categorySlug && (
+          <Link 
+            to={`/category/${categorySlug}`} 
+            className="text-xs sm:text-sm font-bold text-primary hover:underline hover:text-primary/80 transition-colors shrink-0"
+          >
+            Xem tất cả &rarr;
+          </Link>
+        )}
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">

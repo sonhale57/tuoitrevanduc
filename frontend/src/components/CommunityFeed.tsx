@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { api } from "@/services/api";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -7,15 +7,14 @@ import {
   Clock, 
   MessageSquare, 
   Pin, 
-  Users, 
-  Image as ImageIcon, 
-  X, 
-  Loader2, 
-  ChevronLeft, 
+  Users,
+  ChevronLeft,
   ChevronRight,
-  UploadCloud,
   ZoomIn,
-  ZoomOut
+  ZoomOut,
+  Loader2,
+  ImagePlus,
+  X
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ContentReactionsAndComments } from "@/components/ContentReactionsAndComments";
@@ -133,36 +132,53 @@ export const DetailPostDialogContent: React.FC<{ post: any }> = ({ post }) => {
   const images = parseImages(post.imageUrl);
   const [activeIndex, setActiveIndex] = useState(0);
   const [zoomScale, setZoomScale] = useState(1);
+  const [isExpanded, setIsExpanded] = useState(false);
 
   const handleZoomIn = () => setZoomScale(prev => Math.min(prev + 0.25, 3));
   const handleZoomOut = () => setZoomScale(prev => Math.max(prev - 0.25, 1));
   const handleResetZoom = () => setZoomScale(1);
 
+  const isLongText = post.body ? post.body.replace(/<[^>]*>/g, '').length > 150 : false;
+
   if (images.length === 0) {
     return (
-      <div className="flex flex-col gap-4 p-6">
-        <div className="flex items-center gap-3">
-          {post.author?.avatarUrl ? (
-            <img src={post.author.avatarUrl} alt={post.authorName} className="h-12 w-12 rounded-full object-cover border border-stone-100" />
-          ) : (
-            <div className="h-12 w-12 bg-primary/10 rounded-full flex items-center justify-center text-primary font-bold text-lg">
-              {post.authorName ? post.authorName.charAt(0).toUpperCase() : "U"}
-            </div>
-          )}
-          <div>
-            <p className="font-semibold text-base text-zinc-900">{post.authorName || "Thành viên ẩn danh"}</p>
-            <div className="flex items-center gap-1.5 text-xs text-stone-500 mt-0.5">
-              <Clock className="h-3.5 w-3.5" />
-              {new Date(post.createdAt || new Date()).toLocaleString("vi-VN")}
+      <div className="flex flex-col h-[85vh] max-h-[750px] bg-white overflow-hidden">
+        {/* Fixed Header */}
+        <div className="p-6 pb-4 border-b border-stone-100 flex-shrink-0">
+          <div className="flex items-center gap-3">
+            {post.author?.avatarUrl ? (
+              <img src={post.author.avatarUrl} alt={post.authorName} className="h-12 w-12 rounded-full object-cover border border-stone-100" />
+            ) : (
+              <div className="h-12 w-12 bg-primary/10 rounded-full flex items-center justify-center text-primary font-bold text-lg">
+                {post.authorName ? post.authorName.charAt(0).toUpperCase() : "U"}
+              </div>
+            )}
+            <div>
+              <p className="font-semibold text-base text-zinc-900">{post.authorName || "Thành viên ẩn danh"}</p>
+              <div className="flex items-center gap-1.5 text-xs text-stone-500 mt-0.5">
+                <Clock className="h-3.5 w-3.5" />
+                {new Date(post.createdAt || new Date()).toLocaleString("vi-VN")}
+              </div>
             </div>
           </div>
         </div>
-        <div 
-          className="text-stone-850 text-base leading-relaxed whitespace-pre-wrap prose prose-stone max-w-none"
-          dangerouslySetInnerHTML={{ __html: post.body }}
-        />
-        <div className="mt-4 pt-4 border-t border-stone-100 bg-stone-50 rounded-xl px-4 pb-4">
-          <ContentReactionsAndComments contentId={post.id} />
+        {/* Scrollable Body & Comments */}
+        <div className="flex-1 overflow-y-auto p-6 bg-white flex flex-col gap-6">
+          <div className="prose prose-stone max-w-none flex-shrink-0">
+            <div 
+              className={`text-stone-850 text-base leading-relaxed whitespace-pre-wrap ${!isExpanded && isLongText ? 'line-clamp-3 overflow-hidden' : ''}`}
+              dangerouslySetInnerHTML={{ __html: post.body }}
+            />
+            {isLongText && (
+              <button 
+                onClick={() => setIsExpanded(!isExpanded)}
+                className="text-primary font-semibold hover:underline mt-2 text-sm block"
+              >
+                {isExpanded ? "Thu gọn" : "Xem thêm"}
+              </button>
+            )}
+          </div>
+          <ContentReactionsAndComments contentId={post.id} noBorder />
         </div>
       </div>
     );
@@ -172,15 +188,15 @@ export const DetailPostDialogContent: React.FC<{ post: any }> = ({ post }) => {
     <div className="grid grid-cols-1 md:grid-cols-12 gap-0 h-[85vh] max-h-[750px] overflow-hidden">
       {/* Left Column: Zoomable Interactive Image View (7 cols) - Uses full uncropped proportions */}
       <div className="md:col-span-7 flex flex-col bg-black relative select-none h-[40vh] md:h-full border-b md:border-b-0 border-stone-800">
-        <div className="flex-1 overflow-hidden relative flex items-center justify-center p-4">
+        <div className="flex-1 relative bg-black">
           <div 
-            className="w-full h-full flex items-center justify-center overflow-auto"
+            className={`absolute inset-0 flex items-center justify-center p-4 ${zoomScale > 1 ? 'overflow-auto' : 'overflow-hidden'}`}
             style={{ cursor: zoomScale > 1 ? 'grab' : 'zoom-in' }}
           >
             <img 
               src={images[activeIndex]} 
               alt={`Post media ${activeIndex + 1}`} 
-              className="max-w-full max-h-full w-auto h-auto object-contain transition-transform duration-200"
+              className="max-w-full max-h-full object-contain transition-transform duration-200"
               style={{ transform: `scale(${zoomScale})` }}
               onClick={() => zoomScale === 1 ? setZoomScale(2) : setZoomScale(1)}
             />
@@ -191,7 +207,7 @@ export const DetailPostDialogContent: React.FC<{ post: any }> = ({ post }) => {
             <button onClick={handleZoomOut} className="p-1 hover:bg-white/10 rounded text-white" title="Thu nhỏ">
               <ZoomOut className="h-4 w-4" />
             </button>
-            <span className="text-[10px] text-stone-300 px-1 font-mono">{zoomScale * 100}%</span>
+            <span className="text-[10px] text-stone-300 px-1 font-semibold">{zoomScale * 100}%</span>
             <button onClick={handleZoomIn} className="p-1 hover:bg-white/10 rounded text-white" title="Phóng to">
               <ZoomIn className="h-4 w-4" />
             </button>
@@ -251,9 +267,10 @@ export const DetailPostDialogContent: React.FC<{ post: any }> = ({ post }) => {
       </div>
 
       {/* Right Column: Post content, Reactions & Comments (5 cols) */}
-      <div className="md:col-span-5 flex flex-col h-[45vh] md:h-full bg-white">
-        <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-4">
-          <div className="flex items-center gap-3 shrink-0">
+      <div className="md:col-span-5 flex flex-col h-[45vh] md:h-full bg-white overflow-hidden">
+        {/* Fixed Header */}
+        <div className="p-5 pb-3 border-b border-stone-100 flex-shrink-0">
+          <div className="flex items-center gap-3">
             {post.author?.avatarUrl ? (
               <img src={post.author.avatarUrl} alt={post.authorName} className="h-10 w-10 rounded-full object-cover border border-stone-100" />
             ) : (
@@ -269,15 +286,25 @@ export const DetailPostDialogContent: React.FC<{ post: any }> = ({ post }) => {
               </div>
             </div>
           </div>
+        </div>
 
-          <div 
-            className="text-stone-850 text-sm sm:text-base leading-relaxed whitespace-pre-wrap prose prose-stone max-w-none"
-            dangerouslySetInnerHTML={{ __html: post.body }}
-          />
-
-          <div className="mt-4 border-t border-stone-100 pt-4 bg-stone-50 -mx-5 px-5 pb-5">
-            <ContentReactionsAndComments contentId={post.id} />
+        {/* Scrollable Content & Comments */}
+        <div className="flex-1 overflow-y-auto bg-white p-5 flex flex-col gap-6">
+          <div className="prose prose-stone max-w-none flex-shrink-0">
+            <div 
+              className={`text-stone-850 text-sm sm:text-base leading-relaxed whitespace-pre-wrap ${!isExpanded && isLongText ? 'line-clamp-3 overflow-hidden' : ''}`}
+              dangerouslySetInnerHTML={{ __html: post.body }}
+            />
+            {isLongText && (
+              <button 
+                onClick={() => setIsExpanded(!isExpanded)}
+                className="text-primary font-semibold hover:underline mt-2 text-xs sm:text-sm block"
+              >
+                {isExpanded ? "Thu gọn" : "Xem thêm"}
+              </button>
+            )}
           </div>
+          <ContentReactionsAndComments contentId={post.id} noBorder />
         </div>
       </div>
     </div>
@@ -289,13 +316,56 @@ export const CommunityFeed: React.FC = () => {
   const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [content, setContent] = useState("");
-  const [imageUrls, setImageUrls] = useState<string[]>([]);
-  const [uploading, setUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedPost, setSelectedPost] = useState<any | null>(null);
-  
-  // Drag & drop state
+
+  // Image upload state
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const addFiles = useCallback((files: FileList | File[]) => {
+    const validFiles = Array.from(files).filter(f => f.type.startsWith('image/'));
+    if (validFiles.length === 0) return;
+    setSelectedFiles(prev => [...prev, ...validFiles]);
+    validFiles.forEach(file => {
+      const url = URL.createObjectURL(file);
+      setPreviewUrls(prev => [...prev, url]);
+    });
+  }, []);
+
+  const removeFile = useCallback((index: number) => {
+    setPreviewUrls(prev => {
+      URL.revokeObjectURL(prev[index]);
+      return prev.filter((_, i) => i !== index);
+    });
+    setSelectedFiles(prev => prev.filter((_, i) => i !== index));
+  }, []);
+
+  const clearFiles = useCallback(() => {
+    previewUrls.forEach(url => URL.revokeObjectURL(url));
+    setSelectedFiles([]);
+    setPreviewUrls([]);
+  }, [previewUrls]);
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+  }, []);
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (e.dataTransfer.files.length > 0) {
+      addFiles(e.dataTransfer.files);
+    }
+  }, [addFiles]);
 
   // Pagination states for carousel
   const [hasMore, setHasMore] = useState(true);
@@ -318,8 +388,10 @@ export const CommunityFeed: React.FC = () => {
   const fetchPosts = async () => {
     try {
       setLoading(true);
+      // Fetch only "CommunityPost" sorted newest first (handled by backend or sorted on client)
       const data = await api.contents.getAll("CommunityPost", undefined, 6, 0);
-      setPosts(data);
+      const sorted = data.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      setPosts(sorted);
       setHasMore(data.length === 6);
     } catch (err) {
       console.error("Error fetching community posts", err);
@@ -336,7 +408,9 @@ export const CommunityFeed: React.FC = () => {
       if (data.length < 6) {
         setHasMore(false);
       }
-      setPosts(prev => [...prev, ...data]);
+      const combined = [...posts, ...data];
+      const sorted = combined.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      setPosts(sorted);
     } catch (err) {
       console.error("Error fetching more community posts", err);
     } finally {
@@ -363,78 +437,33 @@ export const CommunityFeed: React.FC = () => {
     };
   }, [emblaApi, hasMore, loadingMore, fetchMorePosts]);
 
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
-    setUploading(true);
-    try {
-      const urls: string[] = [];
-      for (const file of files) {
-        const res = await api.media.upload(file);
-        urls.push(res.url);
-      }
-      setImageUrls(prev => [...prev, ...urls]);
-    } catch (err) {
-      console.error("Error uploading images", err);
-      alert("Lỗi tải hình ảnh lên, vui lòng thử lại!");
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const removeImage = (indexToRemove: number) => {
-    setImageUrls(prev => prev.filter((_, idx) => idx !== indexToRemove));
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = () => {
-    setIsDragging(false);
-  };
-
-  const handleDrop = async (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    
-    const files = Array.from(e.dataTransfer.files);
-    const imageFiles = files.filter(file => file.type.startsWith("image/"));
-    if (imageFiles.length === 0) return;
-
-    setUploading(true);
-    try {
-      const urls: string[] = [];
-      for (const file of imageFiles) {
-        const res = await api.media.upload(file);
-        urls.push(res.url);
-      }
-      setImageUrls(prev => [...prev, ...urls]);
-    } catch (err) {
-      console.error("Error uploading dragged images", err);
-      alert("Lỗi tải hình ảnh lên!");
-    } finally {
-      setUploading(false);
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!content.trim() && imageUrls.length === 0) return;
+    if (!content.trim() && selectedFiles.length === 0) return;
     setIsSubmitting(true);
     try {
+      // Upload images first if any
+      let imageUrl: string | undefined;
+      if (selectedFiles.length > 0) {
+        const uploadedUrls: string[] = [];
+        for (const file of selectedFiles) {
+          const result = await api.media.upload(file, "community");
+          uploadedUrls.push(result.url);
+        }
+        imageUrl = JSON.stringify(uploadedUrls);
+      }
+
       await api.contents.create({
         type: "CommunityPost",
         title: user?.fullName ? `Bài viết của ${user.fullName}` : "Bài viết mới",
         body: content,
-        imageUrl: imageUrls.length > 0 ? JSON.stringify(imageUrls) : null,
         status: "Published",
         authorId: user?.id,
-        authorName: user?.fullName || "Thành viên ẩn danh"
+        authorName: user?.fullName || "Thành viên ẩn danh",
+        ...(imageUrl && { imageUrl })
       });
       setContent("");
-      setImageUrls([]);
+      clearFiles();
       fetchPosts();
     } catch (err) {
       console.error("Error creating post", err);
@@ -446,24 +475,35 @@ export const CommunityFeed: React.FC = () => {
   if (loading) {
     return (
       <div className="container mx-auto px-4 py-8">
-         <div className="h-8 w-48 bg-stone-100 animate-pulse rounded mb-6"></div>
-         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-           <div className="h-48 bg-stone-100 animate-pulse rounded-xl"></div>
-           <div className="h-48 bg-stone-100 animate-pulse rounded-xl"></div>
-         </div>
+        <div className="h-8 w-48 bg-stone-100 animate-pulse rounded mb-6"></div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="h-48 bg-stone-100 animate-pulse rounded-xl"></div>
+          <div className="h-48 bg-stone-100 animate-pulse rounded-xl"></div>
+        </div>
       </div>
     );
   }
 
   return (
-    <section className="container mx-auto px-4 py-8 flex flex-col gap-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h2 className="font-heading text-2xl sm:text-3xl font-bold text-neutral-900">Góc tu học - tư vấn</h2>
-          <p className="text-xs sm:text-sm text-stone-500 mt-1">
-            Chia sẻ Phật pháp, kinh nghiệm tu học và ứng dụng vào cuộc sống.
-          </p>
+    <section className="container mx-auto px-4 py-10 sm:py-14 flex flex-col gap-8">
+      {/* ── Section Header with decorative accent ── */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+        <div className="flex items-start gap-4">
+          {/* Decorative accent bar */}
+          <div className="hidden sm:flex flex-col items-center gap-1 pt-1.5">
+            <div className="w-1 h-6 rounded-full bg-gradient-to-b from-primary to-primary/40" />
+            <div className="w-1 h-2 rounded-full bg-accent/60" />
+          </div>
+          <div>
+            <h2 className="font-heading text-2xl sm:text-3xl font-bold text-neutral-900 tracking-tight">
+              Góc tu học – tư vấn
+            </h2>
+            <p className="text-xs sm:text-sm text-stone-500 mt-1.5 max-w-md leading-relaxed">
+              Chia sẻ Phật pháp, kinh nghiệm tu học và ứng dụng vào cuộc sống hằng ngày.
+            </p>
+          </div>
         </div>
+
         <div className="flex items-center gap-3">
           {posts.length > 0 && (
             <div className="flex items-center gap-1.5">
@@ -471,7 +511,7 @@ export const CommunityFeed: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={scrollPrev}
-                className="h-8 w-8 p-0 rounded-full border-stone-200 hover:bg-stone-50"
+                className="h-9 w-9 p-0 rounded-full border-stone-200/80 hover:bg-primary/5 hover:border-primary/30 hover:text-primary transition-all duration-200 shadow-sm"
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
@@ -479,66 +519,57 @@ export const CommunityFeed: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={scrollNext}
-                className="h-8 w-8 p-0 rounded-full border-stone-200 hover:bg-stone-50"
+                className="h-9 w-9 p-0 rounded-full border-stone-200/80 hover:bg-primary/5 hover:border-primary/30 hover:text-primary transition-all duration-200 shadow-sm"
               >
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
           )}
           <Link to="/community">
-            <Button variant="outline" className="rounded-full gap-2 text-primary border-primary hover:bg-primary/5 h-9">
+            <Button variant="outline" className="rounded-full gap-2 text-primary border-primary/60 hover:bg-primary/5 hover:border-primary h-9 font-medium shadow-sm transition-all duration-200">
               <Users className="h-4 w-4" /> Vào trang cộng đồng
             </Button>
           </Link>
         </div>
       </div>
 
-      {/* Post Form */}
+      {/* ── Post Form ── */}
       {isAuthenticated ? (
-        <div 
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          className={`bg-white rounded-2xl p-4 border transition-all relative max-w-2xl w-full mx-auto shadow-sm ${
-            isDragging ? "border-primary bg-primary/5 ring-4 ring-primary/10" : "border-stone-200"
-          }`}
-        >
-          {isDragging && (
-            <div className="absolute inset-0 bg-primary/5 backdrop-blur-[2px] rounded-2xl flex flex-col items-center justify-center z-20 border-2 border-dashed border-primary pointer-events-none">
-              <UploadCloud className="h-10 w-10 text-primary animate-bounce" />
-              <p className="text-sm font-semibold text-primary mt-2">Thả hình ảnh vào đây để tải lên</p>
-            </div>
-          )}
-
+        <div className="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/80 shadow-sm max-w-2xl w-full mx-auto backdrop-blur-sm">
           <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-            <div className="flex gap-3">
+            <div
+              className={`flex gap-3 rounded-xl transition-all duration-200 ${isDragging ? 'ring-2 ring-primary/40 bg-primary/5' : ''}`}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+            >
               <div className="mt-1 shrink-0">
                 {user?.avatarUrl ? (
-                  <img src={user.avatarUrl} alt={user.fullName} className="h-10 w-10 rounded-full object-cover border border-stone-100" />
+                  <img src={user.avatarUrl} alt={user.fullName} className="h-10 w-10 rounded-full object-cover ring-2 ring-primary/15 ring-offset-1" />
                 ) : (
-                  <div className="h-10 w-10 bg-primary/10 rounded-full flex items-center justify-center text-primary font-bold">
+                  <div className="h-10 w-10 bg-gradient-to-br from-primary/15 to-primary/5 rounded-full flex items-center justify-center text-primary font-bold ring-2 ring-primary/10 ring-offset-1">
                     {user?.fullName ? user.fullName.charAt(0).toUpperCase() : "U"}
                   </div>
                 )}
               </div>
-              <div className="flex-1 flex flex-col gap-3">
+              <div className="flex-1 flex flex-col gap-2">
                 <textarea
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
-                  placeholder={`${user?.fullName || "Bạn"} ơi, bạn đang nghĩ gì? (Có thể kéo thả hình ảnh vào đây)`}
-                  className="w-full bg-stone-50 border-none rounded-xl p-3 text-sm focus:ring-1 focus:ring-primary/50 resize-none min-h-[80px]"
+                  placeholder={isDragging ? "Thả ảnh vào đây..." : `${user?.fullName || "Bạn"} ơi, bạn đang nghĩ gì?`}
+                  className="w-full bg-stone-50/80 border border-stone-100 rounded-xl p-3 text-sm focus:ring-2 focus:ring-primary/30 focus:border-primary/30 resize-none min-h-[80px] transition-all duration-200 placeholder:text-stone-400"
                 />
 
-                {/* Multiple Images Upload Preview */}
-                {imageUrls.length > 0 && (
-                  <div className="grid grid-cols-3 gap-2 border border-stone-150 p-2 rounded-xl bg-stone-50">
-                    {imageUrls.map((url, idx) => (
-                      <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-stone-200 group bg-white">
+                {/* Image Preview Grid */}
+                {previewUrls.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {previewUrls.map((url, idx) => (
+                      <div key={idx} className="relative w-16 h-16 rounded-lg overflow-hidden border border-stone-200 group/img">
                         <img src={url} alt={`Preview ${idx + 1}`} className="w-full h-full object-cover" />
                         <button
                           type="button"
-                          onClick={() => removeImage(idx)}
-                          className="absolute top-1 right-1 bg-black/60 hover:bg-black/80 text-white p-1 rounded-full transition-colors opacity-90 group-hover:opacity-100"
+                          onClick={() => removeFile(idx)}
+                          className="absolute top-0.5 right-0.5 bg-black/60 hover:bg-red-500 text-white rounded-full p-0.5 opacity-0 group-hover/img:opacity-100 transition-opacity duration-150"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -546,108 +577,158 @@ export const CommunityFeed: React.FC = () => {
                     ))}
                   </div>
                 )}
-
-                {uploading && (
-                  <div className="flex items-center justify-center p-4 border border-dashed border-stone-200 rounded-xl bg-stone-50/50">
-                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                    <span className="text-xs text-stone-500 ml-2">Đang tải hình ảnh...</span>
-                  </div>
-                )}
               </div>
             </div>
-            
-            <div className="flex justify-between items-center pt-2 border-t border-stone-100">
-              <div className="flex items-center">
-                <input
-                  type="file"
-                  id="feed-image-input"
-                  accept="image/*"
-                  multiple
-                  onChange={handleImageUpload}
-                  className="hidden"
-                />
-                <label
-                  htmlFor="feed-image-input"
-                  className="flex items-center gap-1.5 text-xs text-stone-600 hover:text-primary hover:bg-stone-50 px-3 py-1.5 rounded-full cursor-pointer transition-colors font-medium"
-                >
-                  <ImageIcon className="h-4 w-4 text-emerald-500" />
-                  Thêm ảnh (Chọn nhiều)
-                </label>
-              </div>
-              <Button type="submit" disabled={isSubmitting || (!content.trim() && imageUrls.length === 0)} className="rounded-full gap-2 px-6 h-9">
-                <Send className="h-4 w-4" /> Đăng bài
+
+            {/* Hidden file input */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                if (e.target.files) addFiles(e.target.files);
+                e.target.value = '';
+              }}
+            />
+
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="flex items-center gap-1.5 text-xs font-medium text-stone-500 hover:text-primary px-3 py-1.5 rounded-full hover:bg-primary/5 transition-all duration-200"
+              >
+                <ImagePlus className="h-4 w-4" /> Thêm ảnh
+              </button>
+              <Button type="submit" disabled={isSubmitting || (!content.trim() && selectedFiles.length === 0)} className="rounded-full gap-2 px-6 shadow-sm hover:shadow-md transition-shadow duration-200">
+                {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                {isSubmitting ? 'Đang đăng...' : 'Đăng bài'}
               </Button>
             </div>
           </form>
         </div>
       ) : (
-        <div className="bg-stone-50 rounded-xl p-6 text-center border border-stone-200 flex flex-col items-center gap-3 max-w-2xl w-full mx-auto">
+        <div className="bg-gradient-to-br from-stone-50 to-stone-100/50 rounded-2xl p-6 text-center border border-stone-200/60 flex flex-col items-center gap-3 max-w-2xl w-full mx-auto backdrop-blur-sm">
           <p className="text-stone-600 text-sm">Vui lòng đăng nhập để tham gia thảo luận và chia sẻ bài viết.</p>
-          <Button variant="outline" className="rounded-full px-6" onClick={openAuthModal}>Đăng nhập</Button>
+          <Button variant="outline" className="rounded-full px-6 hover:bg-primary/5 hover:border-primary/40 hover:text-primary transition-all duration-200" onClick={openAuthModal}>Đăng nhập</Button>
         </div>
       )}
 
-      {/* Feed Cards Carousel */}
+      {/* ── Feed Cards Carousel ── */}
       <div className="w-full">
         {posts.length === 0 ? (
-          <div className="text-center py-12 text-stone-400 text-sm border border-dashed rounded-2xl bg-white">
+          <div className="text-center py-16 text-stone-400 text-sm border border-dashed border-stone-200 rounded-2xl bg-white/60 backdrop-blur-sm">
+            <MessageSquare className="h-8 w-8 mx-auto mb-3 text-stone-300" />
             Chưa có bài chia sẻ nào.
           </div>
         ) : (
           <div className="overflow-hidden" ref={emblaRef}>
-            <div className="flex gap-4 py-2 touch-pan-y">
+            <div className="flex gap-4 py-3 touch-pan-y">
               {posts.map((post) => {
                 const parsedImgs = parseImages(post.imageUrl);
                 return (
-                  <div key={post.id} className="flex-[0_0_100%] sm:flex-[0_0_50%] lg:flex-[0_0_33.333%] min-w-0">
+                  <div key={post.id} className="flex-[0_0_85%] sm:flex-[0_0_46%] md:flex-[0_0_30%] lg:flex-[0_0_24%] min-w-0">
                     <Dialog open={selectedPost?.id === post.id} onOpenChange={(open) => !open && setSelectedPost(null)}>
                       <DialogTrigger
+                        nativeButton={false}
                         render={
-                          <div 
+                          <div
                             onClick={() => setSelectedPost(post)}
-                            className="bg-white rounded-2xl border border-stone-200 shadow-sm flex flex-col overflow-hidden group hover:shadow-md hover:border-primary/30 transition-all duration-300 cursor-pointer h-full"
+                            className="bg-white rounded-2xl border border-stone-200/70 shadow-sm flex flex-col group hover:shadow-lg hover:-translate-y-1 hover:border-primary/25 transition-all duration-300 ease-out cursor-pointer overflow-hidden"
+                            style={{ willChange: 'transform, box-shadow', height: '400px' }}
                           />
                         }
                       >
-                        {/* Multi-Image Grid First */}
-                        {parsedImgs.length > 0 && (
-                          <div className="w-full relative shrink-0">
-                            <PostImageGrid images={parsedImgs} />
+                        {/* ── Image Preview Area (fixed 180px, grid for multi-image) ── */}
+                        {parsedImgs.length > 0 ? (
+                          <div className="w-full relative shrink-0 overflow-hidden bg-stone-100" style={{ height: '200px' }}>
+                            {parsedImgs.length === 1 ? (
+                              /* Single image — full cover */
+                              <img src={parsedImgs[0]} alt="Post preview" className="w-full h-full object-cover" />
+                            ) : parsedImgs.length === 2 ? (
+                              /* 2 images — side by side, equal ratio */
+                              <div className="grid grid-cols-2 gap-0.5 h-full">
+                                {parsedImgs.slice(0, 2).map((img, i) => (
+                                  <div key={i} className="w-full h-full overflow-hidden">
+                                    <img src={img} alt={`Preview ${i + 1}`} className="w-full h-full object-cover" />
+                                  </div>
+                                ))}
+                              </div>
+                            ) : parsedImgs.length === 3 ? (
+                              /* 3 images — equal 3-column grid */
+                              <div className="grid grid-cols-3 gap-0.5 h-full">
+                                {parsedImgs.slice(0, 3).map((img, i) => (
+                                  <div key={i} className="w-full h-full overflow-hidden">
+                                    <img src={img} alt={`Preview ${i + 1}`} className="w-full h-full object-cover" />
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              /* 4+ images — 2x2 equal grid with +N overlay */
+                              <div className="grid grid-cols-2 grid-rows-2 gap-0.5 h-full">
+                                {parsedImgs.slice(0, 3).map((img, i) => (
+                                  <div key={i} className="w-full h-full overflow-hidden">
+                                    <img src={img} alt={`Preview ${i + 1}`} className="w-full h-full object-cover" />
+                                  </div>
+                                ))}
+                                <div className="relative w-full h-full overflow-hidden">
+                                  <img src={parsedImgs[3]} alt="Preview 4" className="w-full h-full object-cover" />
+                                  {parsedImgs.length > 4 && (
+                                    <div className="absolute inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center text-white font-bold text-lg">
+                                      +{parsedImgs.length - 4}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                            {/* Gradient overlay at bottom */}
+                            <div className="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-black/15 to-transparent pointer-events-none" />
                           </div>
-                        )}
+                        ) : null}
 
-                        <div className="p-5 flex flex-col flex-grow gap-4">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
+                        {/* ── Card Content (fills remaining height) ── */}
+                        <div className="p-4 flex flex-col gap-2.5 flex-1 min-h-0">
+                          {/* Author Row */}
+                          <div className="flex items-center justify-between shrink-0">
+                            <div className="flex items-center gap-2.5">
                               {post.author?.avatarUrl ? (
-                                <img src={post.author.avatarUrl} alt={post.authorName} className="h-10 w-10 rounded-full object-cover border border-stone-100" />
+                                <img src={post.author.avatarUrl} alt={post.authorName} className="h-8 w-8 rounded-full object-cover ring-2 ring-primary/10 ring-offset-1 group-hover:ring-primary/25 transition-all duration-300" />
                               ) : (
-                                <div className="h-10 w-10 bg-primary/10 rounded-full flex items-center justify-center text-primary font-bold">
+                                <div className="h-8 w-8 bg-gradient-to-br from-primary/20 to-primary/5 rounded-full flex items-center justify-center text-primary font-bold text-xs ring-2 ring-primary/10 ring-offset-1 group-hover:ring-primary/25 transition-all duration-300">
                                   {post.authorName ? post.authorName.charAt(0).toUpperCase() : "U"}
                                 </div>
                               )}
                               <div>
-                                <p className="font-semibold text-sm text-zinc-900 group-hover:text-primary transition-colors">{post.authorName || "Thành viên ẩn danh"}</p>
-                                <div className="flex items-center gap-1.5 text-[11px] text-stone-500 mt-0.5">
-                                  <Clock className="h-3 w-3" />
+                                <p className="font-semibold text-[13px] text-zinc-900 group-hover:text-primary transition-colors duration-200 leading-tight">{post.authorName || "Thành viên ẩn danh"}</p>
+                                <div className="flex items-center gap-1 text-[10px] text-stone-400 mt-0.5">
+                                  <Clock className="h-2.5 w-2.5" />
                                   {new Date(post.createdAt || new Date()).toLocaleDateString("vi-VN")}
                                 </div>
                               </div>
                             </div>
+                            {/* Pinned badge */}
                             {post.displayOrder === 1 && (
-                              <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-accent bg-accent/10 px-2 py-1 rounded-full">
-                                <Pin className="h-3 w-3" /> Ghim
+                              <div className="flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wider text-accent bg-gradient-to-r from-accent/15 to-accent/5 px-2 py-0.5 rounded-full border border-accent/15">
+                                <Pin className="h-2.5 w-2.5" /> Ghim
                               </div>
                             )}
                           </div>
-                          <div 
-                            className="text-stone-700 text-sm leading-relaxed whitespace-pre-wrap line-clamp-4 flex-grow prose prose-stone max-w-none prose-sm"
+
+                          {/* Body Text — fills remaining space, truncated */}
+                          <div
+                            className={`text-stone-600 text-[13px] leading-relaxed whitespace-pre-wrap flex-1 min-h-0 overflow-hidden prose prose-stone max-w-none prose-sm ${parsedImgs.length > 0 ? 'line-clamp-4' : 'line-clamp-6'}`}
                             dangerouslySetInnerHTML={{ __html: post.body }}
                           />
-                          <div className="pt-3 border-t border-stone-100 flex items-center justify-between text-stone-500">
-                             <span className="flex items-center gap-1.5 text-xs font-semibold group-hover:text-primary transition-colors">
-                               <MessageSquare className="h-4 w-4" /> Tương tác
-                             </span>
+
+                          {/* ── Footer ── */}
+                          <div className="pt-2.5 border-t border-stone-100/80 flex items-center justify-between shrink-0">
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-stone-400 bg-stone-50 px-3 py-1 rounded-full group-hover:bg-primary/5 group-hover:text-primary transition-all duration-200">
+                              <MessageSquare className="h-3.5 w-3.5" /> Tương tác
+                            </span>
+                            <div className="h-5 w-5 rounded-full bg-stone-100 flex items-center justify-center group-hover:bg-primary/10 transition-all duration-200">
+                              <ChevronRight className="h-3 w-3 text-stone-400 group-hover:text-primary transition-colors duration-200" />
+                            </div>
                           </div>
                         </div>
                       </DialogTrigger>
@@ -665,10 +746,13 @@ export const CommunityFeed: React.FC = () => {
                 );
               })}
 
-              {/* Loader Card inside Carousel */}
+              {/* Loader Card */}
               {loadingMore && (
-                <div className="flex-[0_0_100%] sm:flex-[0_0_50%] lg:flex-[0_0_33.333%] min-w-0 flex items-center justify-center p-8 bg-white border border-stone-200 rounded-2xl h-full shadow-sm">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                <div className="flex-[0_0_85%] sm:flex-[0_0_46%] md:flex-[0_0_30%] lg:flex-[0_0_24%] min-w-0 flex items-center justify-center p-10 bg-white/80 backdrop-blur-sm border border-stone-200/60 rounded-2xl shadow-sm" style={{ height: '400px' }}>
+                  <div className="flex flex-col items-center gap-3">
+                    <Loader2 className="h-7 w-7 animate-spin text-primary" />
+                    <span className="text-xs text-stone-400">Đang tải thêm...</span>
+                  </div>
                 </div>
               )}
             </div>

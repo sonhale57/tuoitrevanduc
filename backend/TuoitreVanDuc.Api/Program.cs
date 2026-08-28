@@ -136,4 +136,5 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+// App execution with AuditLogs support
 app.Run();
