@@ -6,9 +6,11 @@ using TuoitreVanDuc.Api.Models;
 using System;
 using System.Linq;
 using System.Net.Http;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace TuoitreVanDuc.Api.Controllers
 {
@@ -18,11 +20,13 @@ namespace TuoitreVanDuc.Api.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly IConfiguration _configuration;
+        private readonly IMemoryCache _cache;
 
-        public SePayController(ApplicationDbContext context, IConfiguration configuration)
+        public SePayController(ApplicationDbContext context, IConfiguration configuration, IMemoryCache cache)
         {
             _context = context;
             _configuration = configuration;
+            _cache = cache;
         }
 
         // GET: api/sepay/config
@@ -45,6 +49,19 @@ namespace TuoitreVanDuc.Api.Controllers
         [HttpPost("webhook")]
         public async Task<IActionResult> Webhook([FromBody] SePayWebhookDto dto)
         {
+            // Verify SePay Webhook Token / API Key if configured in appsettings
+            var expectedKey = _configuration["SePay:ApiKey"] ?? _configuration["SePay:WebhookSecret"];
+            if (!string.IsNullOrEmpty(expectedKey))
+            {
+                var authHeader = Request.Headers["Authorization"].FirstOrDefault() ?? "";
+                bool isAuthorized = authHeader.Contains(expectedKey, StringComparison.OrdinalIgnoreCase) ||
+                                    (Request.Headers.TryGetValue("X-SePay-Secret", out var customSecret) && customSecret == expectedKey);
+                if (!isAuthorized)
+                {
+                    return Unauthorized(new { success = false, message = "Xác thực SePay Webhook không hợp lệ." });
+                }
+            }
+
             if (dto == null)
             {
                 return BadRequest(new { success = false, message = "Invalid payload" });
@@ -56,25 +73,51 @@ namespace TuoitreVanDuc.Api.Controllers
                 return BadRequest(new { success = false, message = "Invalid payload: no content, description or code provided" });
             }
 
-            // Extract STT from transfer content. Expected formats: PAYSEPAY123, PAY SEPAY 123, PAYSEPAY_123, PAYSEPAY123 VTAD5
-            var match = Regex.Match(contentToSearch, @"(?:PAY\s*SEPAY|PAYSEPAY)[\s\-_]*(\d+)", RegexOptions.IgnoreCase);
-            if (match.Success && int.TryParse(match.Groups[1].Value, out int regNumber))
+            // Extract RetreatCode and STT (RegistrationNumber) from transaction content
+            var match = Regex.Match(contentToSearch, @"PAY\s*([A-Za-z0-9]+)[\s\-_]+(\d+)", RegexOptions.IgnoreCase);
+            string? retreatCode = null;
+            int regNumber = 0;
+            bool found = false;
+
+            if (match.Success && int.TryParse(match.Groups[2].Value, out regNumber))
             {
-                // First try prioritizing unpaid registrations (Registered or PendingConfirmation)
+                retreatCode = match.Groups[1].Value.ToUpper();
+                found = true;
+            }
+            else
+            {
+                // Fallback to old style PAYSEPAY<STT>
+                var oldMatch = Regex.Match(contentToSearch, @"PAY\s*SEP[A-Z]*[\s\-_]*(\d+)", RegexOptions.IgnoreCase);
+                if (oldMatch.Success && int.TryParse(oldMatch.Groups[1].Value, out regNumber))
+                {
+                    retreatCode = "SEPAY";
+                    found = true;
+                }
+            }
+
+            if (found)
+            {
+                // First try prioritizing unpaid registrations (Registered or PendingConfirmation) matching the retreat code
                 var registration = await _context.RetreatRegistrations
                     .Include(r => r.Retreat)
                     .Include(r => r.Member)
-                    .Where(r => r.RegistrationNumber == regNumber && (r.Status == "Registered" || r.Status == "PendingConfirmation"))
+                    .Where(r => r.RegistrationNumber == regNumber && 
+                               (r.Status == "Registered" || r.Status == "PendingConfirmation") &&
+                               (r.Retreat.RetreatCode == retreatCode || 
+                                (retreatCode == "SEPAY" && (string.IsNullOrEmpty(r.Retreat.RetreatCode) || r.Retreat.RetreatCode.ToUpper() == "SEPAY"))))
                     .OrderByDescending(r => r.RegistrationTime)
                     .FirstOrDefaultAsync();
 
                 if (registration == null)
                 {
-                    // Fallback to any active non-cancelled registration
+                    // Fallback to any active non-cancelled registration matching the retreat code
                     registration = await _context.RetreatRegistrations
                         .Include(r => r.Retreat)
                         .Include(r => r.Member)
-                        .Where(r => r.RegistrationNumber == regNumber && r.Status != "Cancelled")
+                        .Where(r => r.RegistrationNumber == regNumber && 
+                                   r.Status != "Cancelled" &&
+                                   (r.Retreat.RetreatCode == retreatCode || 
+                                    (retreatCode == "SEPAY" && (string.IsNullOrEmpty(r.Retreat.RetreatCode) || r.Retreat.RetreatCode.ToUpper() == "SEPAY"))))
                         .OrderByDescending(r => r.RegistrationTime)
                         .FirstOrDefaultAsync();
                 }
@@ -85,9 +128,10 @@ namespace TuoitreVanDuc.Api.Controllers
                     {
                         registration.Status = "PaidRegistered";
                         await _context.SaveChangesAsync();
-                        return Ok(new { success = true, message = $"Successfully updated registration STT #{regNumber} to PaidRegistered" });
+                        await CreateIncomeTransactionForRegistrationAsync(registration, dto.TransferAmount > 0 ? (decimal)dto.TransferAmount : null);
+                        return Ok(new { success = true, message = $"Successfully updated registration STT #{regNumber} in Retreat '{retreatCode}' to PaidRegistered" });
                     }
-                    return Ok(new { success = true, message = $"Registration STT #{regNumber} already processed ({registration.Status})" });
+                    return Ok(new { success = true, message = $"Registration STT #{regNumber} in Retreat '{retreatCode}' already processed ({registration.Status})" });
                 }
             }
 
@@ -106,6 +150,7 @@ namespace TuoitreVanDuc.Api.Controllers
                     {
                         registration.Status = "PaidRegistered";
                         await _context.SaveChangesAsync();
+                        await CreateIncomeTransactionForRegistrationAsync(registration, dto.TransferAmount > 0 ? (decimal)dto.TransferAmount : null);
                         return Ok(new { success = true, message = $"Successfully updated registration ID {regId} to PaidRegistered" });
                     }
                     return Ok(new { success = true, message = $"Registration ID {regId} already processed ({registration.Status})" });
@@ -146,6 +191,7 @@ namespace TuoitreVanDuc.Api.Controllers
             {
                 registration.Status = "PaidRegistered";
                 await _context.SaveChangesAsync();
+                await CreateIncomeTransactionForRegistrationAsync(registration);
                 return Ok(new
                 {
                     isPaid = true,
@@ -188,6 +234,7 @@ namespace TuoitreVanDuc.Api.Controllers
                 {
                     registration.Status = "PaidRegistered";
                     await _context.SaveChangesAsync();
+                    await CreateIncomeTransactionForRegistrationAsync(registration);
                     isPaid = true;
                 }
             }
@@ -198,6 +245,56 @@ namespace TuoitreVanDuc.Api.Controllers
                 status = registration.Status,
                 registration
             });
+        }
+
+        private async Task CreateIncomeTransactionForRegistrationAsync(RetreatRegistration registration, decimal? amountOverride = null)
+        {
+            try
+            {
+                var exists = await _context.CashTransactions.AnyAsync(t => t.RetreatRegistrationId == registration.Id && t.Type == "Income");
+                if (exists) return;
+
+                decimal amount = amountOverride ?? (decimal)(registration.Retreat?.Cost ?? 0);
+                if (amount <= 0) return;
+
+                var txDate = DateTime.UtcNow;
+                var dateStr = txDate.ToString("yyyyMMdd");
+                var startOfDay = txDate.Date;
+                var endOfDay = startOfDay.AddDays(1).AddTicks(-1);
+                var countToday = await _context.CashTransactions.CountAsync(t => t.Type == "Income" && t.TransactionDate >= startOfDay && t.TransactionDate <= endOfDay);
+                var code = $"PT-{dateStr}-{(countToday + 1):D3}";
+
+                var payerName = registration.Member?.FullName ?? "Tu sinh";
+                var dharmaName = !string.IsNullOrEmpty(registration.Member?.DharmaName) ? $" ({registration.Member.DharmaName})" : "";
+                var retreatTitle = registration.Retreat?.Title ?? "Khóa tu học";
+
+                var transaction = new CashTransaction
+                {
+                    Id = Guid.NewGuid(),
+                    TransactionCode = code,
+                    Type = "Income",
+                    Category = "Học phí khóa tu",
+                    Amount = amount,
+                    TransactionDate = txDate,
+                    PaymentMethod = "BankTransfer",
+                    Source = "RetreatRegistration",
+                    RetreatId = registration.RetreatId,
+                    RetreatRegistrationId = registration.Id,
+                    PayerOrReceiver = $"{payerName}{dharmaName}",
+                    PhoneNumber = registration.Member?.PhoneNumber,
+                    Description = $"Thu tiền đăng ký khóa tu: {retreatTitle} - Tu sinh #{registration.RegistrationNumber} {payerName}",
+                    Notes = "Tự động ghi nhận từ cổng thanh toán SePay",
+                    CreatedByUserName = "Hệ thống SePay",
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                _context.CashTransactions.Add(transaction);
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[SePay CreateIncomeTransaction Error] {ex.Message}");
+            }
         }
 
         /// <summary>
@@ -211,22 +308,30 @@ namespace TuoitreVanDuc.Api.Controllers
                 if (string.IsNullOrWhiteSpace(apiKey)) return false;
 
                 var accountNumber = _configuration["SePay:AccountNumber"] ?? "11130767";
-                using var client = new HttpClient();
-                client.Timeout = TimeSpan.FromSeconds(5);
-                client.DefaultRequestHeaders.Add("Authorization", $"Bearer {apiKey}");
 
-                var url = $"https://my.sepay.vn/userapi/transactions/list?account_number={accountNumber}&limit=20";
-                var response = await client.GetAsync(url);
-                if (!response.IsSuccessStatusCode)
+                if (!_cache.TryGetValue("SePayLatestTransactions", out string json))
                 {
-                    // Fallback to 'Apikey {key}' header format if Bearer returns 401/403
-                    client.DefaultRequestHeaders.Remove("Authorization");
-                    client.DefaultRequestHeaders.Add("Authorization", $"Apikey {apiKey}");
-                    response = await client.GetAsync(url);
-                    if (!response.IsSuccessStatusCode) return false;
+                    using var client = new HttpClient();
+                    client.Timeout = TimeSpan.FromSeconds(5);
+                    client.DefaultRequestHeaders.Add("Authorization", $"Bearer {apiKey}");
+
+                    var url = $"https://my.sepay.vn/userapi/transactions/list?account_number={accountNumber}&limit=20";
+                    var response = await client.GetAsync(url);
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        // Fallback to 'Apikey {key}' header format if Bearer returns 401/403
+                        client.DefaultRequestHeaders.Remove("Authorization");
+                        client.DefaultRequestHeaders.Add("Authorization", $"Apikey {apiKey}");
+                        response = await client.GetAsync(url);
+                        if (!response.IsSuccessStatusCode) return false;
+                    }
+
+                    json = await response.Content.ReadAsStringAsync();
+
+                    var cacheOptions = new MemoryCacheEntryOptions().SetAbsoluteExpiration(TimeSpan.FromSeconds(30));
+                    _cache.Set("SePayLatestTransactions", json, cacheOptions);
                 }
 
-                var json = await response.Content.ReadAsStringAsync();
                 using var doc = JsonDocument.Parse(json);
                 var root = doc.RootElement;
 
@@ -241,21 +346,58 @@ namespace TuoitreVanDuc.Api.Controllers
                         var desc = tx.TryGetProperty("description", out var d) ? d.GetString() ?? "" : "";
                         var code = tx.TryGetProperty("code", out var cd) ? cd.GetString() ?? "" : "";
                         var fullText = $"{content} {desc} {code}".Trim();
+                        System.IO.File.AppendAllText("sepay_debug.log", $"[SePay Debug] Parsing tx: {fullText}\n");
 
-                        long amountIn = tx.TryGetProperty("amount_in", out var ai) && ai.ValueKind == JsonValueKind.Number ? ai.GetInt64() : 0;
+                        decimal amountIn = 0;
+                        if (tx.TryGetProperty("amount_in", out var ai))
+                        {
+                            if (ai.ValueKind == JsonValueKind.Number) amountIn = ai.GetDecimal();
+                            else if (ai.ValueKind == JsonValueKind.String && decimal.TryParse(ai.GetString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var parsedAmt)) amountIn = parsedAmt;
+                        }
+                        
                         string transferType = tx.TryGetProperty("transfer_type", out var tt) ? tt.GetString() ?? "" : (tx.TryGetProperty("transferType", out var tt2) ? tt2.GetString() ?? "" : "");
 
                         if (amountIn > 0 || transferType.Equals("in", StringComparison.OrdinalIgnoreCase))
                         {
-                            var match = Regex.Match(fullText, @"(?:PAY\s*SEPAY|PAYSEPAY)[\s\-_]*(\d+)", RegexOptions.IgnoreCase);
-                            if (match.Success && match.Groups[1].Value == regNumStr)
+                            var match = Regex.Match(fullText, @"PAY\s*([A-Za-z0-9]+)[\s\-_]+(\d+)", RegexOptions.IgnoreCase);
+                            string? txRetreatCode = null;
+                            int txRegNumber = 0;
+                            bool txFound = false;
+
+                            if (match.Success && int.TryParse(match.Groups[2].Value, out txRegNumber))
                             {
-                                return true;
+                                txRetreatCode = match.Groups[1].Value.ToUpper();
+                                txFound = true;
                             }
+                            else
+                            {
+                                var oldMatch = Regex.Match(fullText, @"PAY\s*SEP[A-Z]*[\s\-_]*(\d+)", RegexOptions.IgnoreCase);
+                                if (oldMatch.Success && int.TryParse(oldMatch.Groups[1].Value, out txRegNumber))
+                                {
+                                    txRetreatCode = "SEPAY";
+                                    txFound = true;
+                                }
+                            }
+
+                            if (txFound && txRegNumber == registration.RegistrationNumber)
+                            {
+                                var currentRetreatCode = (registration.Retreat.RetreatCode ?? "SEPAY").ToUpper();
+                                if (txRetreatCode == currentRetreatCode || (currentRetreatCode == "SEPAY" && txRetreatCode == "SEPAY"))
+                                {
+                                    System.IO.File.AppendAllText("sepay_debug.log", $"[SePay Debug] SUCCESS by RetreatCode: {txRetreatCode} and STT: {txRegNumber}!\n");
+                                    return true;
+                                }
+                            }
+
                             if (fullText.Contains(regIdStr, StringComparison.OrdinalIgnoreCase))
                             {
+                                System.IO.File.AppendAllText("sepay_debug.log", $"[SePay Debug] SUCCESS by Guid!\n");
                                 return true;
                             }
+                        }
+                        else
+                        {
+                            System.IO.File.AppendAllText("sepay_debug.log", $"[SePay Debug] Amount/Type failed. amountIn: {amountIn}, transferType: {transferType}\n");
                         }
                     }
                 }

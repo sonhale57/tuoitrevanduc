@@ -9,12 +9,14 @@ import { Home } from "@/pages/Home";
 import { Login } from "@/pages/Login";
 import { Register } from "@/pages/Register";
 import { RegisterRetreat } from "@/pages/RegisterRetreat";
-import { RetreatStatusLookup } from "@/pages/RetreatStatusLookup";
-import { SocialPage } from "@/pages/SocialPage";
 import { CategoryArchive } from "@/pages/CategoryArchive";
 import { SinglePost } from "@/pages/SinglePost";
+import { SinglePage } from "@/pages/SinglePage";
+import { Contact } from "@/pages/Contact";
+import { Search } from "@/pages/Search";
 
 import { PermissionDenied } from "@/pages/PermissionDenied";
+import { NotFound } from "@/pages/NotFound";
 import { AuditLogsManagement } from "@/pages/admin/AuditLogsManagement";
 import { HomepageSettings } from "@/pages/admin/HomepageSettings";
 import { SystemSettingsConfig } from "@/pages/admin/SystemSettingsConfig";
@@ -35,6 +37,7 @@ import { MediaManagement } from "@/pages/admin/MediaManagement";
 import { MemberManagement } from "@/pages/admin/MemberManagement";
 import { DynamicFormManagement } from "@/pages/admin/DynamicFormManagement";
 import { DynamicFormSubmissionsView } from "@/pages/admin/DynamicFormSubmissionsView";
+import { FinanceManagement } from "@/pages/admin/FinanceManagement";
 
 function App() {
   return (
@@ -48,12 +51,16 @@ function App() {
             <Route path="login" element={<Login />} />
             <Route path="register" element={<Register />} />
             <Route path="register-retreat" element={<RegisterRetreat />} />
-            <Route path="tra-cuu-dang-ky" element={<RetreatStatusLookup />} />
-            <Route path="community" element={<SocialPage />} />
+            <Route path="community" element={<Navigate to="/#community" replace />} />
             <Route path="category/:slug" element={<CategoryArchive />} />
             <Route path="post/:slug" element={<SinglePost />} />
+            <Route path="page/:slug" element={<SinglePage />} />
+            <Route path="contact" element={<Contact />} />
+            <Route path="lien-he" element={<Contact />} />
+            <Route path="search" element={<Search />} />
             <Route path="form/:slug" element={<PublicDynamicForm />} />
             <Route path="permission-denied" element={<PermissionDenied />} />
+            <Route path="*" element={<NotFound />} />
           </Route>
 
           {/* Admin Routes */}
@@ -66,6 +73,7 @@ function App() {
             <Route path="retreat-checkin" element={<RetreatCheckIn />} />
             <Route path="retreat-aotrang" element={<RetreatAoTrang />} />
             <Route path="retreat-groups" element={<RetreatGroupDivision />} />
+            <Route path="finance" element={<FinanceManagement />} />
             <Route path="media" element={<MediaManagement />} />
             <Route path="members" element={<MemberManagement />} />
             <Route path="forms" element={<DynamicFormManagement />} />
@@ -75,10 +83,8 @@ function App() {
             <Route path="homepage" element={<HomepageSettings />} />
             <Route path="audit-logs" element={<AuditLogsManagement />} />
             <Route path="permission-denied" element={<PermissionDenied />} />
+            <Route path="*" element={<NotFound />} />
           </Route>
-
-          {/* Fallback Catch-all Route */}
-          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

@@ -143,11 +143,11 @@ export const CategoryArchive: React.FC = () => {
   return (
     <div className="container mx-auto px-4 py-10 font-sans">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
+
         {/* ── MAIN CONTENTS COLUMN ── */}
         <div className="lg:col-span-2 flex flex-col gap-6">
           {/* Breadcrumbs */}
-          <div className="flex items-center gap-1 text-xs text-stone-500 bg-stone-50 py-2 px-3 rounded-lg w-fit">
+          <div className="flex items-center gap-1 text-xs text-stone-500 w-fit">
             <Link to="/" className="hover:text-primary transition-colors">Trang chủ</Link>
             <ChevronRight className="h-3 w-3" />
             <span className="text-stone-800 font-semibold">{category.name}</span>
@@ -262,7 +262,7 @@ export const CategoryArchive: React.FC = () => {
                 {latestPosts.map((lPost, index) => {
                   const plainTextBody = lPost.sapo || lPost.body?.replace(/<[^>]*>/g, '') || "";
                   return (
-                    <Link 
+                    <Link
                       key={lPost.id}
                       to={`/post/${lPost.slug}`}
                       className="flex gap-3 group items-start relative pb-4 border-b border-stone-100 last:border-0 last:pb-0"
@@ -271,13 +271,13 @@ export const CategoryArchive: React.FC = () => {
                       <div className="absolute right-0 bottom-0 select-none pointer-events-none text-neutral-100 text-6xl font-extrabold leading-none opacity-50 group-hover:opacity-85 transition-opacity -z-10 font-heading">
                         {index + 1}
                       </div>
-                      
+
                       {/* Thumbnail */}
                       <div className="w-20 h-16 rounded-lg overflow-hidden bg-stone-100 border border-stone-200/40 flex-shrink-0">
                         {lPost.imageUrl ? (
-                          <img 
-                            src={lPost.imageUrl} 
-                            alt={lPost.title} 
+                          <img
+                            src={lPost.imageUrl}
+                            alt={lPost.title}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           />
                         ) : (
@@ -286,7 +286,7 @@ export const CategoryArchive: React.FC = () => {
                           </div>
                         )}
                       </div>
-                      
+
                       {/* Title & Excerpt */}
                       <div className="flex-1 min-w-0 pr-6 flex flex-col gap-0.5">
                         <h4 className="text-xs font-bold text-stone-850 line-clamp-1 leading-snug group-hover:text-primary transition-colors">

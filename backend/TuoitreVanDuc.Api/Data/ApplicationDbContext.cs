@@ -31,6 +31,7 @@ namespace TuoitreVanDuc.Api.Data
         public DbSet<AuditLog> AuditLogs { get; set; } = null!;
         public DbSet<DynamicForm> DynamicForms { get; set; } = null!;
         public DbSet<DynamicFormSubmission> DynamicFormSubmissions { get; set; } = null!;
+        public DbSet<CashTransaction> CashTransactions { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

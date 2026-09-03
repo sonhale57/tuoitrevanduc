@@ -41,6 +41,7 @@ export const RetreatManagement: React.FC = () => {
   const [pickupPoints, setPickupPoints] = useState("");
   const [quantity, setQuantity] = useState<number>(50);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [retreatCode, setRetreatCode] = useState("");
 
   const showForm = Boolean(hasPermission("ManageRetreats", "create") || (editingId && hasPermission("ManageRetreats", "update")));
   const [submitting, setSubmitting] = useState(false);
@@ -290,6 +291,7 @@ export const RetreatManagement: React.FC = () => {
       quantity,
       isActive,
       notes,
+      retreatCode: retreatCode.trim() || null,
     };
 
     try {
@@ -330,6 +332,7 @@ export const RetreatManagement: React.FC = () => {
     setQuantity(retreat.quantity);
     setIsActive(retreat.isActive !== false);
     setNotes(retreat.notes || "");
+    setRetreatCode(retreat.retreatCode || retreat.RetreatCode || "");
   };
 
   const handleDelete = (id: string) => {
@@ -351,6 +354,36 @@ export const RetreatManagement: React.FC = () => {
     });
   };
 
+  const handleToggleRegistrationOpen = async (retreat: any) => {
+    try {
+      const updated = {
+        title: retreat.title,
+        location: retreat.location,
+        cost: retreat.cost,
+        startDate: retreat.startDate,
+        endDate: retreat.endDate,
+        departureTime: retreat.departureTime,
+        posterUrl: retreat.posterUrl,
+        pickupPoints: retreat.pickupPoints,
+        quantity: retreat.quantity,
+        isActive: retreat.isActive === false ? true : false,
+        notes: retreat.notes,
+        retreatCode: retreat.retreatCode || retreat.RetreatCode || null,
+      };
+      await api.retreats.update(retreat.id, updated);
+      showToast(
+        updated.isActive
+          ? "Đã mở lại link đăng ký trực tuyến!"
+          : "Đã chốt danh sách, đóng link đăng ký trực tuyến!",
+        "success"
+      );
+      fetchRetreats();
+    } catch (err) {
+      console.error("Error toggling registration status", err);
+      showToast("Lỗi khi thay đổi trạng thái link đăng ký!", "error");
+    }
+  };
+
   const resetForm = () => {
     setEditingId(null);
     setTitle("");
@@ -363,6 +396,7 @@ export const RetreatManagement: React.FC = () => {
     setQuantity(50);
     setIsActive(true);
     setNotes("");
+    setRetreatCode("");
   };
 
   const handleDeleteRegistration = (regId: string) => {
@@ -548,7 +582,7 @@ export const RetreatManagement: React.FC = () => {
               </div>
             </CardHeader>
 
-            <div className="p-3 bg-stone-50/50 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+            <div className="p-3 mb-3 bg-stone-50/50 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-1.5">
                 <select
                   value={sortKey}
@@ -563,375 +597,160 @@ export const RetreatManagement: React.FC = () => {
               </div>
             </div>
 
-          {/* Stat blocks for retreat registrations */}
-          <div className={`grid grid-cols-2 sm:grid-cols-4 ${selectedRetreat?.cost > 0 ? "lg:grid-cols-5" : "lg:grid-cols-4"} gap-3 px-6 pb-4`}>
-            <div className="bg-stone-50 rounded-xl p-3.5 border border-stone-200/80 flex items-center gap-3">
-              <div className="p-2.5 bg-blue-100/80 text-blue-700 rounded-lg shrink-0">
-                <Users className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-[11px] font-semibold text-stone-500 uppercase tracking-wider">Tổng Đăng Ký</p>
-                <div className="flex items-baseline gap-1 mt-0.5">
-                  <span className="text-xl font-bold text-stone-850">{registrationStats.total}</span>
-                  <span className="text-xs text-stone-400">/ {selectedRetreat.quantity || "∞"}</span>
-                </div>
-              </div>
-            </div>
-
-            {selectedRetreat?.cost > 0 && (
-              <div className="bg-sky-50/60 rounded-xl p-3.5 border border-sky-200/70 flex items-center gap-3">
-                <div className="p-2.5 bg-sky-100 text-sky-700 rounded-lg shrink-0">
-                  <CreditCard className="h-5 w-5" />
+            {/* Stat blocks for retreat registrations */}
+            <div className={`grid grid-cols-2 sm:grid-cols-4 ${selectedRetreat?.cost > 0 ? "lg:grid-cols-5" : "lg:grid-cols-4"} gap-3 px-6 pb-4`}>
+              <div className="bg-stone-50 rounded-xl p-3.5 border border-stone-200/80 flex items-center gap-3">
+                <div className="p-2.5 bg-blue-100/80 text-blue-700 rounded-lg shrink-0">
+                  <Users className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold text-sky-800 uppercase tracking-wider">Đã Thanh Toán</p>
-                  <p className="text-xl font-bold text-sky-700 mt-0.5">
-                    {registrationStats.paidCount} <span className="text-xs italic text-stone-400 font-light">→ Chưa đóng phí: {registrationStats.unpaidCount}</span>
-                  </p>
+                  <p className="text-[11px] font-semibold text-stone-500 uppercase tracking-wider">Tổng Đăng Ký</p>
+                  <div className="flex items-baseline gap-1 mt-0.5">
+                    <span className="text-xl font-bold text-stone-850">{registrationStats.total}</span>
+                    <span className="text-xs text-stone-400">/ {selectedRetreat.quantity || "∞"}</span>
+                  </div>
                 </div>
               </div>
-            )}
 
-            <div className="bg-emerald-50/60 rounded-xl p-3.5 border border-emerald-200/70 flex items-center gap-3">
-              <div className="p-2.5 bg-emerald-100 text-emerald-700 rounded-lg shrink-0">
-                <CheckCircle2 className="h-5 w-5" />
+              {selectedRetreat?.cost > 0 && (
+                <div className="bg-sky-50/60 rounded-xl p-3.5 border border-sky-200/70 flex items-center gap-3">
+                  <div className="p-2.5 bg-sky-100 text-sky-700 rounded-lg shrink-0">
+                    <CreditCard className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-semibold text-sky-800 uppercase tracking-wider">Đã Thanh Toán</p>
+                    <p className="text-xl font-bold text-sky-700 mt-0.5">
+                      {registrationStats.paidCount} <span className="text-xs italic text-stone-400 font-light">→ Chưa đóng phí: {registrationStats.unpaidCount}</span>
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div className="bg-emerald-50/60 rounded-xl p-3.5 border border-emerald-200/70 flex items-center gap-3">
+                <div className="p-2.5 bg-emerald-100 text-emerald-700 rounded-lg shrink-0">
+                  <CheckCircle2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider">Xác Nhận Đi</p>
+                  <p className="text-xl font-bold text-emerald-700 mt-0.5">{registrationStats.confirmedAttending}</p>
+                </div>
               </div>
-              <div>
-                <p className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider">Xác Nhận Đi</p>
-                <p className="text-xl font-bold text-emerald-700 mt-0.5">{registrationStats.confirmedAttending}</p>
+
+              <div className="bg-rose-50/60 rounded-xl p-3.5 border border-rose-200/70 flex items-center gap-3">
+                <div className="p-2.5 bg-rose-100 text-rose-700 rounded-lg shrink-0">
+                  <XCircle className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-semibold text-rose-800 uppercase tracking-wider">Đã Hủy / Không Đi</p>
+                  <p className="text-xl font-bold text-rose-700 mt-0.5">{registrationStats.cancelledCount}</p>
+                </div>
+              </div>
+
+              <div className="bg-amber-50/60 rounded-xl p-3.5 border border-amber-200/70 flex items-center gap-3">
+                <div className="p-2.5 bg-amber-100 text-amber-800 rounded-lg shrink-0">
+                  <Bus className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-semibold text-amber-900 uppercase tracking-wider">Đi Cùng Đoàn</p>
+                  <p className="text-xl font-bold text-amber-800 mt-0.5">{registrationStats.groupTravelCount}</p>
+                </div>
               </div>
             </div>
 
-            <div className="bg-rose-50/60 rounded-xl p-3.5 border border-rose-200/70 flex items-center gap-3">
-              <div className="p-2.5 bg-rose-100 text-rose-700 rounded-lg shrink-0">
-                <XCircle className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-[11px] font-semibold text-rose-800 uppercase tracking-wider">Đã Hủy / Không Đi</p>
-                <p className="text-xl font-bold text-rose-700 mt-0.5">{registrationStats.cancelledCount}</p>
-              </div>
-            </div>
-
-            <div className="bg-amber-50/60 rounded-xl p-3.5 border border-amber-200/70 flex items-center gap-3">
-              <div className="p-2.5 bg-amber-100 text-amber-800 rounded-lg shrink-0">
-                <Bus className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-[11px] font-semibold text-amber-900 uppercase tracking-wider">Đi Cùng Đoàn</p>
-                <p className="text-xl font-bold text-amber-800 mt-0.5">{registrationStats.groupTravelCount}</p>
-              </div>
-            </div>
-          </div>
-
-          <CardContent className="flex-1 overflow-hidden p-0 px-4 flex flex-col mb-4">
-            {loadingRegistrations ? (
-              <div className="py-20 text-center text-stone-400 text-sm animate-pulse flex-1 flex items-center justify-center">
-                Đang tải danh sách đăng ký...
-              </div>
-            ) : registrations.length === 0 ? (
-              <div className="py-20 text-center text-stone-400 text-sm flex-1 flex items-center justify-center">
-                Chưa có học viên nào đăng ký khóa tu này.
-              </div>
-            ) : (
-              <div className="flex-1 overflow-y-auto border border-stone-100 rounded-lg relative">
-                <Table wrapperClassName="overflow-visible">
-                  <TableHeader className="sticky top-0 bg-stone-100/90 z-10 shadow-xs">
-                    <TableRow className="h-10">
-                      <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider text-center w-20">STT</TableHead>
-                      <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider">Họ tên & Thông tin</TableHead>
-                      <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider">Pháp danh</TableHead>
-                      <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider">Liên hệ</TableHead>
-                      <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider">Điểm đón & Ghi chú</TableHead>
-                      <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider">Thời gian đăng ký</TableHead>
-                      <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider">Trạng thái</TableHead>
-                      <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider text-right">Thao tác</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {sortedRegistrations.map((reg) => (
-                      <TableRow key={reg.id}>
-                        <TableCell className="text-center font-bold text-stone-700 bg-stone-50/50">#{reg.registrationNumber}</TableCell>
-                        <TableCell className="font-semibold text-sm text-stone-850">
-                          <div>{reg.member?.fullName || reg.fullName}</div>
-                          {(reg.member?.birthYear || reg.member?.gender || reg.member?.identityCard) && (
-                            <div className="text-[11px] text-stone-500 font-normal mt-0.5">
-                              {reg.member?.birthYear && `${reg.member.birthYear} • `}
-                              {reg.member?.gender && `${reg.member.gender} • `}
-                              {reg.member?.identityCard && `CCCD: ${reg.member.identityCard}`}
-                            </div>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-xs text-stone-600 font-medium">{reg.member?.dharmaName || reg.dharmaName || "—"}</TableCell>
-                        <TableCell className="text-xs text-stone-500">
-                          <div>{reg.member?.phoneNumber || reg.phoneNumber}</div>
-                          {reg.member?.emergencyPhone && <div className="text-[11px] text-rose-500 font-normal mt-0.5">KC: {reg.member.emergencyPhone}</div>}
-                        </TableCell>
-                        <TableCell className="text-xs font-semibold text-primary">
-                          <div>{reg.pickupPoint}</div>
-                          <div className="flex items-center gap-1.5 mt-0.5 font-normal text-[11px] text-stone-500">
-                            {reg.borrowAoTrang && <span className="bg-amber-100 text-amber-700 px-1.5 rounded-sm">Mượn áo tràng</span>}
-                            {reg.notes && (
-                              <span className="truncate max-w-[120px]" title={reg.notes}>
-                                Ghi chú: {reg.notes}
-                              </span>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-xs text-stone-500">{formatDateTime(reg.registrationTime)}</TableCell>
-                        <TableCell>
-                          {(() => {
-                            const statusMap: Record<string, { label: string; color: string }> = {
-                              PendingConfirmation: { label: "Chưa xác nhận", color: "bg-amber-50 text-amber-700 border-amber-200" },
-                              ConfirmedAttending: { label: "Đã xác nhận tham gia", color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-                              ConfirmedNotAttending: { label: "Đã xác nhận không tham gia", color: "bg-rose-50 text-rose-700 border-rose-200" },
-                              Registered: { label: "Đăng ký, chưa đóng phí", color: "bg-sky-50 text-sky-700 border-sky-200" },
-                              PaidRegistered: { label: "Đã đăng ký và thanh toán", color: "bg-blue-50 text-blue-700 border-blue-200" },
-                              ConfirmedNotAttendingNotRefunded: { label: "Không tham gia (chưa hoàn tiền)", color: "bg-orange-50 text-orange-700 border-orange-200" },
-                              ConfirmedNotAttendingRefunded: { label: "Không tham gia (đã hoàn tiền)", color: "bg-stone-50 text-stone-600 border-stone-200" },
-                              Approved: { label: "Đã duyệt", color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-                              Cancelled: { label: "Đã hủy", color: "bg-rose-50 text-rose-700 border-rose-200" },
-                            };
-                            const s = statusMap[reg.status] || { label: reg.status, color: "bg-stone-50 text-stone-600 border-stone-200" };
-                            return <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border ${s.color}`}>{s.label}</span>;
-                          })()}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex gap-1 justify-end items-center">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleOpenEditRegModal(reg)}
-                              className="h-7 px-2.5 bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 rounded-lg text-xs font-bold"
-                            >
-                              <Edit2 className="h-3 w-3 mr-1" /> Sửa
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleDeleteRegistration(reg.id)}
-                              className="h-7 px-2.5 bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 rounded-lg text-xs font-bold"
-                            >
-                              <Trash2 className="h-3 w-3 mr-1" /> Xóa
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-      ) : (
-        /* Retreat CRUD List and Form */
-        <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          <div className={showForm ? "flex flex-col lg:grid lg:grid-cols-3 gap-5 flex-1 min-h-0 overflow-hidden" : "flex flex-1 min-h-0 flex flex-col overflow-hidden"}>
-          {showForm && (
-            <Card className={cn("border border-stone-200 bg-white flex-1 lg:h-full min-h-0 flex flex-col justify-between transition-all duration-300 overflow-hidden", editingId ? "ring-2 ring-inset ring-primary shadow-md" : "")}>
-              <div className="flex flex-col flex-1 overflow-hidden">
-                <CardHeader className="shrink-0 pb-4">
-                  <CardTitle className="font-heading text-lg text-neutral-800 flex items-center gap-1.5">
-                    <CalendarRange className="h-5 w-5 text-primary" />
-                    {editingId ? "Cập Nhật Khóa Tu" : "Tạo Khóa Tu"}
-                  </CardTitle>
-                  <CardDescription className="text-xs">Thiết lập khóa tu mới, khóa tu sẽ tự động khởi tạo và cho phép tu sinh đăng ký tham gia.</CardDescription>
-                </CardHeader>
-                <form onSubmit={handleSubmit} className="flex-1 flex flex-col justify-between overflow-hidden">
-                  <CardContent className="space-y-4 overflow-y-auto pb-4">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="r-title">Tên khóa tu</Label>
-                      <Input id="r-title" placeholder="VD: Khóa tu vui trong ánh đạo..." value={title} onChange={(e) => setTitle(e.target.value)} required />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="r-loc">Địa điểm tổ chức</Label>
-                      <Input id="r-loc" placeholder="VD: Chùa Vạn Đức..." value={location} onChange={(e) => setLocation(e.target.value)} required />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="r-cost">Chi phí (VND)</Label>
-                        <Input id="r-cost" type="number" min={0} value={cost} onChange={(e) => setCost(Number(e.target.value))} required />
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="r-qty">Số lượng (người)</Label>
-                        <Input id="r-qty" type="number" min={1} value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} required />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="r-start">Ngày bắt đầu</Label>
-                        <Input id="r-start" type="datetime-local" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="r-end">Ngày kết thúc</Label>
-                        <Input id="r-end" type="datetime-local" value={endDate} onChange={(e) => setEndDate(e.target.value)} required />
-                      </div>
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="r-dept">Thời gian khởi hành</Label>
-                      <Input id="r-dept" placeholder="VD: 05:00 AM tại Chùa Vạn Đức" value={departureTime} onChange={(e) => setDepartureTime(e.target.value)} required />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="r-pick">Danh sách điểm đón (ngăn cách bằng dấu "|" )</Label>
-                      <Input id="r-pick" placeholder="VD: Chùa Vạn Đức | Long xuyên | Tự túc" value={pickupPoints} onChange={(e) => setPickupPoints(e.target.value)} required />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="r-poster">Poster/Thumbnail URL (Ảnh bìa)</Label>
-                      <div className="flex gap-2">
-                        <Input id="r-poster" placeholder="https://example.com/poster.jpg" value={posterUrl} onChange={(e) => setPosterUrl(e.target.value)} className="flex-1" />
-                        <Button type="button" variant="outline" onClick={() => setIsMediaOpen(true)} className="shrink-0 text-xs flex items-center gap-1">
-                          <ImagePlus className="h-4 w-4 text-stone-500" />
-                          Chọn từ Media
-                        </Button>
-                      </div>
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-stone-700">Mô tả / Lưu ý khóa tu (Hỗ trợ HTML)</Label>
-                      <div className="border border-stone-200 rounded-md p-1 min-h-[150px] bg-white">
-                        <RichTextEditor value={notes} onChange={(val) => setNotes(val)} placeholder="Nhập thông tin lưu ý hoặc nội dung mô tả khóa tu..." />
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 pt-1">
-                      <input
-                        type="checkbox"
-                        id="r-active"
-                        checked={isActive}
-                        onChange={(e) => setIsActive(e.target.checked)}
-                        className="h-4 w-4 rounded border-stone-300 text-primary focus:ring-primary cursor-pointer"
-                      />
-                      <Label htmlFor="r-active" className="text-xs font-semibold text-stone-700 cursor-pointer">
-                        Cho phép đăng ký trực tuyến (Active)
-                      </Label>
-                    </div>
-                  </CardContent>
-                  <CardContent className="p-4 pt-3 border-t shrink-0 flex gap-2">
-                    <Button type="submit" className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl h-9 shadow-xs" disabled={submitting}>
-                      {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : editingId ? "Cập nhật" : "Khởi tạo"}
-                    </Button>
-                    {editingId && (
-                      <Button type="button" variant="outline" onClick={resetForm} className="text-xs font-bold rounded-xl h-9 border-stone-300">
-                        Hủy
-                      </Button>
-                    )}
-                  </CardContent>
-                </form>
-              </div>
-            </Card>
-          )}
-
-          <Card className={cn("border border-stone-200 bg-white flex flex-col flex-1 lg:h-full min-h-0 overflow-hidden shadow-xs rounded-2xl", showForm ? "lg:col-span-2" : "")}>
-            <CardHeader className="bg-stone-50/70 border-b border-stone-200 px-4 py-3 shrink-0 flex flex-row items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CalendarRange className="h-4 w-4 text-emerald-600" />
-                <CardTitle className="text-sm font-bold text-stone-900">Danh Sách Khóa Tu Học ({retreats.length})</CardTitle>
-              </div>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={fetchRetreats}
-                disabled={loadingRetreats}
-                className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl flex items-center gap-1.5 shadow-xs shrink-0"
-              >
-                <Loader2 className={`h-3.5 w-3.5 ${loadingRetreats ? "animate-spin text-emerald-600" : "text-stone-500"}`} />
-                <span className="hidden sm:inline">Tải lại</span>
-              </Button>
-            </CardHeader>
-            <CardContent className="flex-1 min-h-0 overflow-hidden p-4 flex flex-col">
-              {loadingRetreats ? (
+            <CardContent className="flex-1 overflow-hidden p-0 px-4 flex flex-col mb-4">
+              {loadingRegistrations ? (
                 <div className="py-20 text-center text-stone-400 text-sm animate-pulse flex-1 flex items-center justify-center">
-                  Đang tải danh sách khóa tu...
+                  Đang tải danh sách đăng ký...
                 </div>
-              ) : retreats.length === 0 ? (
-                <div className="py-12 text-center text-stone-400 text-sm flex-1 flex flex-col items-center justify-center gap-4">
-                  <img src="/images/404.png" alt="Không tìm thấy" className="max-w-[300px] h-auto opacity-75 object-contain" />
-                  <span>Chưa có khóa tu nào được tạo.</span>
+              ) : registrations.length === 0 ? (
+                <div className="py-20 text-center text-stone-400 text-sm flex-1 flex items-center justify-center">
+                  Chưa có học viên nào đăng ký khóa tu này.
                 </div>
               ) : (
-                <div className="h-full overflow-y-auto border border-stone-200 rounded-xl relative">
-                  <Table>
-                    <TableHeader className="sticky top-0 bg-stone-100/95 z-20 border-b border-stone-200 shadow-xs">
+                <div className="flex-1 overflow-y-auto border border-stone-100 rounded-lg relative">
+                  <Table wrapperClassName="overflow-visible">
+                    <TableHeader className="sticky top-0 bg-stone-100/90 z-10 shadow-xs">
                       <TableRow className="h-10">
-                        <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Tên khóa tu</TableHead>
-                        <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center">Thời gian</TableHead>
-                        <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center">Chi phí</TableHead>
-                        <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center">Tham gia</TableHead>
-                        <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center">Trạng thái</TableHead>
-                        <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center">Cho phép ĐK</TableHead>
-                        <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-right w-28">Thao tác</TableHead>
+                        <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider text-center w-20">STT</TableHead>
+                        <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider">Họ tên & Thông tin</TableHead>
+                        <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider">Pháp danh</TableHead>
+                        <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider">Liên hệ</TableHead>
+                        <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider">Điểm đón & Ghi chú</TableHead>
+                        <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider">Thời gian đăng ký</TableHead>
+                        <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider">Trạng thái</TableHead>
+                        <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider text-right">Thao tác</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {retreats.map((retreat) => {
-                        const now = new Date();
-                        const start = new Date(retreat.startDate);
-                        const end = new Date(retreat.endDate);
-                        let statusLabel = "Chưa bắt đầu";
-                        let statusClass = "bg-sky-50 text-sky-700 border-sky-100";
-
-                        if (now > end) {
-                          statusLabel = "Đã kết thúc";
-                          statusClass = "bg-stone-100 text-stone-500 border-stone-200";
-                        } else if (now >= start && now <= end) {
-                          statusLabel = "Đang diễn ra";
-                          statusClass = "bg-emerald-50 text-emerald-700 border-emerald-150";
-                        }
-
-                        return (
-                          <TableRow key={retreat.id} className="hover:bg-emerald-50/40 text-xs transition-colors border-b border-stone-100">
-                            <TableCell className="font-bold text-stone-900 max-w-[180px] truncate">{retreat.title}</TableCell>
-                            <TableCell className="text-xs text-stone-500 text-center">{new Date(retreat.startDate).toLocaleDateString("vi-VN")}</TableCell>
-                            <TableCell className="text-xs font-semibold text-stone-700 text-center">
-                              {retreat.cost === 0 ? "Miễn phí" : `${retreat.cost.toLocaleString("vi-VN")} đ`}
-                            </TableCell>
-                            <TableCell className="text-xs text-center">
-                              <Button
-                                variant="link"
-                                className="p-0 h-auto font-bold text-emerald-700 hover:underline text-xs"
-                                onClick={() => {
-                                  setSelectedRetreat(retreat);
-                                  fetchRegistrations(retreat.id);
-                                }}
-                              >
-                                {retreat.registeredCount} / {retreat.quantity}
-                              </Button>
-                            </TableCell>
-                            <TableCell className="text-xs text-center">
-                              <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusClass}`}>{statusLabel}</span>
-                            </TableCell>
-                            <TableCell className="text-xs text-center">
-                              <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${retreat.isActive !== false ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
-                                {retreat.isActive !== false ? "Mở" : "Đóng"}
-                              </span>
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <div className="flex gap-1 justify-end">
-                                {hasPermission("ManageRetreats", "update") && (
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => handleEdit(retreat)}
-                                    className="h-7 px-2.5 bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 rounded-lg text-xs font-bold"
-                                  >
-                                    <Edit2 className="h-3 w-3 mr-1" /> Sửa
-                                  </Button>
-                                )}
-                                {hasPermission("ManageRetreats", "delete") && (
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => handleDelete(retreat.id)}
-                                    className="h-7 px-2.5 bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 rounded-lg text-xs font-bold"
-                                  >
-                                    <Trash2 className="h-3 w-3 mr-1" /> Xóa
-                                  </Button>
-                                )}
+                      {sortedRegistrations.map((reg) => (
+                        <TableRow key={reg.id}>
+                          <TableCell className="text-center font-bold text-stone-700 bg-stone-50/50">#{reg.registrationNumber}</TableCell>
+                          <TableCell className="font-semibold text-sm text-stone-850">
+                            <div>{reg.member?.fullName || reg.fullName}</div>
+                            {(reg.member?.birthYear || reg.member?.gender || reg.member?.identityCard) && (
+                              <div className="text-[11px] text-stone-500 font-normal mt-0.5">
+                                {reg.member?.birthYear && `${reg.member.birthYear} • `}
+                                {reg.member?.gender && `${reg.member.gender} • `}
+                                {reg.member?.identityCard && `CCCD: ${reg.member.identityCard}`}
                               </div>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
+                            )}
+                          </TableCell>
+                          <TableCell className="text-xs text-stone-600 font-medium">{reg.member?.dharmaName || reg.dharmaName || "—"}</TableCell>
+                          <TableCell className="text-xs text-stone-500">
+                            <div>{reg.member?.phoneNumber || reg.phoneNumber}</div>
+                            {reg.member?.emergencyPhone && <div className="text-[11px] text-rose-500 font-normal mt-0.5">KC: {reg.member.emergencyPhone}</div>}
+                          </TableCell>
+                          <TableCell className="text-xs font-semibold text-primary">
+                            <div>{reg.pickupPoint}</div>
+                            <div className="flex items-center gap-1.5 mt-0.5 font-normal text-[11px] text-stone-500">
+                              {reg.borrowAoTrang && <span className="bg-amber-100 text-amber-700 px-1.5 rounded-sm">Mượn áo tràng</span>}
+                              {reg.notes && (
+                                <span className="truncate max-w-[120px]" title={reg.notes}>
+                                  Ghi chú: {reg.notes}
+                                </span>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-xs text-stone-500">{formatDateTime(reg.registrationTime)}</TableCell>
+                          <TableCell>
+                            {(() => {
+                              const statusMap: Record<string, { label: string; color: string }> = {
+                                PendingConfirmation: { label: "Chưa xác nhận", color: "bg-amber-50 text-amber-700 border-amber-200" },
+                                ConfirmedAttending: { label: "Đã xác nhận tham gia", color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+                                ConfirmedNotAttending: { label: "Đã xác nhận không tham gia", color: "bg-rose-50 text-rose-700 border-rose-200" },
+                                Registered: { label: "Đăng ký, chưa đóng phí", color: "bg-sky-50 text-sky-700 border-sky-200" },
+                                PaidRegistered: { label: "Đã đăng ký và thanh toán", color: "bg-blue-50 text-blue-700 border-blue-200" },
+                                ConfirmedNotAttendingNotRefunded: { label: "Không tham gia (chưa hoàn tiền)", color: "bg-orange-50 text-orange-700 border-orange-200" },
+                                ConfirmedNotAttendingRefunded: { label: "Không tham gia (đã hoàn tiền)", color: "bg-stone-50 text-stone-600 border-stone-200" },
+                                Approved: { label: "Đã duyệt", color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+                                Cancelled: { label: "Đã hủy", color: "bg-rose-50 text-rose-700 border-rose-200" },
+                              };
+                              const s = statusMap[reg.status] || { label: reg.status, color: "bg-stone-50 text-stone-600 border-stone-200" };
+                              return <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border ${s.color}`}>{s.label}</span>;
+                            })()}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex gap-1 justify-end items-center">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleOpenEditRegModal(reg)}
+                                className="h-7 px-2.5 bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 rounded-lg text-xs font-bold"
+                              >
+                                <Edit2 className="h-3 w-3 mr-1" /> Sửa
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleDeleteRegistration(reg.id)}
+                                className="h-7 px-2.5 bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 rounded-lg text-xs font-bold"
+                              >
+                                <Trash2 className="h-3 w-3 mr-1" /> Xóa
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
                     </TableBody>
                   </Table>
                 </div>
@@ -939,7 +758,257 @@ export const RetreatManagement: React.FC = () => {
             </CardContent>
           </Card>
         </div>
-      </div>
+      ) : (
+        /* Retreat CRUD List and Form */
+        <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+          <div className={showForm ? "flex flex-col lg:grid lg:grid-cols-3 gap-5 flex-1 min-h-0 overflow-hidden" : "flex flex-1 min-h-0 flex flex-col overflow-hidden"}>
+            {showForm && (
+              <Card className={cn("border border-stone-200 bg-white flex-1 lg:h-full min-h-0 flex flex-col justify-between transition-all duration-300 overflow-hidden", editingId ? "ring-2 ring-inset ring-primary shadow-md" : "")}>
+                <div className="flex flex-col flex-1 overflow-hidden">
+                  <CardHeader className="shrink-0 pb-4">
+                    <CardTitle className="font-heading text-lg text-neutral-800 flex items-center gap-1.5">
+                      <CalendarRange className="h-5 w-5 text-primary" />
+                      {editingId ? "Cập Nhật Khóa Tu" : "Tạo Khóa Tu"}
+                    </CardTitle>
+                    <CardDescription className="text-xs">Thiết lập khóa tu mới, khóa tu sẽ tự động khởi tạo và cho phép tu sinh đăng ký tham gia.</CardDescription>
+                  </CardHeader>
+                  <form onSubmit={handleSubmit} className="flex-1 flex flex-col justify-between overflow-hidden">
+                    <CardContent className="space-y-4 overflow-y-auto pb-4">
+                      <div className="grid grid-cols-3 gap-4">
+                        <div className="col-span-2 space-y-1.5">
+                          <Label htmlFor="r-title">Tên khóa tu</Label>
+                          <Input id="r-title" placeholder="VD: Khóa tu vui trong ánh đạo..." value={title} onChange={(e) => setTitle(e.target.value)} required />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="r-code">Mã khóa tu</Label>
+                          <Input id="r-code" placeholder="VD: KT26..." value={retreatCode} onChange={(e) => setRetreatCode(e.target.value)} />
+                        </div>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="r-loc">Địa điểm tổ chức</Label>
+                        <Input id="r-loc" placeholder="VD: Chùa Vạn Đức..." value={location} onChange={(e) => setLocation(e.target.value)} required />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="r-cost">Chi phí (VND)</Label>
+                          <Input id="r-cost" type="number" min={0} value={cost} onChange={(e) => setCost(Number(e.target.value))} required />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="r-qty">Số lượng (người)</Label>
+                          <Input id="r-qty" type="number" min={1} value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} required />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="r-start">Ngày bắt đầu</Label>
+                          <Input id="r-start" type="datetime-local" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="r-end">Ngày kết thúc</Label>
+                          <Input id="r-end" type="datetime-local" value={endDate} onChange={(e) => setEndDate(e.target.value)} required />
+                        </div>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="r-dept">Thời gian khởi hành</Label>
+                        <Input id="r-dept" placeholder="VD: 05:00 AM tại Chùa Vạn Đức" value={departureTime} onChange={(e) => setDepartureTime(e.target.value)} required />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="r-pick">Danh sách điểm đón (ngăn cách bằng dấu "|" )</Label>
+                        <Input id="r-pick" placeholder="VD: Chùa Vạn Đức | Long xuyên | Tự túc" value={pickupPoints} onChange={(e) => setPickupPoints(e.target.value)} required />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="r-poster">Poster/Thumbnail URL (Ảnh bìa)</Label>
+                        <div className="flex gap-2">
+                          <Input id="r-poster" placeholder="https://example.com/poster.jpg" value={posterUrl} onChange={(e) => setPosterUrl(e.target.value)} className="flex-1" />
+                          <Button type="button" variant="outline" onClick={() => setIsMediaOpen(true)} className="shrink-0 text-xs flex items-center gap-1">
+                            <ImagePlus className="h-4 w-4 text-stone-500" />
+                            Chọn từ Media
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-semibold text-stone-700">Mô tả / Lưu ý khóa tu (Hỗ trợ HTML)</Label>
+                        <div className="border border-stone-200 rounded-md p-1 min-h-[150px] bg-white">
+                          <RichTextEditor value={notes} onChange={(val) => setNotes(val)} placeholder="Nhập thông tin lưu ý hoặc nội dung mô tả khóa tu..." />
+                        </div>
+                      </div>
+                      <div className="bg-stone-50 border border-stone-200 rounded-xl p-3 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            id="r-active"
+                            checked={isActive}
+                            onChange={(e) => setIsActive(e.target.checked)}
+                            className="h-4 w-4 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                          />
+                          <Label htmlFor="r-active" className="text-xs font-bold text-stone-800 cursor-pointer">
+                            Mở link đăng ký trực tuyến (Active)
+                          </Label>
+                        </div>
+                        <p className="text-[11px] text-stone-500 pl-6 leading-relaxed">
+                          Bỏ chọn để chốt danh sách, đóng link đăng ký trên website. Ban tổ chức vẫn điểm danh, chia nhóm và mượn áo tràng bình thường cho đến khi kết thúc khóa tu.
+                        </p>
+                      </div>
+                    </CardContent>
+                    <CardContent className="p-4 pt-3 border-t shrink-0 flex gap-2">
+                      <Button type="submit" className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl h-9 shadow-xs" disabled={submitting}>
+                        {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : editingId ? "Cập nhật" : "Khởi tạo"}
+                      </Button>
+                      {editingId && (
+                        <Button type="button" variant="outline" onClick={resetForm} className="text-xs font-bold rounded-xl h-9 border-stone-300">
+                          Hủy
+                        </Button>
+                      )}
+                    </CardContent>
+                  </form>
+                </div>
+              </Card>
+            )}
+
+            <Card className={cn("border border-stone-200 bg-white flex flex-col flex-1 lg:h-full min-h-0 overflow-hidden shadow-xs rounded-2xl", showForm ? "lg:col-span-2" : "")}>
+              <CardHeader className="bg-stone-50/70 border-b border-stone-200 px-4 py-3 shrink-0 flex flex-row items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <CalendarRange className="h-4 w-4 text-emerald-600" />
+                  <CardTitle className="text-sm font-bold text-stone-900">Danh Sách Khóa Tu Học ({retreats.length})</CardTitle>
+                </div>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={fetchRetreats}
+                  disabled={loadingRetreats}
+                  className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl flex items-center gap-1.5 shadow-xs shrink-0"
+                >
+                  <Loader2 className={`h-3.5 w-3.5 ${loadingRetreats ? "animate-spin text-emerald-600" : "text-stone-500"}`} />
+                  <span className="hidden sm:inline">Tải lại</span>
+                </Button>
+              </CardHeader>
+              <CardContent className="flex-1 min-h-0 overflow-hidden p-4 flex flex-col">
+                {loadingRetreats ? (
+                  <div className="py-20 text-center text-stone-400 text-sm animate-pulse flex-1 flex items-center justify-center">
+                    Đang tải danh sách khóa tu...
+                  </div>
+                ) : retreats.length === 0 ? (
+                  <div className="py-12 text-center text-stone-400 text-sm flex-1 flex flex-col items-center justify-center gap-4">
+                    <img src="/images/404.png" alt="Không tìm thấy" className="max-w-[300px] h-auto opacity-75 object-contain" />
+                    <span>Chưa có khóa tu nào được tạo.</span>
+                  </div>
+                ) : (
+                  <div className="h-full overflow-y-auto border border-stone-200 rounded-xl relative">
+                    <Table>
+                      <TableHeader className="sticky top-0 bg-stone-100/95 z-20 border-b border-stone-200 shadow-xs">
+                        <TableRow className="h-10">
+                          <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Tên khóa tu</TableHead>
+                          <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center">Thời gian</TableHead>
+                          <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center">Chi phí</TableHead>
+                          <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center">Tham gia</TableHead>
+                          <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center">Trạng thái</TableHead>
+                          <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center">Cho phép ĐK</TableHead>
+                          <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-right w-28">Thao tác</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {retreats.map((retreat) => {
+                          const now = new Date();
+                          const start = new Date(retreat.startDate);
+                          const end = new Date(retreat.endDate);
+                          let statusLabel = "Chưa bắt đầu";
+                          let statusClass = "bg-sky-50 text-sky-700 border-sky-100";
+
+                          if (now > end) {
+                            statusLabel = "Đã kết thúc";
+                            statusClass = "bg-stone-100 text-stone-500 border-stone-200";
+                          } else if (now >= start && now <= end) {
+                            statusLabel = "Đang diễn ra";
+                            statusClass = "bg-emerald-50 text-emerald-700 border-emerald-150";
+                          }
+
+                          return (
+                            <TableRow key={retreat.id} className="hover:bg-emerald-50/40 text-xs transition-colors border-b border-stone-100">
+                              <TableCell className="font-bold text-stone-900 max-w-[180px] truncate">
+                                <div>{retreat.title}</div>
+                                {(retreat.retreatCode || retreat.RetreatCode) && (
+                                  <div className="text-[10px] text-stone-400 font-normal mt-0.5">
+                                    Mã: <span className="font-bold text-primary">{retreat.retreatCode || retreat.RetreatCode}</span>
+                                  </div>
+                                )}
+                              </TableCell>
+                              <TableCell className="text-xs text-stone-500 text-center">{new Date(retreat.startDate).toLocaleDateString("vi-VN")}</TableCell>
+                              <TableCell className="text-xs font-semibold text-stone-700 text-center">
+                                {retreat.cost === 0 ? "Miễn phí" : `${retreat.cost.toLocaleString("vi-VN")} đ`}
+                              </TableCell>
+                              <TableCell className="text-xs text-center">
+                                <Button
+                                  variant="link"
+                                  className="p-0 h-auto font-bold text-emerald-700 hover:underline text-xs"
+                                  onClick={() => {
+                                    setSelectedRetreat(retreat);
+                                    fetchRegistrations(retreat.id);
+                                  }}
+                                >
+                                  {retreat.registeredCount} / {retreat.quantity}
+                                </Button>
+                              </TableCell>
+                              <TableCell className="text-xs text-center">
+                                <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusClass}`}>{statusLabel}</span>
+                              </TableCell>
+                              <TableCell className="text-xs text-center">
+                                {hasPermission("ManageRetreats", "update") ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleRegistrationOpen(retreat)}
+                                    title={retreat.isActive !== false ? "Bấm để chốt danh sách (đóng link đăng ký)" : "Bấm để mở lại link đăng ký trực tuyến"}
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-2xs ${
+                                      retreat.isActive !== false
+                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                                        : "bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100"
+                                    }`}
+                                  >
+                                    <span className={`w-1.5 h-1.5 rounded-full ${retreat.isActive !== false ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`} />
+                                    {retreat.isActive !== false ? "Mở ĐK" : "Chốt ĐK"}
+                                  </button>
+                                ) : (
+                                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${retreat.isActive !== false ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-800 border-amber-200"}`}>
+                                    <span className={`w-1.5 h-1.5 rounded-full ${retreat.isActive !== false ? "bg-emerald-500" : "bg-amber-500"}`} />
+                                    {retreat.isActive !== false ? "Mở ĐK" : "Chốt ĐK"}
+                                  </span>
+                                )}
+                              </TableCell>
+                              <TableCell className="text-right">
+                                <div className="flex gap-1 justify-end">
+                                  {hasPermission("ManageRetreats", "update") && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => handleEdit(retreat)}
+                                      className="h-7 px-2.5 bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 rounded-lg text-xs font-bold"
+                                    >
+                                      <Edit2 className="h-3 w-3 mr-1" /> Sửa
+                                    </Button>
+                                  )}
+                                  {hasPermission("ManageRetreats", "delete") && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => handleDelete(retreat.id)}
+                                      className="h-7 px-2.5 bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 rounded-lg text-xs font-bold"
+                                    >
+                                      <Trash2 className="h-3 w-3 mr-1" /> Xóa
+                                    </Button>
+                                  )}
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       )}
 
       {/* Full Edit Registration Modal */}

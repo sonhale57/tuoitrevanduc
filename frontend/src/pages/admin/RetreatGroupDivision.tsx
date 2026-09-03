@@ -43,12 +43,28 @@ export const RetreatGroupDivision: React.FC = () => {
   const initialRetreatIdFromUrl = searchParams.get("retreatId");
 
   // Data state
-  const [retreats, setRetreats] = useState<any[]>([]);
+  const [allRetreats, setAllRetreats] = useState<any[]>([]);
+  const [showAllRetreats, setShowAllRetreats] = useState(false);
   const [loadingRetreats, setLoadingRetreats] = useState(true);
   const [selectedRetreatId, setSelectedRetreatId] = useState<string | null>(initialRetreatIdFromUrl);
 
   const [registrations, setRegistrations] = useState<any[]>([]);
   const [loadingRegistrations, setLoadingRegistrations] = useState(false);
+
+  // Helper to determine if retreat is ended
+  const isRetreatEnded = (r: any) => {
+    if (!r.endDate) return false;
+    const end = new Date(r.endDate);
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    return end.getTime() < todayStart.getTime();
+  };
+
+  // Displayed retreats list based on filter
+  const displayedRetreats = useMemo(() => {
+    if (showAllRetreats) return allRetreats;
+    return allRetreats.filter((r) => !isRetreatEnded(r));
+  }, [allRetreats, showAllRetreats]);
 
   // Grouping configuration
   const [numGroups, setNumGroups] = useState<number>(4);
@@ -75,17 +91,20 @@ export const RetreatGroupDivision: React.FC = () => {
     setTimeout(() => setToast(null), 4000);
   };
 
-  // Fetch active retreats
+  // Fetch retreats (does NOT exclude retreats with closed registration link!)
   const fetchRetreats = async () => {
     setLoadingRetreats(true);
     try {
       const data = await api.retreats.getAll();
-      const activeOnly = data.filter((r: any) => r.isActive !== false);
-      setRetreats(activeOnly);
+      setAllRetreats(data);
 
-      if (activeOnly.length > 0 && !selectedRetreatId) {
+      const activeOnly = data.filter((r: any) => !isRetreatEnded(r));
+
+      // Auto select default retreat if not set from URL
+      const candidateList = activeOnly.length > 0 ? activeOnly : data;
+      if (candidateList.length > 0 && !selectedRetreatId) {
         const now = new Date().getTime();
-        const sorted = [...activeOnly].sort((a, b) => {
+        const sorted = [...candidateList].sort((a, b) => {
           const timeA = new Date(a.startDate).getTime();
           const timeB = new Date(b.startDate).getTime();
           const diffA = timeA - now;
@@ -431,8 +450,8 @@ export const RetreatGroupDivision: React.FC = () => {
   }, [familyGroups, isDivided, checkedInParticipants]);
 
   const selectedRetreat = useMemo(() => {
-    return retreats.find((r) => r.id === selectedRetreatId);
-  }, [retreats, selectedRetreatId]);
+    return allRetreats.find((r: any) => r.id === selectedRetreatId);
+  }, [allRetreats, selectedRetreatId]);
 
   // Export Family Group Division List to Excel
   const handleExportExcel = () => {
@@ -537,9 +556,18 @@ export const RetreatGroupDivision: React.FC = () => {
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
             {/* SELECT KHÓA TU */}
             <div className="flex-1 space-y-1">
-              <label htmlFor="group-select-retreat" className="text-xs font-bold text-stone-700 flex items-center gap-1.5">
-                <Bus className="h-3.5 w-3.5 text-emerald-600" /> Chọn Khóa Tu <span className="text-rose-500">*</span>
-              </label>
+              <div className="flex items-center justify-between">
+                <label htmlFor="group-select-retreat" className="text-xs font-bold text-stone-700 flex items-center gap-1.5">
+                  <Bus className="h-3.5 w-3.5 text-emerald-600" /> Chọn Khóa Tu <span className="text-rose-500">*</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowAllRetreats(!showAllRetreats)}
+                  className="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+                >
+                  {showAllRetreats ? "Chỉ khóa tu đang hoạt động" : "Xem tất cả (gồm đã kết thúc)"}
+                </button>
+              </div>
               <select
                 id="group-select-retreat"
                 value={selectedRetreatId || ""}
@@ -548,12 +576,12 @@ export const RetreatGroupDivision: React.FC = () => {
               >
                 {loadingRetreats ? (
                   <option value="">Đang tải các khóa tu...</option>
-                ) : retreats.length === 0 ? (
-                  <option value="">Chưa có khóa tu nào mở đăng ký</option>
+                ) : displayedRetreats.length === 0 ? (
+                  <option value="">Không có khóa tu nào đang hoạt động</option>
                 ) : (
-                  retreats.map((r) => (
+                  displayedRetreats.map((r) => (
                     <option key={r.id} value={r.id}>
-                      {r.title}
+                      {r.title} {isRetreatEnded(r) ? "— [Đã kết thúc]" : r.isActive === false ? "" : "— [Đang mở ĐK]"}
                     </option>
                   ))
                 )}

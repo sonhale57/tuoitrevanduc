@@ -1,9 +1,48 @@
 import React, { useState, useEffect } from "react";
 import { api } from "@/services/api";
-import { Save, Loader2, Layout, Image as ImageIcon, MessageSquare, Plus, Trash2, Settings2 } from "lucide-react";
+import { 
+  Save, 
+  Loader2, 
+  Layout, 
+  Image as ImageIcon, 
+  MessageSquare, 
+  Plus, 
+  Trash2, 
+  Settings2, 
+  Share2, 
+  Globe, 
+  PhoneCall,
+  HelpCircle,
+  ArrowUp,
+  ArrowDown
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { Toast, type ToastMessage } from "@/components/ui/Toast";
+
+export interface FaqItem {
+  q: string;
+  a: string;
+}
+
+const DEFAULT_FAQS: FaqItem[] = [
+  {
+    q: "Làm thế nào để đăng ký tham gia Khóa tu tại Chùa Vạn Đức?",
+    a: "Quý tu sinh có thể vào trực tiếp mục 'Đăng Ký Khóa Tu' trên website để hoàn tất phiếu ghi danh trực tuyến. Sau khi đăng ký thành công, hệ thống sẽ cấp Số Thứ Tự (STT) và biên nhận điện tử ngay lập tức."
+  },
+  {
+    q: "Trang phục khi đến tham dự khóa tu hoặc viếng chùa quy định ra sao?",
+    a: "Quý Phật tử và tu sinh nên mặc trang phục trang nghiêm, kín đáo, lịch sự (khuyến khích mặc Áo Tràng lam/nâu hoặc đồ lam Phật tử). Ban Tổ Chức có hỗ trợ mượn áo tràng nếu tu sinh chưa kịp chuẩn bị."
+  },
+  {
+    q: "Tôi muốn tham gia Ban Phụng sự / Công quả của Đạo tràng thì đăng ký thế nào?",
+    a: "Bạn có thể liên hệ trực tiếp qua số Hotline hoặc gửi thư qua Email của Ban Hướng Dẫn để được trợ duyên và tiếp nhận chi tiết."
+  },
+  {
+    q: "Thời gian mở cửa sinh hoạt và viếng chùa hàng ngày?",
+    a: "Chùa Vạn Đức mở cửa đón Phật tử thập phương viếng bái từ 06:00 đến 21:00 hàng ngày. Văn phòng Ban Trị Sự làm việc từ 07:30 - 11:30 và 14:00 - 17:30."
+  }
+];
 
 export const SystemSettingsConfig: React.FC = () => {
   const [loading, setLoading] = useState(true);
@@ -21,6 +60,9 @@ export const SystemSettingsConfig: React.FC = () => {
 
   // Additional Ads state
   const [additionalAds, setAdditionalAds] = useState<{ imageUrl: string; linkUrl: string }[]>([]);
+
+  // Contact FAQs state
+  const [faqList, setFaqList] = useState<FaqItem[]>([]);
 
   useEffect(() => {
     loadSettings();
@@ -43,6 +85,16 @@ export const SystemSettingsConfig: React.FC = () => {
         setAdditionalAds(JSON.parse(data["HomepageAdImagesJson"]));
       } else {
         setAdditionalAds([]);
+      }
+      if (data["ContactFaqsJson"]) {
+        try {
+          const parsedFaqs = JSON.parse(data["ContactFaqsJson"]);
+          setFaqList(Array.isArray(parsedFaqs) ? parsedFaqs : DEFAULT_FAQS);
+        } catch {
+          setFaqList(DEFAULT_FAQS);
+        }
+      } else {
+        setFaqList(DEFAULT_FAQS);
       }
     } catch (e) {
       console.error(e);
@@ -83,13 +135,42 @@ export const SystemSettingsConfig: React.FC = () => {
     setAdditionalAds(additionalAds.filter((_, i) => i !== index));
   };
 
+  const addFaqItem = () => {
+    setFaqList(prev => [...prev, { q: "", a: "" }]);
+  };
+
+  const updateFaqItem = (index: number, field: "q" | "a", value: string) => {
+    setFaqList(prev => {
+      const updated = [...prev];
+      updated[index] = { ...updated[index], [field]: value };
+      return updated;
+    });
+  };
+
+  const removeFaqItem = (index: number) => {
+    setFaqList(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const moveFaqItem = (index: number, direction: "up" | "down") => {
+    setFaqList(prev => {
+      const newIdx = direction === "up" ? index - 1 : index + 1;
+      if (newIdx < 0 || newIdx >= prev.length) return prev;
+      const updated = [...prev];
+      const temp = updated[index];
+      updated[index] = updated[newIdx];
+      updated[newIdx] = temp;
+      return updated;
+    });
+  };
+
   const handleSave = async () => {
     setSaving(true);
     try {
       const payload = {
         ...settings,
         MenuLinks: JSON.stringify(menuLinks),
-        HomepageAdImagesJson: JSON.stringify(additionalAds)
+        HomepageAdImagesJson: JSON.stringify(additionalAds),
+        ContactFaqsJson: JSON.stringify(faqList)
       };
       await api.systemSettings.update(payload);
       showToast("Cập nhật cấu hình hệ thống thành công!");
@@ -249,6 +330,332 @@ export const SystemSettingsConfig: React.FC = () => {
                 <Button type="button" variant="outline" size="sm" onClick={addAdItem} className="w-full border-dashed text-xs">
                   <Plus className="h-3 w-3 mr-1" /> Thêm Poster quảng cáo khác
                 </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+         {/* Header Logo, Site Icon & Social Links */}
+        <div className="rounded-xl border bg-white p-6 shadow-sm md:col-span-2">
+          <div className="mb-4 flex items-center gap-2 font-semibold text-lg text-neutral-800">
+            <Share2 className="h-5 w-5 text-primary" />
+            Header & Mạng xã hội
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            {/* Header Logo */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-neutral-700">Logo Header (URL ảnh)</label>
+              <input
+                type="text"
+                value={settings["HeaderLogoUrl"] || ""}
+                onChange={e => handleChange("HeaderLogoUrl", e.target.value)}
+                placeholder="https://example.com/logo.png"
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              />
+              <p className="text-xs text-neutral-500 mt-1">Logo hiển thị ở góc trên trái header. Để trống dùng logo mặc định.</p>
+              {settings["HeaderLogoUrl"] && (
+                <img src={settings["HeaderLogoUrl"]} alt="Header logo preview" className="mt-2 h-10 rounded object-contain border border-neutral-200 bg-stone-50 p-1" />
+              )}
+            </div>
+
+            {/* Site Icon / Favicon */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-neutral-700 flex items-center gap-1">
+                <Globe className="h-3.5 w-3.5" /> Site Icon / Favicon (URL ảnh)
+              </label>
+              <input
+                type="text"
+                value={settings["SiteIconUrl"] || ""}
+                onChange={e => handleChange("SiteIconUrl", e.target.value)}
+                placeholder="https://example.com/favicon.ico"
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              />
+              <p className="text-xs text-neutral-500 mt-1">Icon hiển thị trên tab trình duyệt. Khuyến nghị ảnh PNG vuông 64×64px.</p>
+              {settings["SiteIconUrl"] && (
+                <img src={settings["SiteIconUrl"]} alt="Site icon preview" className="mt-2 h-8 w-8 rounded object-contain border border-neutral-200 bg-stone-50 p-0.5" />
+              )}
+            </div>
+
+            {/* Facebook */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-neutral-700">Link Facebook</label>
+              <input
+                type="url"
+                value={settings["SocialFacebookUrl"] || ""}
+                onChange={e => handleChange("SocialFacebookUrl", e.target.value)}
+                placeholder="https://facebook.com/groups/..."
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              />
+              <p className="text-xs text-neutral-500 mt-1">Hiển thị icon Facebook ở header. Để trống để ẩn.</p>
+            </div>
+
+            {/* YouTube */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-neutral-700">Link YouTube</label>
+              <input
+                type="url"
+                value={settings["SocialYoutubeUrl"] || ""}
+                onChange={e => handleChange("SocialYoutubeUrl", e.target.value)}
+                placeholder="https://youtube.com/@..."
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              />
+              <p className="text-xs text-neutral-500 mt-1">Hiển thị icon YouTube ở header. Để trống để ẩn.</p>
+            </div>
+
+            {/* Zalo */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-neutral-700">Link Zalo / Nhóm Zalo</label>
+              <input
+                type="url"
+                value={settings["SocialZaloUrl"] || ""}
+                onChange={e => handleChange("SocialZaloUrl", e.target.value)}
+                placeholder="https://zalo.me/..."
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              />
+              <p className="text-xs text-neutral-500 mt-1">Link Zalo kết nối tu sinh & thiện nam tín nữ.</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Contact Page Configuration */}
+        <div className="rounded-xl border bg-white p-6 shadow-sm md:col-span-2 space-y-4">
+          <div className="flex items-center justify-between border-b pb-3">
+            <div className="flex items-center gap-2 font-semibold text-lg text-neutral-800">
+              <PhoneCall className="h-5 w-5 text-emerald-600" />
+              Cấu hình Trang Liên Hệ (/contact)
+            </div>
+            <span className="text-xs text-emerald-700 font-semibold bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+              Đồng bộ tự động ra trang công khai
+            </span>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            {/* Page Title */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-neutral-700">Tiêu đề chính trang liên hệ</label>
+              <input
+                type="text"
+                value={settings["ContactPageTitle"] || ""}
+                onChange={e => handleChange("ContactPageTitle", e.target.value)}
+                placeholder="VD: Liên Hệ"
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              />
+              <p className="text-xs text-neutral-500 mt-1">Mặc định: Liên Hệ</p>
+            </div>
+
+            {/* Page Subtitle */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-neutral-700">Lời dẫn / Phụ đề trang liên hệ</label>
+              <input
+                type="text"
+                value={settings["ContactPageSubtitle"] || ""}
+                onChange={e => handleChange("ContactPageSubtitle", e.target.value)}
+                placeholder="VD: Tuổi Trẻ Vạn Đức luôn hoan hỷ lắng nghe, trợ duyên và đồng hành cùng các bạn."
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              />
+              <p className="text-xs text-neutral-500 mt-1">Đoạn mô tả ngắn dưới tiêu đề trang.</p>
+            </div>
+
+            {/* Address */}
+            <div className="md:col-span-2">
+              <label className="mb-1 block text-sm font-medium text-neutral-700">Địa chỉ Đạo tràng</label>
+              <input
+                type="text"
+                value={settings["ContactAddress"] || ""}
+                onChange={e => handleChange("ContactAddress", e.target.value)}
+                placeholder="VD: Chùa Vạn Đức, 502 Tô Ngọc Vân, Phường Tam Phú, TP. Thủ Đức, TP. Hồ Chí Minh"
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            {/* Hotline */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-neutral-700">Số Hotline chính</label>
+              <input
+                type="text"
+                value={settings["ContactHotline"] || ""}
+                onChange={e => handleChange("ContactHotline", e.target.value)}
+                placeholder="VD: 0909.xxx.xxx"
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            {/* Office Phone */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-neutral-700">Điện thoại Văn phòng / Bàn</label>
+              <input
+                type="text"
+                value={settings["ContactPhone"] || ""}
+                onChange={e => handleChange("ContactPhone", e.target.value)}
+                placeholder="VD: (028) 3897.xxxx"
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            {/* Email */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-neutral-700">Hòm thư điện tử (Email)</label>
+              <input
+                type="email"
+                value={settings["ContactEmail"] || ""}
+                onChange={e => handleChange("ContactEmail", e.target.value)}
+                placeholder="VD: tuoitrevanduc@gmail.com"
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            {/* Working Hours */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-neutral-700">Thời gian mở cửa / tiếp khách</label>
+              <input
+                type="text"
+                value={settings["ContactWorkingHours"] || ""}
+                onChange={e => handleChange("ContactWorkingHours", e.target.value)}
+                placeholder="VD: 06:00 — 21:00 (Hàng ngày)"
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            {/* Office Hours */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-neutral-700">Thời gian làm việc Văn phòng</label>
+              <input
+                type="text"
+                value={settings["ContactOfficeHours"] || ""}
+                onChange={e => handleChange("ContactOfficeHours", e.target.value)}
+                placeholder="VD: Văn phòng: 07:30 - 11:30 & 14:00 - 17:30"
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            {/* Google Map Link */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-neutral-700">Link Google Maps (Mở ngoài)</label>
+              <input
+                type="url"
+                value={settings["ContactMapUrl"] || ""}
+                onChange={e => handleChange("ContactMapUrl", e.target.value)}
+                placeholder="VD: https://maps.google.com/?q=Chùa+Vạn+Đức+Thủ+Đức"
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            {/* Google Map Embed Iframe URL */}
+            <div className="md:col-span-2">
+              <label className="mb-1 block text-sm font-medium text-neutral-700">Link nhúng bản đồ Google Maps (Iframe Src)</label>
+              <input
+                type="text"
+                value={settings["ContactMapEmbedUrl"] || ""}
+                onChange={e => handleChange("ContactMapEmbedUrl", e.target.value)}
+                placeholder="VD: https://www.google.com/maps/embed?pb=..."
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-primary focus:outline-none font-mono text-xs"
+              />
+              <p className="text-xs text-neutral-500 mt-1">Lấy từ Google Maps: Chia sẻ &gt; Nhúng bản đồ &gt; copy đường dẫn trong thuộc tính src="" của thẻ iframe.</p>
+            </div>
+
+            {/* FAQ Configuration */}
+            <div className="md:col-span-2 border-t pt-5 mt-2 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="text-sm font-bold text-neutral-850 flex items-center gap-2">
+                    <HelpCircle className="h-4 w-4 text-emerald-600" />
+                    Câu Hỏi Thường Gặp (FAQ) trên trang Liên hệ
+                  </h4>
+                  <p className="text-xs text-neutral-500 mt-0.5">
+                    Quản lý danh sách câu hỏi giải đáp thắc mắc hiển thị trên trang /contact.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={addFaqItem}
+                  className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:border-emerald-300 font-semibold text-xs h-8 px-3 rounded-lg flex items-center gap-1.5 shadow-2xs"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Thêm câu hỏi mới</span>
+                </Button>
+              </div>
+
+              <div className="space-y-3">
+                {faqList.map((faq, idx) => (
+                  <div
+                    key={idx}
+                    className="p-4 rounded-xl border border-neutral-200 bg-stone-50/50 hover:bg-stone-50 transition-colors space-y-3 relative group"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-md">
+                          #{idx + 1}
+                        </span>
+                        <span className="text-xs font-semibold text-neutral-700">Câu hỏi</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => moveFaqItem(idx, "up")}
+                          title="Di chuyển lên"
+                          className="p-1 text-neutral-400 hover:text-neutral-700 disabled:opacity-30 disabled:pointer-events-none rounded hover:bg-neutral-200/60 transition-colors"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === faqList.length - 1}
+                          onClick={() => moveFaqItem(idx, "down")}
+                          title="Di chuyển xuống"
+                          className="p-1 text-neutral-400 hover:text-neutral-700 disabled:opacity-30 disabled:pointer-events-none rounded hover:bg-neutral-200/60 transition-colors"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeFaqItem(idx)}
+                          title="Xóa câu hỏi này"
+                          className="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded transition-colors ml-1"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <input
+                      type="text"
+                      value={faq.q}
+                      onChange={(e) => updateFaqItem(idx, "q", e.target.value)}
+                      placeholder="Nhập tiêu đề câu hỏi thường gặp..."
+                      className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold text-neutral-850 placeholder:text-neutral-400 placeholder:font-normal focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none transition-all"
+                    />
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-neutral-600">Nội dung câu trả lời</label>
+                      <textarea
+                        rows={3}
+                        value={faq.a}
+                        onChange={(e) => updateFaqItem(idx, "a", e.target.value)}
+                        placeholder="Nhập nội dung giải đáp chi tiết..."
+                        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs leading-relaxed text-neutral-700 placeholder:text-neutral-400 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none transition-all resize-y"
+                      />
+                    </div>
+                  </div>
+                ))}
+
+                {faqList.length === 0 && (
+                  <div className="p-8 text-center border-2 border-dashed border-neutral-200 rounded-xl bg-white space-y-2">
+                    <HelpCircle className="h-8 w-8 text-neutral-300 mx-auto" />
+                    <p className="text-xs text-neutral-500 font-medium">Chưa có câu hỏi thường gặp nào.</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={addFaqItem}
+                      className="text-xs font-semibold text-emerald-700 border-emerald-300"
+                    >
+                      <Plus className="h-3.5 w-3.5 mr-1" /> Thêm câu hỏi đầu tiên
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
           </div>

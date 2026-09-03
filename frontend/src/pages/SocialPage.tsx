@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { 
   Send, 
   Clock, 
-  MessageSquare, 
-  Pin, 
+  MessageCircle,
+  Heart,
+  ChevronRight,
   ArrowLeft, 
   Image as ImageIcon, 
   X, 
@@ -15,8 +16,11 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Link } from "react-router-dom";
-import { parseImages, PostImageGrid, DetailPostDialogContent } from "@/components/CommunityFeed";
+import { parseImages, PostImageGrid, DetailPostDialogContent, extractPlainText } from "@/components/CommunityFeed";
 import { Toast, type ToastMessage } from "@/components/ui/Toast";
+import { PostActionMenu } from "@/components/PostActionMenu";
+import { EditPostModal } from "@/components/EditPostModal";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 
 export const SocialPage: React.FC = () => {
   const { isAuthenticated, user, openAuthModal } = useAuth();
@@ -27,7 +31,81 @@ export const SocialPage: React.FC = () => {
   const [uploading, setUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedPost, setSelectedPost] = useState<any | null>(null);
+  const [postCounts, setPostCounts] = useState<Record<string, { likes: number; comments: number }>>({});
   const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  // Edit and Delete states
+  const [editingPost, setEditingPost] = useState<any | null>(null);
+  const [deletingPost, setDeletingPost] = useState<any | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleEditPost = (p: any) => {
+    setEditingPost(p);
+  };
+
+  const handleDeletePost = (p: any) => {
+    setDeletingPost(p);
+  };
+
+  const handleUpdateSuccess = (updatedPost: any) => {
+    setPosts(prev => prev.map(p => p.id === updatedPost.id ? { ...p, ...updatedPost } : p));
+    if (selectedPost && selectedPost.id === updatedPost.id) {
+      setSelectedPost((prev: any) => ({ ...prev, ...updatedPost }));
+    }
+    setToast({ message: "Cập nhật bài viết thành công!", type: "success" });
+  };
+
+  const confirmDeletePost = async () => {
+    if (!deletingPost) return;
+    setIsDeleting(true);
+    try {
+      await api.contents.delete(deletingPost.id);
+      setPosts(prev => prev.filter(p => p.id !== deletingPost.id));
+      if (selectedPost && selectedPost.id === deletingPost.id) {
+        setSelectedPost(null);
+      }
+      setToast({ message: "Đã xóa bài viết thành công!", type: "success" });
+      setDeletingPost(null);
+    } catch (err) {
+      console.error("Error deleting community post", err);
+      setToast({ message: "Xóa bài viết thất bại. Vui lòng thử lại!", type: "error" });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const fetchCountsForPosts = useCallback(async (postList: any[]) => {
+    const missing = postList.filter(p => p && p.id && !postCounts[p.id]);
+    if (missing.length === 0) return;
+    const results = await Promise.allSettled(
+      missing.map(async (p) => {
+        const [reactData, commentData] = await Promise.all([
+          api.contentReactions.getByContent(p.id).catch(() => ({ summary: [] })),
+          api.contentComments.getByContent(p.id).catch(() => [])
+        ]);
+        const summary = reactData?.summary || [];
+        const likes = summary.reduce((sum: number, r: any) => sum + (r.count || 0), 0);
+        const comments = Array.isArray(commentData) ? commentData.length : 0;
+        return { id: p.id, likes, comments };
+      })
+    );
+    setPostCounts(prev => {
+      const updated = { ...prev };
+      results.forEach(res => {
+        if (res.status === "fulfilled" && res.value) {
+          updated[res.value.id] = { likes: res.value.likes, comments: res.value.comments };
+        }
+      });
+      return updated;
+    });
+  }, [postCounts]);
+
+  const handleCountsChange = useCallback((postId: string, likes: number, comments: number) => {
+    setPostCounts(prev => ({
+      ...prev,
+      [postId]: { likes, comments }
+    }));
+  }, []);
 
   const showToast = (message: string, type: "success" | "error" | "info" = "success") => {
     setToast({ message, type });
@@ -74,6 +152,12 @@ export const SocialPage: React.FC = () => {
     fetchPosts();
     window.scrollTo(0, 0);
   }, []);
+
+  useEffect(() => {
+    if (posts.length > 0) {
+      fetchCountsForPosts(posts);
+    }
+  }, [posts, fetchCountsForPosts]);
 
   // Listen to window scroll event for vertical infinite scroll loading
   useEffect(() => {
@@ -170,7 +254,7 @@ export const SocialPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="container mx-auto px-4 py-8 max-w-3xl">
+      <div className="container mx-auto px-4 py-8">
          <div className="h-8 w-48 bg-stone-100 animate-pulse rounded mb-6"></div>
          <div className="h-48 bg-stone-100 animate-pulse rounded-xl mb-4"></div>
          <div className="h-48 bg-stone-100 animate-pulse rounded-xl"></div>
@@ -180,7 +264,7 @@ export const SocialPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-stone-50/50 pb-12">
-      <div className="container mx-auto px-4 py-8 max-w-3xl flex flex-col gap-6">
+      <div className="container mx-auto px-4 py-8 flex flex-col gap-6">
         <div className="flex items-center gap-4">
           <Link to="/">
             <Button variant="ghost" size="icon" className="rounded-full">
@@ -334,30 +418,49 @@ export const SocialPage: React.FC = () => {
                             </div>
                           </div>
                         </div>
-                        {post.displayOrder === 1 && (
-                          <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-accent bg-accent/10 px-2 py-1 rounded-full">
-                            <Pin className="h-3 w-3" /> Ghim
-                          </div>
-                        )}
+                        <PostActionMenu
+                          post={post}
+                          isPinned={post.displayOrder === 1}
+                          onEdit={handleEditPost}
+                          onDelete={handleDeletePost}
+                        />
                       </div>
-                      <div 
-                        className="text-stone-850 text-sm sm:text-base leading-relaxed whitespace-pre-wrap prose prose-stone max-w-none prose-sm"
-                        dangerouslySetInnerHTML={{ __html: post.body }}
-                      />
-                      <div className="pt-3 border-t border-stone-100 flex items-center gap-4 text-stone-500">
-                        <span className="flex items-center gap-1.5 text-xs font-semibold hover:bg-stone-50 px-2 py-1.5 rounded-md transition-colors">
-                          <MessageSquare className="h-4 w-4" /> Bình luận & Tương tác
-                        </span>
+                      {/* Body Text — fills remaining space, truncated cleanly */}
+                      <p className="text-stone-850 text-sm sm:text-base leading-relaxed line-clamp-4">
+                        {extractPlainText(post.body)}
+                      </p>
+
+                      {/* ── Footer: Like & Comment Counts ── */}
+                      <div className="pt-3 border-t border-stone-100 flex items-center justify-between text-stone-500">
+                        <div className="flex items-center gap-4">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 group-hover:text-rose-600 transition-colors">
+                            <Heart className="h-4 w-4 text-rose-500 fill-rose-500" />
+                            <span>{postCounts[post.id]?.likes ?? post.likesCount ?? 0}</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 group-hover:text-sky-600 transition-colors">
+                            <MessageCircle className="h-4 w-4 text-sky-500" />
+                            <span>{postCounts[post.id]?.comments ?? post.commentsCount ?? 0}</span>
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 text-xs font-medium text-stone-400 group-hover:text-primary transition-colors">
+                          <span>Xem chi tiết</span>
+                          <ChevronRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
+                        </div>
                       </div>
                     </div>
                   </DialogTrigger>
 
-                  <DialogContent className="max-w-[95vw] sm:max-w-[85vw] md:max-w-[950px] lg:max-w-[1100px] w-full max-h-[90vh] overflow-y-auto md:overflow-hidden rounded-2xl p-0">
+                  <DialogContent className="max-w-[95vw] sm:max-w-[90vw] md:max-w-[950px] lg:max-w-[1100px] w-full max-h-[92vh] md:max-h-[85vh] h-[90vh] md:h-[82vh] overflow-hidden rounded-2xl p-0 border border-stone-200/80 shadow-2xl bg-white">
                     <DialogHeader className="sr-only">
                       <DialogTitle>Chi tiết bài viết</DialogTitle>
                     </DialogHeader>
                     {selectedPost && selectedPost.id === post.id && (
-                      <DetailPostDialogContent post={selectedPost} />
+                      <DetailPostDialogContent
+                        post={selectedPost}
+                        onCountsChange={(likes, comments) => handleCountsChange(selectedPost.id, likes, comments)}
+                        onEdit={handleEditPost}
+                        onDelete={handleDeletePost}
+                      />
                     )}
                   </DialogContent>
                 </Dialog>
@@ -371,6 +474,26 @@ export const SocialPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Edit Post Modal */}
+      <EditPostModal
+        post={editingPost}
+        isOpen={Boolean(editingPost)}
+        onClose={() => setEditingPost(null)}
+        onSuccess={handleUpdateSuccess}
+      />
+
+      {/* Confirm Delete Modal */}
+      <ConfirmModal
+        isOpen={Boolean(deletingPost)}
+        onClose={() => setDeletingPost(null)}
+        onConfirm={confirmDeletePost}
+        loading={isDeleting}
+        title="Xác nhận xóa bài viết"
+        description="Bạn có chắc chắn muốn xóa bài viết này khỏi cộng đồng? Hành động này sẽ không thể khôi phục."
+        itemName={deletingPost ? (extractPlainText(deletingPost.body).slice(0, 60) + (deletingPost.body?.length > 60 ? "..." : "")) : undefined}
+        confirmText="Xóa bài viết"
+      />
 
       <Toast toast={toast} onClose={() => setToast(null)} />
     </div>

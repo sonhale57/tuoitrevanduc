@@ -20,7 +20,7 @@ namespace TuoitreVanDuc.Api.Controllers
 
         // Publicly view content list
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Content>>> GetContents([FromQuery] string? type, [FromQuery] Guid? categoryId, [FromQuery] int? limit, [FromQuery] int? offset)
+        public async Task<ActionResult<IEnumerable<Content>>> GetContents([FromQuery] string? type, [FromQuery] Guid? categoryId, [FromQuery] int? limit, [FromQuery] int? offset, [FromQuery] string? search)
         {
             var query = _context.Contents.Include(c => c.Author).Include(c => c.Category).AsQueryable();
             
@@ -34,19 +34,36 @@ namespace TuoitreVanDuc.Api.Controllers
                 query = query.Where(c => c.CategoryId == categoryId.Value);
             }
 
-            var finalQuery = query.OrderByDescending(c => c.CreatedAt).AsQueryable();
-            
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var s = search.Trim().ToLower();
+                query = query.Where(c => c.Title.ToLower().Contains(s) || 
+                                         (c.Sapo != null && c.Sapo.ToLower().Contains(s)) || 
+                                         c.Body.ToLower().Contains(s));
+            }
+
+            var orderedQuery = query.OrderByDescending(c => c.CreatedAt);
+
             if (offset.HasValue && offset.Value > 0)
             {
-                finalQuery = finalQuery.Skip(offset.Value);
+                if (limit.HasValue && limit.Value > 0)
+                {
+                    var items = await orderedQuery.Take(offset.Value + limit.Value).ToListAsync();
+                    return items.Skip(offset.Value).ToList();
+                }
+                else
+                {
+                    var items = await orderedQuery.ToListAsync();
+                    return items.Skip(offset.Value).ToList();
+                }
             }
 
             if (limit.HasValue && limit.Value > 0)
             {
-                return await finalQuery.Take(limit.Value).ToListAsync();
+                return await orderedQuery.Take(limit.Value).ToListAsync();
             }
 
-            return await finalQuery.ToListAsync();
+            return await orderedQuery.ToListAsync();
         }
 
         [HttpGet("{id}")]
@@ -125,28 +142,50 @@ namespace TuoitreVanDuc.Api.Controllers
             return CreatedAtAction(nameof(GetContent), new { id = content.Id }, content);
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateContent(Guid id, ContentDto dto)
         {
             var content = await _context.Contents.FindAsync(id);
             if (content == null) return NotFound();
 
-            var uniqueSlug = await GenerateUniqueContentSlugAsync(string.IsNullOrEmpty(dto.Slug) ? dto.Title : dto.Slug, id);
+            var isAdmin = User.IsInRole("Admin") || User.IsInRole("admin");
+            var userIdString = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            Guid? currentUserId = Guid.TryParse(userIdString, out var parsedId) ? parsedId : null;
 
-            content.Title = dto.Title;
-            content.Slug = uniqueSlug;
-            content.Body = dto.Body;
-            content.Type = dto.Type;
-            content.ImageUrl = dto.ImageUrl;
-            content.CategoryId = dto.CategoryId;
-            content.Sapo = dto.Sapo;
-            content.AuthorName = dto.AuthorName;
-            content.Source = dto.Source;
-            content.Status = dto.Status ?? "Published";
-            content.MetaTitle = dto.MetaTitle;
-            content.MetaDescription = dto.MetaDescription;
-            content.MetaKeywords = dto.MetaKeywords;
+            if (!isAdmin)
+            {
+                // Non-admin can only edit their own CommunityPost
+                if (content.Type != "CommunityPost" || !content.AuthorId.HasValue || content.AuthorId != currentUserId)
+                {
+                    return Forbid();
+                }
+
+                content.Body = dto.Body;
+                content.ImageUrl = dto.ImageUrl;
+                if (!string.IsNullOrWhiteSpace(dto.Title))
+                {
+                    content.Title = dto.Title;
+                }
+            }
+            else
+            {
+                var uniqueSlug = await GenerateUniqueContentSlugAsync(string.IsNullOrEmpty(dto.Slug) ? dto.Title : dto.Slug, id);
+
+                content.Title = dto.Title;
+                content.Slug = uniqueSlug;
+                content.Body = dto.Body;
+                content.Type = dto.Type;
+                content.ImageUrl = dto.ImageUrl;
+                content.CategoryId = dto.CategoryId;
+                content.Sapo = dto.Sapo;
+                content.AuthorName = dto.AuthorName;
+                content.Source = dto.Source;
+                content.Status = dto.Status ?? "Published";
+                content.MetaTitle = dto.MetaTitle;
+                content.MetaDescription = dto.MetaDescription;
+                content.MetaKeywords = dto.MetaKeywords;
+            }
 
             await _context.SaveChangesAsync();
             return NoContent();
@@ -167,12 +206,36 @@ namespace TuoitreVanDuc.Api.Controllers
             return slug;
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteContent(Guid id)
         {
             var content = await _context.Contents.FindAsync(id);
             if (content == null) return NotFound();
+
+            var isAdmin = User.IsInRole("Admin") || User.IsInRole("admin");
+            var userIdString = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            Guid? currentUserId = Guid.TryParse(userIdString, out var parsedId) ? parsedId : null;
+
+            if (!isAdmin)
+            {
+                // Non-admin can only delete their own CommunityPost
+                if (content.Type != "CommunityPost" || !content.AuthorId.HasValue || content.AuthorId != currentUserId)
+                {
+                    return Forbid();
+                }
+            }
+
+            // Clean up related comments and reactions if any
+            try
+            {
+                var comments = _context.ContentComments.Where(c => c.ContentId == id);
+                _context.ContentComments.RemoveRange(comments);
+
+                var reactions = _context.ContentReactions.Where(r => r.ContentId == id);
+                _context.ContentReactions.RemoveRange(reactions);
+            }
+            catch { }
 
             _context.Contents.Remove(content);
             await _context.SaveChangesAsync();

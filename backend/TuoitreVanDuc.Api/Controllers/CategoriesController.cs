@@ -50,7 +50,7 @@ namespace TuoitreVanDuc.Api.Controllers
         }
 
         // POST: api/categories (Admin only)
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,admin")]
         [HttpPost]
         public async Task<ActionResult<Category>> CreateCategory(CategoryDto dto)
         {
@@ -77,7 +77,7 @@ namespace TuoitreVanDuc.Api.Controllers
         }
 
         // PUT: api/categories/{id} (Admin only)
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,admin")]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateCategory(Guid id, CategoryDto dto)
         {
@@ -101,7 +101,7 @@ namespace TuoitreVanDuc.Api.Controllers
         }
 
         // DELETE: api/categories/{id} (Admin only)
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,admin")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteCategory(Guid id)
         {

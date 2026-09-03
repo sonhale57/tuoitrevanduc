@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://localhost:5260/api";
+export const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5260/api";
 
 interface RequestOptions {
   method?: string;
@@ -76,7 +76,12 @@ export const api = {
     },
   },
   events: {
-    getAll: () => request<any[]>("/events"),
+    getAll: (search?: string) => {
+      const params = new URLSearchParams();
+      if (search) params.append("search", search);
+      const query = params.toString();
+      return request<any[]>(`/events${query ? `?${query}` : ""}`);
+    },
     getById: (id: string) => request<any>(`/events/${id}`),
     create: (eventData: any) => request<any>("/events", { method: "POST", body: eventData }),
     update: (id: string, eventData: any) => request<any>(`/events/${id}`, { method: "PUT", body: eventData }),
@@ -122,12 +127,13 @@ export const api = {
       request<any>(`/sepay/check-status/${registrationId}`),
   },
   contents: {
-    getAll: (type?: string, categoryId?: string, limit?: number, offset?: number) => {
+    getAll: (type?: string, categoryId?: string, limit?: number, offset?: number, search?: string) => {
       const params = new URLSearchParams();
       if (type) params.append("type", type);
       if (categoryId) params.append("categoryId", categoryId);
       if (limit) params.append("limit", limit.toString());
       if (offset) params.append("offset", offset.toString());
+      if (search) params.append("search", search);
       const query = params.toString();
       return request<any[]>(`/contents${query ? `?${query}` : ""}`);
     },
@@ -169,7 +175,7 @@ export const api = {
         headers["Authorization"] = `Bearer ${token}`;
       }
       
-      const response = await fetch(`http://localhost:5260/api/media/upload?source=${source}`, {
+      const response = await fetch(`${API_BASE_URL}/media/upload?source=${source}`, {
         method: "POST",
         headers,
         body: formData
@@ -238,5 +244,52 @@ export const api = {
       params.append("offset", offset.toString());
       return request<{ totalCount: number; items: any[] }>(`/auditLogs?${params.toString()}`);
     },
+  },
+  dashboard: {
+    getStats: () => request<any>("/dashboard/stats"),
+  },
+  finance: {
+    getTransactions: (params?: {
+      type?: string;
+      category?: string;
+      paymentMethod?: string;
+      source?: string;
+      month?: number;
+      year?: number;
+      startDate?: string;
+      endDate?: string;
+      search?: string;
+      page?: number;
+      pageSize?: number;
+    }) => {
+      const q = new URLSearchParams();
+      if (params) {
+        Object.entries(params).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && v !== "") q.append(k, v.toString());
+        });
+      }
+      return request<{
+        totalCount: number;
+        page: number;
+        pageSize: number;
+        totalIncome: number;
+        totalExpense: number;
+        items: any[];
+      }>(`/finance/transactions?${q.toString()}`);
+    },
+    getFundSummary: (params?: { month?: number; year?: number; startDate?: string; endDate?: string }) => {
+      const q = new URLSearchParams();
+      if (params) {
+        Object.entries(params).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && v !== "") q.append(k, v.toString());
+        });
+      }
+      return request<any>(`/finance/fund-summary?${q.toString()}`);
+    },
+    createTransaction: (data: any) => request<any>("/finance/transactions", { method: "POST", body: data }),
+    updateTransaction: (id: string, data: any) => request<any>(`/finance/transactions/${id}`, { method: "PUT", body: data }),
+    deleteTransaction: (id: string) => request<any>(`/finance/transactions/${id}`, { method: "DELETE" }),
+    getInitialBalance: () => request<{ initialCash: number; initialBank: number }>("/finance/initial-balance"),
+    setInitialBalance: (data: { initialCash: number; initialBank: number }) => request<any>("/finance/initial-balance", { method: "POST", body: data }),
   },
 };

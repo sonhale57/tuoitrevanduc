@@ -27,7 +27,7 @@ namespace TuoitreVanDuc.Api.Controllers
             return Ok(settings);
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,admin")]
         [HttpPut]
         public async Task<IActionResult> UpdateSettings([FromBody] Dictionary<string, string> settingsData)
         {

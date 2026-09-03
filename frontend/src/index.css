@@ -51,8 +51,9 @@
 }
 
 @layer base {
-  * {
+  *, ::before, ::after {
     @apply border-border;
+    font-family: "Nunito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
   body, input, select, textarea, button, table, th, td, code, kbd, samp, pre {
     font-family: "Nunito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
@@ -106,4 +107,59 @@
 * {
   scrollbar-width: thin;
   scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+}
+
+/* Content & Typography - Justify & Responsive bounds for SinglePost and SinglePage */
+.text-justify {
+  text-align: justify !important;
+}
+
+.prose {
+  text-align: justify;
+}
+
+.prose p,
+.prose div,
+.prose li {
+  text-align: justify;
+}
+
+.prose * {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.prose [style*="width"] {
+  max-width: 100% !important;
+}
+
+.prose img,
+.prose iframe,
+.prose table,
+.prose video {
+  max-width: 100% !important;
+  height: auto !important;
+}
+
+.prose table {
+  display: block;
+  overflow-x: auto;
+}
+
+/* Prevent pasted rich-text with fixed inline heights or overflow: hidden from clipping text */
+.prose div,
+.prose p,
+.prose span,
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4,
+.prose h5,
+.prose h6,
+.prose section,
+.prose article,
+.prose [class*="w30s"] {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
 }

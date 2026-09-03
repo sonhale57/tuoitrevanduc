@@ -4,7 +4,49 @@ import { useAuth } from "@/context/AuthContext";
 import { ThumbsUp, Heart, Smile, MessageCircle, Send, Trash2 } from "lucide-react";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 
-export const ContentReactionsAndComments: React.FC<{ contentId: string; noBorder?: boolean; renderShare?: React.ReactNode }> = ({ contentId, noBorder = false, renderShare }) => {
+export interface ContentReactionsAndCommentsProps {
+  contentId: string;
+  noBorder?: boolean;
+  renderShare?: React.ReactNode;
+  onCountsChange?: (likesCount: number, commentsCount: number) => void;
+}
+
+// Reusable avatar component with image fallback to text initials
+const CommentAvatar: React.FC<{
+  avatarUrl?: string | null;
+  name?: string | null;
+  size?: "sm" | "md";
+}> = ({ avatarUrl, name, size = "md" }) => {
+  const [imageError, setImageError] = useState(false);
+  const sizeClasses = size === "sm" ? "w-8 h-8 text-xs" : "w-10 h-10 text-sm";
+  const initial = name?.trim() ? name.trim().charAt(0).toUpperCase() : "U";
+
+  if (avatarUrl && !imageError) {
+    return (
+      <img
+        src={avatarUrl}
+        alt={name || "User"}
+        onError={() => setImageError(true)}
+        className={`${sizeClasses} rounded-full object-cover border border-stone-200 shrink-0 shadow-2xs`}
+      />
+    );
+  }
+
+  return (
+    <div
+      className={`${sizeClasses} rounded-full bg-gradient-to-br from-primary/20 to-primary/5 border border-primary/20 shrink-0 flex items-center justify-center text-primary font-bold uppercase`}
+    >
+      {initial}
+    </div>
+  );
+};
+
+export const ContentReactionsAndComments: React.FC<ContentReactionsAndCommentsProps> = ({
+  contentId,
+  noBorder = false,
+  renderShare,
+  onCountsChange
+}) => {
   const [reactions, setReactions] = useState<any[]>([]);
   const [userReactions, setUserReactions] = useState<string[]>([]);
   const [comments, setComments] = useState<any[]>([]);
@@ -26,9 +68,17 @@ export const ContentReactionsAndComments: React.FC<{ contentId: string; noBorder
         api.contentReactions.getByContent(contentId),
         api.contentComments.getByContent(contentId)
       ]);
-      setReactions(reactData.summary || []);
-      setUserReactions(reactData.userReactions || []);
-      setComments(commentData || []);
+      const summary = reactData.summary || [];
+      const userReacts = reactData.userReactions || [];
+      const cmts = commentData || [];
+      setReactions(summary);
+      setUserReactions(userReacts);
+      setComments(cmts);
+
+      if (onCountsChange) {
+        const totalLikes = summary.reduce((acc: number, cur: any) => acc + (cur.count || 0), 0);
+        onCountsChange(totalLikes, cmts.length);
+      }
     } catch (e) {
       console.error(e);
     } finally {
@@ -134,9 +184,7 @@ export const ContentReactionsAndComments: React.FC<{ contentId: string; noBorder
 
         {/* Comment Input */}
         <div className="flex gap-3 mb-8">
-          <div className="w-10 h-10 rounded-full bg-stone-200 flex-shrink-0 flex items-center justify-center text-stone-500 font-bold uppercase overflow-hidden">
-            {user ? user.fullName?.charAt(0) : "?"}
-          </div>
+          <CommentAvatar avatarUrl={user?.avatarUrl} name={user?.fullName || "Bạn"} size="md" />
           <div className="flex-1">
             {replyTo && (
               <div className="flex items-center gap-2 mb-2 text-xs font-semibold text-primary bg-primary/5 p-2 rounded-lg w-fit">
@@ -180,9 +228,7 @@ export const ContentReactionsAndComments: React.FC<{ contentId: string; noBorder
             <div key={c.id} className="space-y-4">
               {/* Top-level comment */}
               <div className="flex gap-3 group">
-                <div className="w-10 h-10 rounded-full bg-stone-100 border border-stone-200 flex-shrink-0 flex items-center justify-center text-stone-500 font-bold uppercase text-sm">
-                  {c.user?.fullName?.charAt(0) || "?"}
-                </div>
+                <CommentAvatar avatarUrl={c.user?.avatarUrl} name={c.user?.fullName} size="md" />
                 <div className="flex-1">
                   <div className="bg-stone-50 border border-stone-100 rounded-2xl rounded-tl-sm px-4 py-3 relative">
                     <div className="flex justify-between items-center mb-1">
@@ -224,9 +270,7 @@ export const ContentReactionsAndComments: React.FC<{ contentId: string; noBorder
                 <div className="pl-12 space-y-4">
                   {comments.filter(reply => reply.parentCommentId === c.id).map(reply => (
                     <div key={reply.id} className="flex gap-2 group">
-                      <div className="w-8 h-8 rounded-full bg-stone-100 border border-stone-200 flex-shrink-0 flex items-center justify-center text-stone-500 font-bold uppercase text-xs">
-                        {reply.user?.fullName?.charAt(0) || "?"}
-                      </div>
+                      <CommentAvatar avatarUrl={reply.user?.avatarUrl} name={reply.user?.fullName} size="sm" />
                       <div className="flex-1">
                         <div className="bg-stone-50 border border-stone-100 rounded-2xl rounded-tl-sm px-3 py-2 relative">
                           <div className="flex justify-between items-center mb-1">

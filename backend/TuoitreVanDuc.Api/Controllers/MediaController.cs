@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.IO;
 using System.Linq;
@@ -16,9 +17,11 @@ namespace TuoitreVanDuc.Api.Controllers
     public class MediaController : ControllerBase
     {
         private readonly string _baseUploadsFolder;
+        private readonly IConfiguration _configuration;
 
-        public MediaController()
+        public MediaController(IConfiguration configuration)
         {
+            _configuration = configuration;
             _baseUploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
         }
 
@@ -30,6 +33,22 @@ namespace TuoitreVanDuc.Api.Controllers
             if (file == null || file.Length == 0)
             {
                 return BadRequest(new { message = "Vui lòng chọn file hình ảnh hợp lệ." });
+            }
+
+            // Max file size validation from configuration
+            var maxMb = _configuration.GetValue<long>("Uploads:MaxFileSizeMb", 15);
+            if (file.Length > maxMb * 1024 * 1024)
+            {
+                return BadRequest(new { message = $"Dung lượng file vượt quá giới hạn cho phép ({maxMb}MB)." });
+            }
+
+            // Whitelist file extension validation
+            var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+            var allowedExtsStr = _configuration["Uploads:AllowedExtensions"] ?? ".jpg,.jpeg,.png,.webp,.gif,.svg";
+            var allowedExts = allowedExtsStr.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(e => e.Trim().ToLowerInvariant()).ToArray();
+            if (!allowedExts.Contains(ext))
+            {
+                return BadRequest(new { message = $"Định dạng file không được hỗ trợ ({ext}). Chỉ cho phép: {allowedExtsStr}" });
             }
 
             // Normalize folder name based on source (posts, community, general)
@@ -79,7 +98,7 @@ namespace TuoitreVanDuc.Api.Controllers
                     await image.SaveAsync(filePath, encoder);
                 }
             }
-            catch (Exception ex)
+            catch
             {
                 // Fallback to direct copy if ImageSharp fails for any reason
                 try
@@ -145,20 +164,38 @@ namespace TuoitreVanDuc.Api.Controllers
             return Ok(allFiles);
         }
 
-        // Delete a media file
+        // Delete a media file (Sanitized against path traversal)
         [Authorize]
         [HttpDelete("{folder}/{fileName}")]
         public IActionResult DeleteMediaFile(string folder, string fileName)
         {
-            var filePath = Path.Combine(_baseUploadsFolder, folder, fileName);
-            if (!System.IO.File.Exists(filePath))
+            var safeFolder = Path.GetFileName(folder).ToLowerInvariant();
+            var safeFileName = Path.GetFileName(fileName);
+            var allowedFolders = new[] { "general", "posts", "community" };
+
+            if (!allowedFolders.Contains(safeFolder))
+            {
+                return BadRequest(new { message = "Thư mục không hợp lệ." });
+            }
+
+            var targetFolder = Path.Combine(_baseUploadsFolder, safeFolder);
+            var filePath = Path.Combine(targetFolder, safeFileName);
+            var fullPath = Path.GetFullPath(filePath);
+
+            // Ensure destination is strictly inside _baseUploadsFolder
+            if (!fullPath.StartsWith(Path.GetFullPath(_baseUploadsFolder), StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(new { message = "Đường dẫn không an toàn." });
+            }
+
+            if (!System.IO.File.Exists(fullPath))
             {
                 return NotFound(new { message = "Không tìm thấy hình ảnh cần xóa." });
             }
 
             try
             {
-                System.IO.File.Delete(filePath);
+                System.IO.File.Delete(fullPath);
                 return Ok(new { message = "Xóa hình ảnh thành công." });
             }
             catch (Exception ex)

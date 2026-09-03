@@ -9,6 +9,7 @@ namespace TuoitreVanDuc.Api.Models
         public DateTime Date { get; set; }
         public string Location { get; set; } = string.Empty;
         public string? Thumbnail { get; set; }
+        public string? Url { get; set; }
         public int InterestedCount { get; set; }
         public int AttendingCount { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

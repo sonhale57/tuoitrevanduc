@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import ReactDOM from "react-dom";
 import { AlertTriangle, Trash2, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -27,14 +28,36 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   loading = false,
   variant = "destructive",
 }) => {
-  if (!isOpen) return null;
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !loading) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, loading, onClose]);
+
+  if (!mounted || !isOpen) return null;
 
   const isDestructive = variant === "destructive";
 
-  return (
-    <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150 font-sans">
+  return ReactDOM.createPortal(
+    <div
+      className="fixed inset-0 z-[99999] bg-stone-950/70 backdrop-blur-xs flex justify-center items-start pt-14 sm:pt-20 p-4 overflow-y-auto animate-in fade-in duration-150 font-sans"
+      onClick={() => {
+        if (!loading) onClose();
+      }}
+    >
       <div
-        className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-stone-200 space-y-5 animate-in zoom-in-95 duration-200"
+        className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-stone-200 space-y-5 animate-in slide-in-from-top-6 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -107,6 +130,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

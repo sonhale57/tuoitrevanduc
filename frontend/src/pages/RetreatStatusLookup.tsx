@@ -67,6 +67,7 @@ export const RetreatStatusLookup: React.FC = () => {
     setLoading(true);
     setError(null);
     setRegistrations(null);
+    setPaymentRegistration(null);
     try {
       const data = await api.retreats.lookupByIdentityCard(identityCard.trim());
       setRegistrations(data);

@@ -44,6 +44,14 @@ namespace TuoitreVanDuc.Api.Data
                     BEGIN
                         ALTER TABLE [RetreatRegistrations] ADD [FamilyGroupName] nvarchar(max) NULL;
                     END
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Retreats') AND name = 'RetreatCode')
+                    BEGIN
+                        ALTER TABLE [Retreats] ADD [RetreatCode] nvarchar(max) NULL;
+                    END
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Events') AND name = 'Url')
+                    BEGIN
+                        ALTER TABLE [Events] ADD [Url] nvarchar(max) NULL;
+                    END
                 ");
             }
             catch { }
@@ -143,6 +151,33 @@ namespace TuoitreVanDuc.Api.Data
                             [SubmittedAt] datetime2 NOT NULL DEFAULT DATEADD(HOUR, 7, GETUTCDATE())
                         );
                     END
+                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'CashTransactions')
+                    BEGIN
+                        CREATE TABLE [CashTransactions] (
+                            [Id] uniqueidentifier NOT NULL PRIMARY KEY,
+                            [TransactionCode] nvarchar(50) NOT NULL,
+                            [Type] nvarchar(20) NOT NULL,
+                            [Category] nvarchar(100) NOT NULL,
+                            [Amount] decimal(18,2) NOT NULL DEFAULT 0,
+                            [TransactionDate] datetime2 NOT NULL DEFAULT DATEADD(HOUR, 7, GETUTCDATE()),
+                            [PaymentMethod] nvarchar(30) NOT NULL DEFAULT 'BankTransfer',
+                            [Source] nvarchar(50) NOT NULL DEFAULT 'Manual',
+                            [RetreatId] uniqueidentifier NULL,
+                            [RetreatRegistrationId] uniqueidentifier NULL,
+                            [PayerOrReceiver] nvarchar(255) NOT NULL DEFAULT '',
+                            [PhoneNumber] nvarchar(50) NULL,
+                            [Description] nvarchar(1000) NOT NULL DEFAULT '',
+                            [Notes] nvarchar(max) NULL,
+                            [AttachmentUrl] nvarchar(max) NULL,
+                            [CreatedByUserId] uniqueidentifier NULL,
+                            [CreatedByUserName] nvarchar(max) NULL,
+                            [CreatedAt] datetime2 NOT NULL DEFAULT DATEADD(HOUR, 7, GETUTCDATE()),
+                            [UpdatedAt] datetime2 NULL
+                        );
+                        CREATE INDEX [IX_CashTransactions_TransactionDate] ON [CashTransactions] ([TransactionDate]);
+                        CREATE INDEX [IX_CashTransactions_Type] ON [CashTransactions] ([Type]);
+                        CREATE INDEX [IX_CashTransactions_RetreatRegistrationId] ON [CashTransactions] ([RetreatRegistrationId]);
+                    END
                 ");
             }
             catch (Exception ex)
@@ -168,7 +203,7 @@ namespace TuoitreVanDuc.Api.Data
                 context.SaveChanges();
             }
 
-            // 2. Seed Default Permissions (14 Functional Permissions)
+            // 2. Seed Default Permissions (15 Functional Permissions)
             var defaultPermissions = new List<Permission>
             {
                 // Nhóm 1: Khóa Tu & Tu Sinh
@@ -178,14 +213,17 @@ namespace TuoitreVanDuc.Api.Data
                 new Permission { Name = "ManageAoTrang", Description = "Quản lý Áo tràng", GroupName = "Khóa Tu & Tu Sinh" },
                 new Permission { Name = "ManageMembers", Description = "Hồ sơ Tu sinh", GroupName = "Khóa Tu & Tu Sinh" },
 
-                // Nhóm 2: Nội Dung & Sự Kiện
+                // Nhóm 2: Tài Chính & Thu Chi
+                new Permission { Name = "ManageFinance", Description = "Quản lý Thu Chi & Sổ Quỹ", GroupName = "Tài Chính & Quỹ" },
+
+                // Nhóm 3: Nội Dung & Sự Kiện
                 new Permission { Name = "ManageContent", Description = "Quản trị Bài viết & Tin tức", GroupName = "Nội Dung & Sự Kiện" },
                 new Permission { Name = "ManageCategories", Description = "Danh mục Bài viết", GroupName = "Nội Dung & Sự Kiện" },
                 new Permission { Name = "ManageEvents", Description = "Quản lý Sự kiện Phật sự", GroupName = "Nội Dung & Sự Kiện" },
                 new Permission { Name = "ManageMedia", Description = "Thư viện Media & Tải ảnh", GroupName = "Nội Dung & Sự Kiện" },
                 new Permission { Name = "ManageForms", Description = "Quản lý Form Đăng ký", GroupName = "Nội Dung & Sự Kiện" },
 
-                // Nhóm 3: Hệ Thống & Cài Đặt
+                // Nhóm 4: Hệ Thống & Cài Đặt
                 new Permission { Name = "ManageHomepage", Description = "Cấu hình Trang chủ", GroupName = "Hệ Thống & Cài Đặt" },
                 new Permission { Name = "ManageSettings", Description = "Cấu hình Hệ thống & Giao diện", GroupName = "Hệ Thống & Cài Đặt" },
                 new Permission { Name = "ManageSystem", Description = "Quản trị Users & Phân quyền", GroupName = "Hệ Thống & Cài Đặt" },
@@ -289,252 +327,6 @@ namespace TuoitreVanDuc.Api.Data
                 }
             }
             context.SaveChanges();
-
-            // 6. Seed Test Contents with thumbnails for categories
-            var existingCategories = context.Categories.ToList();
-            if (!existingCategories.Any())
-            {
-                var defaultCategories = new List<Category>
-                {
-                    new Category { Name = "Lịch tu học", Slug = "lich-tu-hoc", Description = "Các khóa tu học và hoạt động Phật sự của Tuổi Trẻ Vạn Đức.", DisplayOrder = 0 },
-                    new Category { Name = "Tin tức & Sự kiện", Slug = "tin-tuc-su-kien", Description = "Tin tức Phật sự nổi bật và các sự kiện sắp diễn ra.", DisplayOrder = 1 },
-                    new Category { Name = "Chia sẻ & Cảm nhận", Slug = "chia-se-cam-nhan", Description = "Những dòng cảm xúc, bài học trải nghiệm từ cuộc sống và tu tập.", DisplayOrder = 2 },
-                    new Category { Name = "Phật pháp ứng dụng", Slug = "phat-phap-ung-dung", Description = "Ứng dụng lời Phật dạy vào đời sống thường nhật của giới trẻ.", DisplayOrder = 3 }
-                };
-                context.Categories.AddRange(defaultCategories);
-                context.SaveChanges();
-                existingCategories = context.Categories.ToList();
-            }
-
-            var samplePostTemplates = new[]
-            {
-                new { 
-                    Title = "Khóa Tu Mùa Hè - Nuôi Dưỡng Tâm Hồn Trẻ", 
-                    Sapo = "Khóa tu mùa hè năm nay hứa hẹn mang lại những bài học quý giá về lòng hiếu kính và kỹ năng sống chánh niệm.", 
-                    Body = "<p>Khóa tu mùa hè tại Chùa Vạn Đức thu hút hàng ngàn khóa sinh tham gia. Tại đây, các bạn trẻ được học cách tĩnh tâm, lắng nghe bản thân và trân trọng tình cảm gia đình. Qua các bài giảng của quý Thầy, các em hiểu rõ hơn về luật nhân quả, cách ứng xử văn minh và xây dựng lối sống lành mạnh.</p>",
-                    ImageUrl = "https://images.unsplash.com/photo-1542038784456-1ea8e935640e?w=800&auto=format&fit=crop&q=60"
-                },
-                new { 
-                    Title = "Thiền Tập Mỗi Ngày - Chìa Khóa Giảm Căng Thẳng Cho Giới Trẻ", 
-                    Sapo = "Chỉ với 10 phút thiền định mỗi ngày, bạn sẽ tìm thấy sự bình yên và tập trung cao độ giữa cuộc sống bận rộn.", 
-                    Body = "<p>Thiền tập không còn là điều gì quá xa vời hay chỉ dành cho người lớn tuổi. Khoa học đã chứng minh thiền giúp cải thiện sự tập trung, giải tỏa stress và tái tạo năng lượng cực kỳ hiệu quả. Hãy bắt đầu từ tư thế ngồi thoải mái, nhắm mắt và tập trung quan sát hơi thở vào ra tự nhiên.</p>",
-                    ImageUrl = "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=800&auto=format&fit=crop&q=60"
-                },
-                new { 
-                    Title = "Đại Lễ Vu Lan Báo Hiếu - Ý Nghĩa Hoa Hồng Cài Áo", 
-                    Sapo = "Mỗi mùa Vu Lan về, những chiếc hoa hồng cài áo lại nhắc nhở chúng ta về ân đức sinh thành dưỡng dục thiêng liêng.", 
-                    Body = "<p>Vu Lan là dịp để mỗi người con hướng về cha mẹ. Bông hồng đỏ thắm dành cho những ai còn cả cha lẫn mẹ, bông hồng nhạt cho người mất cha hoặc mẹ, và bông hồng trắng buồn thương cho người đã mất cả hai. Dù là màu hoa nào, lòng hiếu thảo vẫn luôn cần được thể hiện bằng hành động thiết thực mỗi ngày.</p>",
-                    ImageUrl = "https://images.unsplash.com/photo-1609137144813-2fa6474fb24e?w=800&auto=format&fit=crop&q=60"
-                },
-                new { 
-                    Title = "Ứng Dụng Lời Phật Dạy Để Vượt Qua Thất Bại Trong Học Tập", 
-                    Sapo = "Thất bại không phải là dấu chấm hết mà là cơ hội để học hỏi và rèn luyện tâm kiên nhẫn theo tinh thần Phật giáo.", 
-                    Body = "<p>Khi đối mặt với điểm số không tốt hoặc thi trượt, người trẻ dễ rơi vào trạng thái chán nản. Phật giáo dạy về tính Vô thường - mọi trạng thái cảm xúc hay hoàn cảnh đều thay đổi. Nhận thức được điều này giúp bạn không bám chấp vào nỗi buồn, giữ tâm bình thản để phân tích nguyên nhân và nỗ lực hơn.</p>",
-                    ImageUrl = "https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?w=800&auto=format&fit=crop&q=60"
-                },
-                new { 
-                    Title = "Ăn Chay Và Sức Khỏe Lành Mạnh Cho Thế Hệ Gen Z", 
-                    Sapo = "Ăn chay ngày nay không chỉ vì lý do tôn giáo mà đã trở thành xu hướng sống xanh, bảo vệ môi trường và sức khỏe.", 
-                    Body = "<p>Chế độ ăn nhiều rau xanh, củ quả giúp thanh lọc cơ thể, giảm nguy cơ mắc các bệnh tim mạch. Đồng thời, việc ăn chay cũng nuôi dưỡng lòng từ bi đối với chúng sanh. Rất nhiều bạn trẻ Gen Z đã lựa chọn ăn chay định kỳ hoặc thuần chay để sống an lành và bảo vệ trái đất.</p>",
-                    ImageUrl = "https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?w=800&auto=format&fit=crop&q=60"
-                }
-            };
-
-            foreach (var cat in existingCategories)
-            {
-                // Seed if this category has no published posts
-                if (!context.Contents.Any(c => c.CategoryId == cat.Id && c.Type == "Post"))
-                {
-                    int index = 0;
-                    foreach (var template in samplePostTemplates)
-                    {
-                        context.Contents.Add(new Content
-                        {
-                            Title = $"[{cat.Name}] {template.Title}",
-                            Slug = $"{cat.Slug}-{(index + 1)}-{Guid.NewGuid().ToString().Substring(0, 5)}",
-                            Sapo = template.Sapo,
-                            Body = template.Body,
-                            Type = "Post",
-                            CategoryId = cat.Id,
-                            AuthorId = adminUser.Id,
-                            AuthorName = "Hạnh Đăng",
-                            Source = "Tuổi Trẻ Vạn Đức",
-                            Status = "Published",
-                            ImageUrl = template.ImageUrl,
-                            CreatedAt = DateTime.UtcNow.AddHours(-index * 4)
-                        });
-                        index++;
-                    }
-                }
-            }
-            context.SaveChanges();
-
-            // Update existing posts that have no thumbnail
-            var postsWithoutImage = context.Contents.Where(c => c.Type == "Post" && string.IsNullOrEmpty(c.ImageUrl)).ToList();
-            if (postsWithoutImage.Any())
-            {
-                int imgIdx = 0;
-                foreach (var post in postsWithoutImage)
-                {
-                    post.ImageUrl = samplePostTemplates[imgIdx % samplePostTemplates.Length].ImageUrl;
-                    imgIdx++;
-                }
-                context.SaveChanges();
-            }
-
-            // 7. Seed Past/Completed Retreats and their Registrations
-            if (!context.Retreats.Any(r => r.Title.Contains("Hương Sen Mùa Hè 2025")))
-            {
-                var pastRetreat1 = new Retreat
-                {
-                    Title = "Khóa Tu Học Hương Sen Mùa Hè 2025",
-                    Location = "Chùa Vạn Đức",
-                    Cost = 0,
-                    StartDate = DateTime.UtcNow.AddMonths(-12),
-                    EndDate = DateTime.UtcNow.AddMonths(-12).AddDays(5),
-                    DepartureTime = "05:30",
-                    PickupPoints = "Chùa Vạn Đức | Trạm Ngã tư Thủ Đức",
-                    Quantity = 80,
-                    RegisteredCount = 20,
-                    IsActive = false,
-                    CreatedAt = DateTime.UtcNow.AddMonths(-12).AddDays(-10)
-                };
-
-                var pastRetreat2 = new Retreat
-                {
-                    Title = "Khóa Tu Học Tĩnh Lặng Đông 2025",
-                    Location = "Đại Tòng Lâm, Bà Rịa Vũng Tàu",
-                    Cost = 200000,
-                    StartDate = DateTime.UtcNow.AddMonths(-6),
-                    EndDate = DateTime.UtcNow.AddMonths(-6).AddDays(3),
-                    DepartureTime = "06:00",
-                    PickupPoints = "Chùa Vạn Đức | Hàng Xanh",
-                    Quantity = 60,
-                    RegisteredCount = 20,
-                    IsActive = false,
-                    CreatedAt = DateTime.UtcNow.AddMonths(-6).AddDays(-10)
-                };
-
-                var activeRetreat = new Retreat
-                {
-                    Title = "Khóa Tu Học An Lạc Hiện Tại 2026",
-                    Location = "Chùa Vạn Đức",
-                    Cost = 0,
-                    StartDate = DateTime.UtcNow.AddDays(15),
-                    EndDate = DateTime.UtcNow.AddDays(20),
-                    DepartureTime = "05:00",
-                    PickupPoints = "Chùa Vạn Đức | Trạm Ngã tư Thủ Đức | Hàng Xanh",
-                    Quantity = 100,
-                    RegisteredCount = 20,
-                    IsActive = true,
-                    CreatedAt = DateTime.UtcNow.AddDays(-5)
-                };
-
-                var paidActiveRetreat = new Retreat
-                {
-                    Title = "Khóa Tu Trải Nghiệm Có Phí 2026",
-                    Location = "Thiền Viện Trúc Lâm",
-                    Cost = 500000,
-                    StartDate = DateTime.UtcNow.AddDays(30),
-                    EndDate = DateTime.UtcNow.AddDays(35),
-                    DepartureTime = "06:00",
-                    PickupPoints = "Chùa Vạn Đức",
-                    Quantity = 50,
-                    RegisteredCount = 20,
-                    IsActive = true,
-                    CreatedAt = DateTime.UtcNow.AddDays(-2)
-                };
-
-                context.Retreats.AddRange(pastRetreat1, pastRetreat2, activeRetreat, paidActiveRetreat);
-                context.SaveChanges();
-
-                // Create a pool of 35 distinct members
-                var membersList = new List<Member>();
-                for (int m = 1; m <= 35; m++)
-                {
-                    var cccd = $"2222333344{m:D2}";
-                    var existingMember = context.Members.FirstOrDefault(mb => mb.IdentityCard == cccd);
-                    if (existingMember == null)
-                    {
-                        existingMember = new Member
-                        {
-                            FullName = $"Phật Tử Diệu Âm {m}",
-                            DharmaName = $"Diệu Âm {m}",
-                            PhoneNumber = $"09090000{m:D2}",
-                            EmergencyPhone = "0909111111",
-                            IdentityCard = cccd,
-                            Gender = m % 2 == 0 ? "Nữ" : "Nam",
-                            BirthYear = 1990 + (m % 15),
-                            CreatedAt = DateTime.UtcNow.AddMonths(-13)
-                        };
-                        context.Members.Add(existingMember);
-                    }
-                    membersList.Add(existingMember);
-                }
-                context.SaveChanges();
-            }
-
-            // 8. Register 20 members for EVERY retreat with a shift of 5 members to create 15 repeating participants
-            var allRetreats = context.Retreats.ToList();
-            var allMembersPool = context.Members.ToList();
-            if (allMembersPool.Count >= 20)
-            {
-                int retreatIdx = 0;
-                foreach (var retreat in allRetreats)
-                {
-                    // Clear any registrations for this retreat first to ensure a clean seed
-                    var existingRegs = context.RetreatRegistrations.Where(rr => rr.RetreatId == retreat.Id).ToList();
-                    if (existingRegs.Any())
-                    {
-                        context.RetreatRegistrations.RemoveRange(existingRegs);
-                    }
-
-                    // Register 20 members using a sliding window
-                    int startIndex = (retreatIdx * 5) % allMembersPool.Count;
-                    for (int i = 0; i < 20; i++)
-                    {
-                        var member = allMembersPool[(startIndex + i) % allMembersPool.Count];
-                        
-                        string status = "Approved";
-                        if (retreat.StartDate > DateTime.UtcNow)
-                        {
-                            if (retreat.Cost > 0)
-                            {
-                                if (i % 5 == 0) status = "Registered";
-                                else if (i % 5 == 1) status = "PaidRegistered";
-                                else if (i % 5 == 2) status = "ConfirmedAttending";
-                                else if (i % 5 == 3) status = "ConfirmedNotAttendingNotRefunded";
-                                else status = "ConfirmedNotAttendingRefunded";
-                            }
-                            else
-                            {
-                                if (i % 4 == 0) status = "PendingConfirmation";
-                                else if (i % 4 == 1) status = "ConfirmedAttending";
-                                else if (i % 4 == 2) status = "ConfirmedNotAttending";
-                                else status = "Registered";
-                            }
-                        }
-
-                        context.RetreatRegistrations.Add(new RetreatRegistration
-                        {
-                            RetreatId = retreat.Id,
-                            MemberId = member.Id,
-                            BorrowAoTrang = i % 3 == 0,
-                            RegistrationNumber = i + 1,
-                            PickupPoint = "Chùa Vạn Đức",
-                            Status = status,
-                            CheckInStatus = "CheckedIn",
-                            CheckInTime = DateTimeHelper.VietnamNow,
-                            Notes = "Đăng ký mẫu tự động",
-                            RegistrationTime = retreat.StartDate.AddDays(-5).AddHours(i)
-                        });
-                    }
-
-                    retreat.RegisteredCount = 20;
-                    retreatIdx++;
-                }
-                context.SaveChanges();
-            }
         }
     }
 }

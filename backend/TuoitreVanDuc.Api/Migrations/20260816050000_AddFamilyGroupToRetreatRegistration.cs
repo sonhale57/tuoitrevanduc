@@ -3,9 +3,13 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
+using TuoitreVanDuc.Api.Data;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+
 namespace TuoitreVanDuc.Api.Migrations
 {
-    /// <inheritdoc />
+    [DbContext(typeof(ApplicationDbContext))]
+    [Migration("20260816050000_AddFamilyGroupToRetreatRegistration")]
     public partial class AddFamilyGroupToRetreatRegistration : Migration
     {
         /// <inheritdoc />

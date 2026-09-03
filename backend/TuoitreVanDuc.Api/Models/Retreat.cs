@@ -18,6 +18,7 @@ namespace TuoitreVanDuc.Api.Models
         public Guid? EventId { get; set; } // Auto-created corresponding Event
         public bool IsActive { get; set; } = true; // Switch to allow/disallow registrations
         public string? Notes { get; set; } // HTML Notes/Description
+        public string? RetreatCode { get; set; } // Custom code to avoid SePay collisions (e.g. KT26)
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }

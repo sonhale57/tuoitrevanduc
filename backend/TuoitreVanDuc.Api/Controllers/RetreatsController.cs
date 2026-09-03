@@ -29,9 +29,8 @@ namespace TuoitreVanDuc.Api.Controllers
 
             if (retreats.Any())
             {
-                var retreatIds = retreats.Select(r => r.Id).ToList();
                 var counts = await _context.RetreatRegistrations
-                    .Where(rr => retreatIds.Contains(rr.RetreatId) && rr.Status != "Cancelled")
+                    .Where(rr => rr.Status != "Cancelled")
                     .GroupBy(rr => rr.RetreatId)
                     .Select(g => new { RetreatId = g.Key, Count = g.Count() })
                     .ToDictionaryAsync(x => x.RetreatId, x => x.Count);
@@ -77,7 +76,7 @@ namespace TuoitreVanDuc.Api.Controllers
 
         private async Task<bool> HasPermissionAsync(string action)
         {
-            if (User.IsInRole("Admin")) return true;
+            if (User.IsInRole("Admin") || User.IsInRole("admin")) return true;
 
             var userIdString = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out var userId))
@@ -137,6 +136,7 @@ namespace TuoitreVanDuc.Api.Controllers
                 EventId = correspondingEvent.Id,
                 IsActive = dto.IsActive,
                 Notes = dto.Notes,
+                RetreatCode = dto.RetreatCode,
                 CreatedAt = DateTime.UtcNow
             };
             _context.Retreats.Add(retreat);
@@ -170,6 +170,7 @@ namespace TuoitreVanDuc.Api.Controllers
             retreat.Quantity = dto.Quantity;
             retreat.IsActive = dto.IsActive;
             retreat.Notes = dto.Notes;
+            retreat.RetreatCode = dto.RetreatCode;
 
             // Sync with corresponding Event if exists
             if (retreat.EventId.HasValue)
@@ -230,5 +231,6 @@ namespace TuoitreVanDuc.Api.Controllers
         public int Quantity { get; set; }
         public bool IsActive { get; set; }
         public string? Notes { get; set; }
+        public string? RetreatCode { get; set; }
     }
 }

@@ -57,6 +57,7 @@ namespace TuoitreVanDuc.Api.Controllers
                 {
                     // Check if they are already registered for this retreat
                     var existingRegistration = await _context.RetreatRegistrations
+                        .Include(rr => rr.Retreat)
                         .FirstOrDefaultAsync(rr => rr.RetreatId == retreatId && rr.MemberId == member.Id && rr.Status != "Cancelled");
                     if (existingRegistration != null)
                     {
@@ -179,7 +180,7 @@ namespace TuoitreVanDuc.Api.Controllers
 
         private async Task<bool> HasPermissionAsync(string action)
         {
-            if (User.IsInRole("Admin")) return true;
+            if (User.IsInRole("Admin") || User.IsInRole("admin")) return true;
 
             var userIdString = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out var userId))
@@ -253,7 +254,8 @@ namespace TuoitreVanDuc.Api.Controllers
                         rr.Retreat.StartDate,
                         rr.Retreat.EndDate,
                         rr.Retreat.DepartureTime,
-                        rr.Retreat.Cost
+                        rr.Retreat.Cost,
+                        rr.Retreat.RetreatCode
                     },
                     Member = new {
                         member.FullName,
@@ -299,13 +301,31 @@ namespace TuoitreVanDuc.Api.Controllers
             if (registration.Member.IdentityCard != dto.IdentityCard)
                 return Forbid();
 
-            // Members can only toggle between ConfirmedAttending and ConfirmedNotAttending
-            var allowedStatuses = new[] { "ConfirmedAttending", "ConfirmedNotAttending" };
+            // Members can toggle attendance:
+            // - Free retreat: ConfirmedAttending / ConfirmedNotAttending
+            // - Paid retreat: ConfirmedAttending / ConfirmedNotAttendingNotRefunded
+            var allowedStatuses = new[] { 
+                "ConfirmedAttending", 
+                "ConfirmedNotAttending", 
+                "ConfirmedNotAttendingNotRefunded" 
+            };
             if (!allowedStatuses.Contains(dto.Status))
                 return BadRequest(new { message = "Trạng thái không hợp lệ." });
 
+            // Normalize status based on retreat cost
+            var isPaidRetreat = registration.Retreat != null && registration.Retreat.Cost > 0;
+            var targetStatus = dto.Status;
+            if (dto.Status == "ConfirmedNotAttending" && isPaidRetreat)
+            {
+                targetStatus = "ConfirmedNotAttendingNotRefunded";
+            }
+            else if (dto.Status == "ConfirmedNotAttendingNotRefunded" && !isPaidRetreat)
+            {
+                targetStatus = "ConfirmedNotAttending";
+            }
+
             var oldStatus = registration.Status;
-            registration.Status = dto.Status;
+            registration.Status = targetStatus;
 
             // Audit Log
             EnsureAuditLogsTableCreated();
@@ -453,6 +473,7 @@ namespace TuoitreVanDuc.Api.Controllers
                 };
 
                 _context.AuditLogs.Add(auditLog);
+                await SyncCashTransactionForRegistrationAsync(registration, oldStatus, dto.Status, currentUserFullName);
             }
 
             await _context.SaveChangesAsync();
@@ -849,7 +870,86 @@ namespace TuoitreVanDuc.Api.Controllers
             return Ok(new { message = "Lưu danh sách gia đình thành công!" });
         }
 
+        private async Task SyncCashTransactionForRegistrationAsync(RetreatRegistration registration, string oldStatus, string newStatus, string operatorName)
+        {
+            try
+            {
+                if (registration.Retreat == null || registration.Retreat.Cost <= 0) return;
+                var cost = (decimal)registration.Retreat.Cost;
+                var payerName = registration.Member?.FullName ?? "Tu sinh";
+                var dharmaName = !string.IsNullOrEmpty(registration.Member?.DharmaName) ? $" ({registration.Member.DharmaName})" : "";
+                var retreatTitle = registration.Retreat.Title ?? "Khóa tu học";
+                var txDate = DateTime.UtcNow;
+                var dateStr = txDate.ToString("yyyyMMdd");
+                var startOfDay = txDate.Date;
+                var endOfDay = startOfDay.AddDays(1).AddTicks(-1);
 
+                // 1. If transitioning to Paid: create Income transaction if not exists
+                if (newStatus == "PaidRegistered" || newStatus == "ConfirmedAttending")
+                {
+                    var exists = await _context.CashTransactions.AnyAsync(t => t.RetreatRegistrationId == registration.Id && t.Type == "Income");
+                    if (!exists)
+                    {
+                        var countToday = await _context.CashTransactions.CountAsync(t => t.Type == "Income" && t.TransactionDate >= startOfDay && t.TransactionDate <= endOfDay);
+                        var code = $"PT-{dateStr}-{(countToday + 1):D3}";
+
+                        _context.CashTransactions.Add(new CashTransaction
+                        {
+                            Id = Guid.NewGuid(),
+                            TransactionCode = code,
+                            Type = "Income",
+                            Category = "Học phí khóa tu",
+                            Amount = cost,
+                            TransactionDate = txDate,
+                            PaymentMethod = "BankTransfer",
+                            Source = "RetreatRegistration",
+                            RetreatId = registration.RetreatId,
+                            RetreatRegistrationId = registration.Id,
+                            PayerOrReceiver = $"{payerName}{dharmaName}",
+                            PhoneNumber = registration.Member?.PhoneNumber,
+                            Description = $"Thu tiền đăng ký khóa tu: {retreatTitle} - Tu sinh #{registration.RegistrationNumber} {payerName}",
+                            Notes = $"Tự động ghi nhận khi cập nhật trạng thái ({newStatus}) bởi {operatorName}",
+                            CreatedByUserName = operatorName,
+                            CreatedAt = txDate
+                        });
+                    }
+                }
+                // 2. If transitioning to Refunded: create Expense transaction if not exists
+                else if (newStatus == "ConfirmedNotAttendingRefunded")
+                {
+                    var exists = await _context.CashTransactions.AnyAsync(t => t.RetreatRegistrationId == registration.Id && t.Type == "Expense" && t.Category == "Hoàn phí tu sinh không tham gia");
+                    if (!exists)
+                    {
+                        var countToday = await _context.CashTransactions.CountAsync(t => t.Type == "Expense" && t.TransactionDate >= startOfDay && t.TransactionDate <= endOfDay);
+                        var code = $"PC-{dateStr}-{(countToday + 1):D3}";
+
+                        _context.CashTransactions.Add(new CashTransaction
+                        {
+                            Id = Guid.NewGuid(),
+                            TransactionCode = code,
+                            Type = "Expense",
+                            Category = "Hoàn phí tu sinh không tham gia",
+                            Amount = cost,
+                            TransactionDate = txDate,
+                            PaymentMethod = "BankTransfer",
+                            Source = "RetreatRegistration",
+                            RetreatId = registration.RetreatId,
+                            RetreatRegistrationId = registration.Id,
+                            PayerOrReceiver = $"{payerName}{dharmaName}",
+                            PhoneNumber = registration.Member?.PhoneNumber,
+                            Description = $"Hoàn tiền không tham gia khóa tu: {retreatTitle} - Tu sinh #{registration.RegistrationNumber} {payerName}",
+                            Notes = $"Tự động ghi nhận khi xác nhận hoàn tiền bởi {operatorName}",
+                            CreatedByUserName = operatorName,
+                            CreatedAt = txDate
+                        });
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[SyncCashTransaction Warning] {ex.Message}");
+            }
+        }
     }
 
     public class RegisterRetreatDto

@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { api } from "@/services/api";
-import { 
-  ChevronRight, 
-  Calendar, 
-  User, 
-  Tag, 
-  ArrowLeft, 
+import {
+  ChevronRight,
+  Calendar,
+  User,
+  Tag,
+  ArrowLeft,
   Link2,
   Bookmark
 } from "lucide-react";
@@ -21,7 +21,7 @@ export const SinglePost: React.FC = () => {
   const [relatedPosts, setRelatedPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
+
   // Ad Settings
   const [adImage, setAdImage] = useState<string | null>(null);
   const [adLink, setAdLink] = useState<string | null>(null);
@@ -41,10 +41,10 @@ export const SinglePost: React.FC = () => {
 
         // Fetch other posts for Sidebar and Related sections
         const allPosts = await api.contents.getAll();
-        
+
         // Filter strictly for standard 'Post' type (not CommunityPost, etc.) and exclude current post
         const standardPosts = allPosts.filter((p: any) => p.id !== postData.id && p.type === "Post");
-        
+
         // Bài viết mới nhất (5 posts)
         setLatestPosts(standardPosts.slice(0, 5));
 
@@ -120,13 +120,13 @@ export const SinglePost: React.FC = () => {
 
   return (
     <div className="container mx-auto px-4 py-10 font-sans">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+
         {/* ── MAIN ARTICLE COLUMN ── */}
-        <div className="lg:col-span-2 flex flex-col gap-6">
-          
+        <div className="lg:col-span-2 min-w-0 flex flex-col gap-6">
+
           {/* Breadcrumbs */}
-          <div className="flex items-center gap-1 text-xs text-stone-500 bg-stone-50 py-2 px-3 rounded-lg w-fit">
+          <div className="flex items-center gap-1 text-xs text-stone-500 py-2 w-fit">
             <Link to="/" className="hover:text-primary transition-colors">Trang chủ</Link>
             <ChevronRight className="h-3 w-3" />
             {post.category ? (
@@ -177,7 +177,7 @@ export const SinglePost: React.FC = () => {
           {/* Sapo Summary */}
           {post.sapo && (
             <div className="bg-stone-50 border-l-4 border-primary p-4 rounded-r-lg">
-              <p className="text-sm font-semibold text-stone-700 leading-relaxed italic">
+              <p className="text-sm font-semibold text-stone-700 leading-relaxed italic text-justify">
                 {post.sapo}
               </p>
             </div>
@@ -195,37 +195,37 @@ export const SinglePost: React.FC = () => {
           )}
 
           {/* Body Content */}
-          <div 
-            className="prose prose-stone max-w-none text-sm leading-relaxed text-stone-850 space-y-4"
+          <div
+            className="prose prose-stone max-w-none text-sm leading-relaxed text-stone-850 space-y-4 text-justify break-words overflow-hidden [&_img]:max-w-full [&_img]:h-auto [&_iframe]:max-w-full [&_table]:max-w-full [&_table]:overflow-x-auto"
             dangerouslySetInnerHTML={{ __html: post.body }}
           />
 
           {/* Unified Share & Reaction Block */}
           <div className="mt-4">
-            <ContentReactionsAndComments 
-              contentId={post.id} 
+            <ContentReactionsAndComments
+              contentId={post.id}
               renderShare={
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-bold text-stone-400 uppercase tracking-wider">Chia sẻ:</span>
-                  <button 
+                  <span className="text-sm font-semibold text-stone-600">Chia sẻ:</span>
+                  <button
                     onClick={handleShareFacebook}
                     className="p-1.5 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 transition-colors"
                     title="Chia sẻ Facebook"
                   >
                     <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
-                      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
                     </svg>
                   </button>
-                  <button 
+                  <button
                     onClick={handleShareTwitter}
                     className="p-1.5 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-500 transition-colors"
                     title="Chia sẻ Twitter"
                   >
                     <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
-                      <path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/>
+                      <path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z" />
                     </svg>
                   </button>
-                  <button 
+                  <button
                     onClick={handleCopyLink}
                     className="p-1.5 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 transition-colors flex items-center gap-1"
                     title="Copy link"
@@ -247,16 +247,16 @@ export const SinglePost: React.FC = () => {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                 {relatedPosts.map((rPost) => (
-                  <Link 
+                  <Link
                     key={rPost.id}
                     to={`/post/${rPost.slug}`}
                     className="flex flex-col gap-2 group cursor-pointer"
                   >
                     <div className="aspect-video w-full rounded-lg overflow-hidden bg-stone-100 border border-stone-200/50">
                       {rPost.imageUrl ? (
-                        <img 
-                          src={rPost.imageUrl} 
-                          alt={rPost.title} 
+                        <img
+                          src={rPost.imageUrl}
+                          alt={rPost.title}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       ) : (
@@ -290,7 +290,7 @@ export const SinglePost: React.FC = () => {
         </div>
 
         {/* ── SIDEBAR COLUMN ── */}
-        <div className="w-full flex flex-col gap-8 lg:sticky lg:top-24 lg:self-start">
+        <div className="lg:col-span-1 min-w-0 w-full flex flex-col gap-8 lg:sticky lg:top-24 self-start">
           {/* BÀI VIẾT MỚI NHẤT (5 posts) */}
           {latestPosts.length > 0 && (
             <div className="bg-stone-50/50 rounded-2xl p-5 border border-stone-200 shadow-sm flex flex-col gap-4">
@@ -302,7 +302,7 @@ export const SinglePost: React.FC = () => {
                   // Strips HTML helper inline to prevent overflow, limiting characters to fit cleanly beside the 80px thumbnail
                   const plainTextBody = lPost.sapo || lPost.body?.replace(/<[^>]*>/g, '') || "";
                   return (
-                    <Link 
+                    <Link
                       key={lPost.id}
                       to={`/post/${lPost.slug}`}
                       className="flex gap-3 group items-start relative pb-4 border-b border-stone-100 last:border-0 last:pb-0"
@@ -311,13 +311,13 @@ export const SinglePost: React.FC = () => {
                       <div className="absolute right-0 bottom-0 select-none pointer-events-none text-neutral-100 text-6xl font-extrabold leading-none opacity-50 group-hover:opacity-85 transition-opacity -z-10 font-heading">
                         {index + 1}
                       </div>
-                      
+
                       {/* Thumbnail */}
                       <div className="w-20 h-16 rounded-lg overflow-hidden bg-stone-100 border border-stone-200/40 flex-shrink-0">
                         {lPost.imageUrl ? (
-                          <img 
-                            src={lPost.imageUrl} 
-                            alt={lPost.title} 
+                          <img
+                            src={lPost.imageUrl}
+                            alt={lPost.title}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           />
                         ) : (
@@ -326,7 +326,7 @@ export const SinglePost: React.FC = () => {
                           </div>
                         )}
                       </div>
-                      
+
                       {/* Title & Short Excerpt */}
                       <div className="flex-1 min-w-0 pr-6 flex flex-col gap-0.5">
                         <h4 className="text-xs font-bold text-stone-850 line-clamp-1 leading-snug group-hover:text-primary transition-colors">

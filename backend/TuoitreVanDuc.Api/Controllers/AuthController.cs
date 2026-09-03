@@ -126,6 +126,45 @@ namespace TuoitreVanDuc.Api.Controllers
         return Ok(new { message = "Cập nhật ảnh đại diện thành công", avatarUrl = user.AvatarUrl });
     }
 
+    [Authorize]
+    [HttpPut("profile/name")]
+    public async Task<IActionResult> UpdateName([FromBody] UpdateNameDto dto)
+    {
+        var userIdString = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out var userId))
+            return Unauthorized();
+
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
+        if (user == null) return NotFound();
+
+        user.FullName = dto.FullName;
+        await _context.SaveChangesAsync();
+
+        return Ok(new { message = "Cập nhật tên hiển thị thành công", fullName = user.FullName });
+    }
+
+    [Authorize]
+    [HttpPut("profile/password")]
+    public async Task<IActionResult> UpdatePassword([FromBody] UpdatePasswordDto dto)
+    {
+        var userIdString = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out var userId))
+            return Unauthorized();
+
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
+        if (user == null) return NotFound();
+
+        if (!HashHelper.VerifyPassword(dto.CurrentPassword, user.PasswordHash))
+        {
+            return BadRequest(new { message = "Mật khẩu hiện tại không đúng." });
+        }
+
+        user.PasswordHash = HashHelper.HashPassword(dto.NewPassword);
+        await _context.SaveChangesAsync();
+
+        return Ok(new { message = "Cập nhật mật khẩu thành công" });
+    }
+
         [Authorize]
         [HttpGet("me")]
         public async Task<IActionResult> GetMe()
@@ -230,5 +269,16 @@ namespace TuoitreVanDuc.Api.Controllers
     public class UpdateAvatarDto 
     {
         public string? AvatarUrl { get; set; }
+    }
+
+    public class UpdateNameDto 
+    {
+        public string FullName { get; set; } = null!;
+    }
+
+    public class UpdatePasswordDto 
+    {
+        public string CurrentPassword { get; set; } = null!;
+        public string NewPassword { get; set; } = null!;
     }
 }

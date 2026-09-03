@@ -34,7 +34,7 @@ namespace TuoitreVanDuc.Api.Controllers
             return item;
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,admin")]
         [HttpPost]
         public async Task<ActionResult<GalleryImage>> Create(GalleryImageDto dto)
         {
@@ -52,7 +52,7 @@ namespace TuoitreVanDuc.Api.Controllers
             return CreatedAtAction(nameof(GetById), new { id = item.Id }, item);
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,admin")]
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(Guid id, GalleryImageDto dto)
         {
@@ -69,7 +69,7 @@ namespace TuoitreVanDuc.Api.Controllers
             return NoContent();
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,admin")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(Guid id)
         {

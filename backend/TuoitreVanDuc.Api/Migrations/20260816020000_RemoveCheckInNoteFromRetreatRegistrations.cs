@@ -3,9 +3,13 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
+using TuoitreVanDuc.Api.Data;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+
 namespace TuoitreVanDuc.Api.Migrations
 {
-    /// <inheritdoc />
+    [DbContext(typeof(ApplicationDbContext))]
+    [Migration("20260816020000_RemoveCheckInNoteFromRetreatRegistrations")]
     public partial class RemoveCheckInNoteFromRetreatRegistrations : Migration
     {
         /// <inheritdoc />

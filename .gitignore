@@ -29,3 +29,6 @@ Thumbs.db
 # Temp images
 /*.png
 
+# Logs
+*.log
+

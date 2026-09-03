@@ -80,11 +80,12 @@ namespace TuoitreVanDuc.Api.Controllers
 
             var totalCount = await query.CountAsync();
 
-            var logs = await query
+            var allLogs = await query
                 .OrderByDescending(l => l.Timestamp)
-                .Skip(offset)
-                .Take(limit)
+                .Take(offset + limit)
                 .ToListAsync();
+
+            var logs = allLogs.Skip(offset).ToList();
 
             return Ok(new
             {

@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CalendarRange, Trash2, Edit2, Loader2, Heart, Users } from "lucide-react";
+import { CalendarRange, Trash2, Edit2, Loader2, Heart, Users, ExternalLink, Globe } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Toast, type ToastMessage } from "@/components/ui/Toast";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
@@ -22,6 +22,7 @@ export const EventManagement: React.FC = () => {
   const [date, setDate] = useState("");
   const [location, setLocation] = useState("");
   const [thumbnail, setThumbnail] = useState("");
+  const [url, setUrl] = useState("");
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -66,6 +67,7 @@ export const EventManagement: React.FC = () => {
         date: new Date(date).toISOString(),
         location,
         thumbnail,
+        url: url.trim(),
       };
 
       if (editingId) {
@@ -100,6 +102,7 @@ export const EventManagement: React.FC = () => {
 
     setLocation(event.location || "");
     setThumbnail(event.thumbnail || "");
+    setUrl(event.url || "");
   };
 
   const confirmDelete = async () => {
@@ -125,6 +128,7 @@ export const EventManagement: React.FC = () => {
     setDate("");
     setLocation("");
     setThumbnail("");
+    setUrl("");
   };
 
   const canManage = hasPermission("ManageEvents", "create") || hasPermission("ManageEvents", "update");
@@ -195,6 +199,21 @@ export const EventManagement: React.FC = () => {
                 </div>
 
                 <div className="space-y-1.5">
+                  <Label htmlFor="evt-url" className="text-xs font-bold text-stone-700 flex items-center justify-between">
+                    <span>Đường dẫn liên kết (URL)</span>
+                    <span className="text-[10px] text-stone-400 font-normal">Chuyển hướng khi click</span>
+                  </Label>
+                  <Input
+                    id="evt-url"
+                    placeholder="Ví dụ: https://... hoặc /retreat/register"
+                    value={url}
+                    onChange={(e) => setUrl(e.target.value)}
+                    className="text-xs h-9 rounded-xl border-stone-300"
+                  />
+                  <p className="text-[10px] text-stone-400">Nhập link đích khi người dùng bấm vào sự kiện ở trang chủ / tìm kiếm.</p>
+                </div>
+
+                <div className="space-y-1.5">
                   <Label htmlFor="evt-desc" className="text-xs font-bold text-stone-700">Mô tả sự kiện</Label>
                   <textarea
                     id="evt-desc"
@@ -261,7 +280,24 @@ export const EventManagement: React.FC = () => {
                   <TableBody>
                     {events.map((event) => (
                       <TableRow key={event.id} className="hover:bg-emerald-50/40 text-xs transition-colors border-b border-stone-100">
-                        <TableCell className="font-bold text-stone-900 max-w-[200px] truncate">{event.title}</TableCell>
+                        <TableCell className="font-bold text-stone-900 max-w-[220px]">
+                          <div className="truncate" title={event.title}>{event.title}</div>
+                          {event.url ? (
+                            <a
+                              href={event.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] text-emerald-600 hover:text-emerald-700 hover:underline max-w-[200px] truncate font-normal mt-0.5"
+                              title={event.url}
+                            >
+                              <Globe className="h-3 w-3 shrink-0" />
+                              <span className="truncate">{event.url}</span>
+                              <ExternalLink className="h-2.5 w-2.5 shrink-0 opacity-70" />
+                            </a>
+                          ) : (
+                            <span className="text-[10px] text-stone-400 font-normal block">Mặc định (/retreat)</span>
+                          )}
+                        </TableCell>
                         <TableCell className="text-stone-600 max-w-[140px] truncate">{event.location || "—"}</TableCell>
                         <TableCell className="text-stone-600 font-medium">
                           {event.date ? new Date(event.date).toLocaleDateString("vi-VN", {

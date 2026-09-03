@@ -131,9 +131,7 @@ namespace TuoitreVanDuc.Api.Controllers
                 .ToListAsync();
 
             // Include submission counts
-            var formIds = forms.Select(f => f.Id).ToList();
             var counts = await _context.DynamicFormSubmissions
-                .Where(s => formIds.Contains(s.FormId))
                 .GroupBy(s => s.FormId)
                 .Select(g => new { FormId = g.Key, Count = g.Count() })
                 .ToDictionaryAsync(x => x.FormId, x => x.Count);

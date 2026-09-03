@@ -1,0 +1,24 @@
+# robots.txt for Tuổi Trẻ Vạn Đức (tuoitrevanduc.com)
+# Crawlers & Search Engines directive
+
+User-agent: *
+Allow: /
+Allow: /post/
+Allow: /page/
+Allow: /contact
+Allow: /category/
+Allow: /register-retreat
+Allow: /community
+Allow: /search
+Allow: /form/
+
+# Disallow administrative, authentication and private routes
+Disallow: /admin/
+Disallow: /login
+Disallow: /register
+Disallow: /permission-denied
+Disallow: /api/
+
+# Sitemap & Host
+Sitemap: https://tuoitrevanduc.com/sitemap.xml
+Host: https://tuoitrevanduc.com

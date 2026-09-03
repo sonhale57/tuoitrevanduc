@@ -34,7 +34,8 @@ import {
   FileSpreadsheet,
   Shirt,
   UsersRound,
-  ChevronRight
+  ChevronRight,
+  Wallet
 } from "lucide-react";
 
 interface MenuItemConfig {
@@ -57,7 +58,9 @@ export const AdminLayout: React.FC = () => {
 
   // Collapsible state for each section
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
+    "Tổng Quan": true,
     "Quản Lý Khóa Tu & Tu Sinh": true,
+    "Tài Chính & Thu Chi": true,
     "Nội Dung & Sự Kiện": true,
     "Hệ Thống & Cài Đặt": true,
   });
@@ -101,6 +104,13 @@ export const AdminLayout: React.FC = () => {
         { title: "Chia Gia Đình", icon: UsersRound, path: "/admin/retreat-groups", permission: "ManageGroups" },
         { title: "Quản lý Áo Tràng", icon: Shirt, path: "/admin/retreat-aotrang", permission: "ManageAoTrang" },
         { title: "Hồ sơ Tu Sinh", icon: Users, path: "/admin/members", permission: "ManageMembers" },
+      ],
+    },
+    {
+      groupTitle: "Tài Chính & Thu Chi",
+      icon: Wallet,
+      items: [
+        { title: "Sổ Quỹ & Thu Chi", icon: Wallet, path: "/admin/finance", permission: "ManageFinance" },
       ],
     },
     {

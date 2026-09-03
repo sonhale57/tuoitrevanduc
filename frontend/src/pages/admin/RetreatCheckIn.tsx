@@ -28,12 +28,28 @@ export const RetreatCheckIn: React.FC = () => {
   const initialRetreatIdFromUrl = searchParams.get("retreatId");
 
   // Data state
-  const [retreats, setRetreats] = useState<any[]>([]);
+  const [allRetreats, setAllRetreats] = useState<any[]>([]);
+  const [showAllRetreats, setShowAllRetreats] = useState(false);
   const [loadingRetreats, setLoadingRetreats] = useState(true);
   const [selectedRetreatId, setSelectedRetreatId] = useState<string | null>(initialRetreatIdFromUrl);
 
   const [registrations, setRegistrations] = useState<any[]>([]);
   const [loadingRegistrations, setLoadingRegistrations] = useState(false);
+
+  // Helper to determine if retreat is ended
+  const isRetreatEnded = (r: any) => {
+    if (!r.endDate) return false;
+    const end = new Date(r.endDate);
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    return end.getTime() < todayStart.getTime();
+  };
+
+  // Displayed retreats list based on filter
+  const displayedRetreats = useMemo(() => {
+    if (showAllRetreats) return allRetreats;
+    return allRetreats.filter((r) => !isRetreatEnded(r));
+  }, [allRetreats, showAllRetreats]);
 
   // Selected participant for check-in review
   const [selectedParticipant, setSelectedParticipant] = useState<any | null>(null);
@@ -67,18 +83,20 @@ export const RetreatCheckIn: React.FC = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Fetch active retreats
+  // Fetch retreats (does NOT exclude retreats with closed registration link!)
   const fetchRetreats = async () => {
     setLoadingRetreats(true);
     try {
       const data = await api.retreats.getAll();
-      const activeOnly = data.filter((r: any) => r.isActive !== false);
-      setRetreats(activeOnly);
+      setAllRetreats(data);
+
+      const activeOnly = data.filter((r: any) => !isRetreatEnded(r));
 
       // Auto select default retreat if not set from URL
-      if (activeOnly.length > 0 && !selectedRetreatId) {
+      const candidateList = activeOnly.length > 0 ? activeOnly : data;
+      if (candidateList.length > 0 && !selectedRetreatId) {
         const now = new Date().getTime();
-        const sorted = [...activeOnly].sort((a, b) => {
+        const sorted = [...candidateList].sort((a, b) => {
           const timeA = new Date(a.startDate).getTime();
           const timeB = new Date(b.startDate).getTime();
           const diffA = timeA - now;
@@ -268,9 +286,18 @@ export const RetreatCheckIn: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
             {/* SELECT KHÓA TU */}
             <div className="space-y-1.5">
-              <label htmlFor="checkin-select-retreat" className="text-xs font-bold text-stone-700 flex items-center gap-1.5">
-                <Bus className="h-4 w-4 text-emerald-600" /> Chọn Khóa Tu <span className="text-rose-500">*</span>
-              </label>
+              <div className="flex items-center justify-between">
+                <label htmlFor="checkin-select-retreat" className="text-xs font-bold text-stone-700 flex items-center gap-1.5">
+                  <Bus className="h-4 w-4 text-emerald-600" /> Chọn Khóa Tu <span className="text-rose-500">*</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowAllRetreats(!showAllRetreats)}
+                  className="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+                >
+                  {showAllRetreats ? "Chỉ xem khóa tu đang hoạt động" : "Xem tất cả (gồm đã kết thúc)"}
+                </button>
+              </div>
               <select
                 id="checkin-select-retreat"
                 value={selectedRetreatId || ""}
@@ -279,12 +306,12 @@ export const RetreatCheckIn: React.FC = () => {
               >
                 {loadingRetreats ? (
                   <option value="">Đang tải các khóa tu...</option>
-                ) : retreats.length === 0 ? (
-                  <option value="">Chưa có khóa tu nào mở đăng ký</option>
+                ) : displayedRetreats.length === 0 ? (
+                  <option value="">Không có khóa tu nào đang hoạt động</option>
                 ) : (
-                  retreats.map((r) => (
+                  displayedRetreats.map((r) => (
                     <option key={r.id} value={r.id}>
-                      {r.title}
+                      {r.title} {isRetreatEnded(r) ? "— [Đã kết thúc]" : r.isActive === false ? "" : "— [Đang mở ĐK]"}
                     </option>
                   ))
                 )}

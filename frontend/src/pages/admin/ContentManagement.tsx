@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { FileText, Trash2, Edit2, Loader2, Image as ImageIcon, Globe, FileEdit, Settings } from "lucide-react";
+import { FileText, Trash2, Edit2, Loader2, Image as ImageIcon, Globe, FileEdit, Settings, UploadCloud, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
@@ -48,6 +48,27 @@ export const ContentManagement: React.FC = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [showEditorForm, setShowEditorForm] = useState(false);
+  const [typeFilter, setTypeFilter] = useState<"ALL" | "Post" | "Page">("ALL");
+  const [uploadingThumbnail, setUploadingThumbnail] = useState(false);
+
+  const handleThumbnailUpload = async (file: File) => {
+    if (!file || !file.type.startsWith("image/")) {
+      showToast("Vui lòng chọn tệp hình ảnh hợp lệ.", "error");
+      return;
+    }
+    setUploadingThumbnail(true);
+    try {
+      const res = await api.media.upload(file, "posts");
+      if (res?.url) {
+        setImageUrl(res.url);
+        showToast("Tải ảnh đại diện thành công!", "success");
+      }
+    } catch (err: any) {
+      showToast(err.message || "Lỗi tải ảnh đại diện.", "error");
+    } finally {
+      setUploadingThumbnail(false);
+    }
+  };
 
   // Slug generator helper
   const generateSlug = (val: string) => {
@@ -192,8 +213,9 @@ export const ContentManagement: React.FC = () => {
     setMetaDescription("");
   };
 
-  const handleAddNew = () => {
+  const handleAddNew = (newType: string = "Post") => {
     resetForm();
+    setType(newType);
     setShowEditorForm(true);
   };
 
@@ -246,6 +268,9 @@ export const ContentManagement: React.FC = () => {
                     />
                     <span className="text-xs text-stone-400 whitespace-nowrap">.html</span>
                   </div>
+                  <p className="text-[11px] text-stone-400 mt-1">
+                    Đường dẫn hiển thị: <strong className="text-emerald-700">{type === "Page" ? `/page/${slug || generateSlug(title) || '...'}` : `/post/${slug || generateSlug(title) || '...'}`}</strong>
+                  </p>
                 </div>
 
                 {/* Sapo / Tóm tắt */}
@@ -292,6 +317,22 @@ export const ContentManagement: React.FC = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-4 space-y-4">
+                {/* Loại nội dung (Post vs Page) */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="content-type" className="text-xs font-semibold text-stone-700">
+                    Loại nội dung <span className="text-rose-500">*</span>
+                  </Label>
+                  <select
+                    id="content-type"
+                    value={type}
+                    onChange={(e) => setType(e.target.value)}
+                    className="w-full p-2 border border-stone-200 rounded-md text-xs bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 font-semibold"
+                  >
+                    <option value="Post">Bài viết tin tức (Post — Có bình luận & bài viết liên quan)</option>
+                    <option value="Page">Trang đơn / Trang tĩnh (Single Page — Thuần nội dung & sidebar)</option>
+                  </select>
+                </div>
+
                 {/* Chuyên mục */}
                 <div className="space-y-1.5">
                   <Label htmlFor="category" className="text-xs font-semibold text-stone-700">Chuyên mục bài viết</Label>
@@ -361,22 +402,64 @@ export const ContentManagement: React.FC = () => {
               <CardContent className="pt-4 space-y-3">
                 <div className="flex items-center gap-2">
                   <Input
-                    placeholder="Dán đường dẫn ảnh (https://...)"
+                    placeholder="Dán URL ảnh (https://...)"
                     value={imageUrl}
                     onChange={(e) => setImageUrl(e.target.value)}
                     className="text-xs flex-1"
                   />
+                  <input
+                    type="file"
+                    id="thumb-file-input"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleThumbnailUpload(file);
+                      e.target.value = "";
+                    }}
+                  />
+                  <label
+                    htmlFor="thumb-file-input"
+                    className="cursor-pointer inline-flex items-center gap-1 px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-medium rounded-md border border-stone-200 shadow-2xs transition-colors shrink-0"
+                    title="Tải ảnh từ máy tính"
+                  >
+                    {uploadingThumbnail ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UploadCloud className="h-3.5 w-3.5 text-primary" />}
+                    <span className="hidden sm:inline">Tải lên</span>
+                  </label>
                 </div>
 
                 {imageUrl ? (
-                  <div className="relative aspect-video rounded-md overflow-hidden border border-stone-200 bg-stone-50">
+                  <div className="relative aspect-video rounded-md overflow-hidden border border-stone-200 bg-stone-50 group">
                     <img src={imageUrl} alt="Preview" className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => setImageUrl("")}
+                      className="absolute top-2 right-2 p-1 bg-black/60 hover:bg-rose-600 text-white rounded-full transition-colors opacity-0 group-hover:opacity-100 shadow-sm"
+                      title="Xóa ảnh đại diện"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                 ) : (
-                  <div className="aspect-video rounded-md border border-dashed border-stone-200 bg-stone-50 flex flex-col items-center justify-center text-stone-400 text-xs">
-                    <ImageIcon className="h-6 w-6 mb-1 opacity-50" />
-                    Chưa có ảnh đại diện
-                  </div>
+                  <label
+                    htmlFor="thumb-file-input"
+                    onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      const file = e.dataTransfer.files?.[0];
+                      if (file) handleThumbnailUpload(file);
+                    }}
+                    className="aspect-video rounded-md border border-dashed border-stone-300 bg-stone-50 hover:bg-stone-100/80 hover:border-emerald-400 transition-colors flex flex-col items-center justify-center text-stone-400 hover:text-stone-600 text-xs cursor-pointer p-4 text-center"
+                  >
+                    {uploadingThumbnail ? (
+                      <Loader2 className="h-6 w-6 mb-2 animate-spin text-primary" />
+                    ) : (
+                      <UploadCloud className="h-6 w-6 mb-2 text-stone-400" />
+                    )}
+                    <span className="font-medium text-stone-600">Bấm hoặc kéo thả ảnh vào đây</span>
+                    <span className="text-[11px] text-stone-400 mt-0.5">JPG, PNG, WebP (Tối đa 15MB)</span>
+                  </label>
                 )}
               </CardContent>
             </Card>
@@ -458,7 +541,38 @@ export const ContentManagement: React.FC = () => {
                 </CardTitle>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Filter Tabs */}
+                <div className="flex items-center gap-1 bg-stone-200/60 p-1 rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => setTypeFilter("ALL")}
+                    className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
+                      typeFilter === "ALL" ? "bg-white text-stone-850 shadow-xs" : "text-stone-500 hover:text-stone-800"
+                    }`}
+                  >
+                    Tất cả ({contents.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTypeFilter("Post")}
+                    className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
+                      typeFilter === "Post" ? "bg-white text-blue-700 shadow-xs" : "text-stone-500 hover:text-stone-800"
+                    }`}
+                  >
+                    Bài viết ({contents.filter((c) => c.type === "Post" || !c.type).length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTypeFilter("Page")}
+                    className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
+                      typeFilter === "Page" ? "bg-white text-emerald-700 shadow-xs" : "text-stone-500 hover:text-stone-800"
+                    }`}
+                  >
+                    Trang đơn ({contents.filter((c) => c.type === "Page").length})
+                  </button>
+                </div>
+
                 <Button
                   variant="outline"
                   size="sm"
@@ -470,13 +584,22 @@ export const ContentManagement: React.FC = () => {
                   <span className="hidden sm:inline">Tải lại</span>
                 </Button>
                 {hasPermission("ManageContent", "create") && (
-                  <Button
-                    onClick={handleAddNew}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl h-9 px-3.5 flex items-center gap-1.5 shadow-xs"
-                  >
-                    <FileText className="h-4 w-4" />
-                    <span>Viết bài mới</span>
-                  </Button>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      onClick={() => handleAddNew("Post")}
+                      className="bg-primary hover:bg-primary/90 text-white font-bold text-xs rounded-xl h-9 px-3 flex items-center gap-1.5 shadow-xs"
+                    >
+                      <FileText className="h-4 w-4" />
+                      <span className="hidden sm:inline">Viết bài mới</span>
+                    </Button>
+                    <Button
+                      onClick={() => handleAddNew("Page")}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl h-9 px-3 flex items-center gap-1.5 shadow-xs"
+                    >
+                      <Globe className="h-4 w-4" />
+                      <span>Tạo trang mới</span>
+                    </Button>
+                  </div>
                 )}
               </div>
             </CardHeader>
@@ -494,16 +617,19 @@ export const ContentManagement: React.FC = () => {
                 <Table wrapperClassName="overflow-visible">
                   <TableHeader className="sticky top-0 bg-stone-100/95 z-20 border-b border-stone-200 shadow-xs">
                     <TableRow className="h-10">
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[35%]">Tiêu đề bài viết</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[20%]">Chuyên mục</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[15%]">Tác giả (Bút danh)</TableHead>
+                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[32%]">Tiêu đề bài viết / trang</TableHead>
+                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[12%]">Loại</TableHead>
+                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[18%]">Chuyên mục</TableHead>
+                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[12%]">Tác giả</TableHead>
                       <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[10%]">Trạng thái</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[13%]">Ngày tạo</TableHead>
-                      {hasPermission("ManageContent", "update") && <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-right w-24">Thao tác</TableHead>}
+                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[12%]">Ngày tạo</TableHead>
+                      {hasPermission("ManageContent", "update") && <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-right w-28">Thao tác</TableHead>}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {contents.map((item) => (
+                    {contents
+                      .filter((c) => typeFilter === "ALL" || c.type === typeFilter || (typeFilter === "Post" && !c.type))
+                      .map((item) => (
                       <TableRow key={item.id} className="hover:bg-emerald-50/40 text-xs transition-colors border-b border-stone-100">
                         <TableCell className="font-bold text-stone-900 text-sm max-w-[250px] truncate">
                           <div className="flex items-center gap-2">
@@ -512,6 +638,17 @@ export const ContentManagement: React.FC = () => {
                             )}
                             <span className="truncate">{item.title}</span>
                           </div>
+                        </TableCell>
+                        <TableCell className="text-xs font-semibold">
+                          {item.type === "Page" ? (
+                            <span className="inline-flex px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold border border-emerald-200">
+                              Trang đơn
+                            </span>
+                          ) : (
+                            <span className="inline-flex px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 text-[10px] font-bold border border-blue-200">
+                              Bài viết
+                            </span>
+                          )}
                         </TableCell>
                         <TableCell className="text-xs text-stone-600 font-semibold">
                           {item.category ? (
@@ -541,7 +678,18 @@ export const ContentManagement: React.FC = () => {
                           })}
                         </TableCell>
                         <TableCell className="text-right">
-                          <div className="flex gap-1 justify-end">
+                          <div className="flex gap-1 justify-end items-center">
+                            {item.slug && (
+                              <a
+                                href={item.type === "Page" ? `/page/${item.slug}` : `/post/${item.slug}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="h-7 w-7 inline-flex items-center justify-center text-stone-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg border border-stone-200 transition-colors"
+                                title="Xem trang trực tiếp"
+                              >
+                                <Globe className="h-3.5 w-3.5" />
+                              </a>
+                            )}
                             {hasPermission("ManageContent", "update") && (
                               <Button
                                 size="sm"

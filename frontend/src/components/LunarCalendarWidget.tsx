@@ -3,24 +3,24 @@ import { Moon, CalendarDays, Sparkles } from "lucide-react";
 
 // ─── Hardcoded Buddhist Quotes (~30) ──────────────────────────────────────────
 const BUDDHIST_QUOTES = [
-  { text: "Hận thù không thể chấm dứt bằng hận thù, chỉ có tình thương mới xóa tan hận thù.", source: "Kinh Pháp Cú" },
-  { text: "Hãy tự mình là ngọn đèn cho chính mình, hãy tự mình nương tựa chính mình.", source: "Kinh Đại Bát Niết Bàn" },
-  { text: "Chiến thắng vạn quân không bằng tự thắng mình. Tự thắng mình mới là chiến công oanh liệt nhất.", source: "Kinh Pháp Cú" },
-  { text: "Không có con đường nào dẫn đến hạnh phúc, hạnh phúc chính là con đường.", source: "Thiền sư Thích Nhất Hạnh" },
-  { text: "Giọt nước muốn không bị khô cạn, hãy hòa vào biển cả.", source: "Đức Phật" },
-  { text: "Đừng tiếc nuối quá khứ, đừng lo lắng tương lai, hãy sống trọn vẹn hiện tại.", source: "Đức Phật" },
-  { text: "An nhiên tự tại giữa dòng đời, tâm không vướng bận tự an vui.", source: "Thiền ngữ" },
-  { text: "Nhất thiết duy tâm tạo. Mọi sự đều do tâm mà ra.", source: "Kinh Hoa Nghiêm" },
-  { text: "Mỗi buổi sáng thức dậy, ta được tặng 24 giờ. Đó là món quà quý giá nhất.", source: "Thiền sư Thích Nhất Hạnh" },
-  { text: "Nước nào cũng không thể rửa sạch lòng sân hận, chỉ có nước từ bi mới rửa được.", source: "Đức Phật" },
-  { text: "Người trí dù ở giữa chốn ồn ào vẫn giữ lòng thanh tịnh.", source: "Kinh Pháp Cú" },
-  { text: "Buông xả không có nghĩa là mất, mà là được tự do.", source: "Thiền ngữ" },
-  { text: "Ai cũng có Phật tính, nhưng không phải ai cũng nhận ra.", source: "Kinh Pháp Hoa" },
-  { text: "Tâm an thì cảnh an, tâm bất an thì cảnh cũng bất an.", source: "Thiền ngữ" },
-  { text: "Hãy đối xử với mọi người bằng lòng từ bi, vì ai cũng đang chiến đấu với cuộc sống.", source: "Đức Phật" },
-  { text: "Đời người như giấc mộng, sống sao cho xứng đáng mới là điều quan trọng.", source: "Thiền ngữ" },
-  { text: "Khi tâm tĩnh lặng, trí tuệ sẽ phát sinh.", source: "Kinh Lăng Nghiêm" },
-  { text: "Bố thí không chỉ là cho vật chất, mà còn là cho nụ cười, lời động viên.", source: "Đức Phật" },
+  { text: "Làm việc hễ thuận duyên thì làm, không thuận thì phải khéo léo nhẫn nhịn để vượt qua.", source: "Đại lão Hòa thượng Thích Trí Tịnh" },
+  { text: "Bồ tát còn nguyện vãng sanh huống chi mình là phàm phu.", source: "Đại lão Hòa thượng Thích Trí Tịnh" },
+  { text: "Thời khoá ví như thân thể. Thân thể chúng ta cần phải nuôi dưỡng mỗi ngày. Thời khoá cũng cần như vậy, cần phải đều đặn, không thể gián đoạn.", source: "Hoà Thượng Thích Hoằng Tri" },
+  { text: "Mót thời gian để tu, đừng bỏ qua. Gặp việc thì làm việc, rảnh việc thì nhiếp tâm niệm Phật, niệm Pháp, niệm Tăng.", source: "Đại lão Hòa thượng Thích Trí Tịnh" },
+  { text: "Nếu làm việc gì, dù có cái lợi lớn trước mắt nhưng khi làm lại có cái hại xen vô trong hiện tại hoặc tương lai thì quyết không làm, không tham dự.", source: "Đại lão Hòa thượng Thích Trí Tịnh" },
+  { text: "Trì danh niệm Phật phải chuyên cần, phải nhiều thời gian, phải đều đặn, phải tinh tấn lắm thì mới đắc lực. Khi niệm đã đắc lực thì tự nhiên trong tâm mình nổi lên tiếng niệm Phật mà mình không cần đề khởi, không cần nghĩ đến, nó vẫn tự niệm.", source: "Đại lão Hòa thượng Thích Trí Tịnh" },
+  { text: "Nếu thân thể suy nhược thì phải giảm công phu lại một chút. Ngày nào rảnh thì tu nhiều, ngày nào mệt thì tu ít lại chút, nhưng quyết không bỏ. Đừng vì bệnh mà lơi lỏng, cũng đừng vì việc đời mà lơ là thời khoá.", source: "Đức Phật" },
+  { text: "Vì Pháp môn tịnh độ với chúng sanh có lợi ích rộng lớn như thế, nên muôn kinh vạn luận luôn luôn nhắc đến chư Thánh, chư Hiền đều nguyện cùng về.", source: "Đại lão Hòa thượng Thích Trí Tịnh" },
+  { text: "Thật vì sanh tử mà phát bồ đề tâm, dùng tin sâu và nguyện thiết chuyên trì hồng danh A Mi Đà Phật.", source: "Đại lão Hòa thượng Thích Trí Tịnh" },
+  { text: "Nếu trong đời này mà chưa được giải thoát, đời sau quyết khó bảo đảm và có thể vẫn loanh quanh mãi trong vòng luân hồi như những đời quá khứ thôi.", source: "Đại lão Hòa thượng Thích Trí Tịnh" },
+  { text: "Ăn chay vì tình thương không nỡ ăn thịt loài vật. Tình thương phát sanh thì mong muốn mọi loài đều được an vui, do đó làm các việc lành. Như thế, tâm từ đã sanh ra. Tâm từ bi có được, cội gốc do ăn chay mà thành.", source: "Đại lão Hòa thượng Thích Trí Tịnh" },
+  { text: "Nhiếp tâm không dễ dàng, phải chuyên cần tinh tấn, nắm cho thật vững chắc. Nếu tu hành lơ là để phí thời gian thì thật vô ích. Mình tu đúng thì chính mình được thành tựu, do đó phải cố gắng.", source: "Đại lão Hòa thượng Thích Trí Tịnh" },
+  { text: "Hãy sống với hiện tại, hãy chuyên tâm tu hành, đừng chạy đua với bóng hình in thẳm trong dòng nước.", source: "Đại lão Hòa thượng Thích Trí Tịnh" },
+  { text: "Hàng ngày việc lành tốt phải cố gắng làm, lớn cũng làm, nhỏ cũng không bỏ. Tuy ít nhỏ mà tích lũy nhiều ngày, nhiều tháng cũng thành rộng lớn. Tu hết lòng, làm hết mình, đừng chấp lỗi người.", source: "Đại lão Hòa thượng Thích Trí Tịnh" },
+  { text: "CỐ GẮNG HẾT SỨC MÌNH, CẦU ĐÀI SEN THƯỢNG PHẨM.", source: "Đại lão Hòa thượng Thích Trí Tịnh" },
+  { text: "Chí nguyện càng dõng mãnh thì nghị lực mới phi thường.", source: "Đại lão Hòa thượng Thích Trí Tịnh" },
+  { text: "Thông minh, hiểu biết nhiều coi chừng không bằng ông già bà lão ăn chay, niệm Phật.", source: "Đại lão Hòa thượng Thích Trí Tịnh" },
+  { text: "Thời gian qua thật mau đừng để luống uổng, phải thường nghĩ vô thường.", source: "Đại lão Hòa thượng Thích Trí Tịnh" },
   { text: "Người biết đủ luôn luôn giàu có.", source: "Kinh Pháp Cú" },
   { text: "Hoa sen nở giữa bùn mà không nhiễm mùi bùn.", source: "Thiền ngữ" },
   { text: "Ngàn năm mây trắng vẫn bay, lòng người thanh thản tháng ngày an nhiên.", source: "Thiền ngữ" },
@@ -131,7 +131,7 @@ export const LunarCalendarWidget: React.FC = () => {
             <div className="h-px w-full bg-stone-100" />
             <div className="flex flex-col gap-1.5">
               <span className="text-[10px] uppercase font-bold tracking-wider text-accent mb-0.5 flex items-center gap-1">
-                <Sparkles className="w-3 h-3" /> Lời Phật dạy
+                <Sparkles className="w-3 h-3" /> Pháp ngữ
               </span>
               <blockquote className="text-[13px] text-stone-600 leading-relaxed italic border-l-2 border-primary/30 pl-3">
                 &ldquo;{dailyQuote.text}&rdquo;

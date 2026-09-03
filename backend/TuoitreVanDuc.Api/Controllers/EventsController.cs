@@ -19,9 +19,17 @@ namespace TuoitreVanDuc.Api.Controllers
 
         // Publicly view events
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Event>>> GetEvents()
+        public async Task<ActionResult<IEnumerable<Event>>> GetEvents([FromQuery] string? search)
         {
-            return await _context.Events.OrderByDescending(e => e.Date).ToListAsync();
+            var query = _context.Events.AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var s = search.Trim().ToLower();
+                query = query.Where(e => e.Title.ToLower().Contains(s) || e.Location.ToLower().Contains(s));
+            }
+
+            return await query.OrderByDescending(e => e.Date).ToListAsync();
         }
 
         [HttpGet("{id}")]
@@ -34,7 +42,7 @@ namespace TuoitreVanDuc.Api.Controllers
 
         private async Task<bool> HasPermissionAsync(string action)
         {
-            if (User.IsInRole("Admin")) return true;
+            if (User.IsInRole("Admin") || User.IsInRole("admin")) return true;
 
             var userIdString = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out var userId))
@@ -72,6 +80,7 @@ namespace TuoitreVanDuc.Api.Controllers
                 Date = dto.Date,
                 Location = dto.Location,
                 Thumbnail = dto.Thumbnail,
+                Url = dto.Url,
                 InterestedCount = 0,
                 AttendingCount = 0
             };
@@ -98,6 +107,7 @@ namespace TuoitreVanDuc.Api.Controllers
             @event.Date = dto.Date;
             @event.Location = dto.Location;
             @event.Thumbnail = dto.Thumbnail;
+            @event.Url = dto.Url;
 
             await _context.SaveChangesAsync();
             return NoContent();
@@ -202,6 +212,7 @@ namespace TuoitreVanDuc.Api.Controllers
         public DateTime Date { get; set; }
         public string Location { get; set; } = null!;
         public string? Thumbnail { get; set; }
+        public string? Url { get; set; }
     }
 
     public class InteractionDto

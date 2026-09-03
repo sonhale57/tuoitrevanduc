@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Calendar, MapPin, Loader2, CheckCircle2, AlertCircle, Phone, Mail, Award, BookOpen, Clock, Download, Search, ChevronDown, ChevronUp } from "lucide-react";
+import { Calendar, MapPin, Loader2, CheckCircle2, AlertCircle, Award, Clock, Download, Search, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
 import { RetreatReceipt } from "@/components/RetreatReceipt";
@@ -33,7 +33,6 @@ const LOOKUP_STATUS_MAP: Record<string, { label: string; color: string; desc: st
 
 export const RegisterRetreat: React.FC = () => {
   const [retreats, setRetreats] = useState<any[]>([]);
-  const [sidebarPosts, setSidebarPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRetreat, setSelectedRetreat] = useState<any | null>(null);
 
@@ -58,6 +57,30 @@ export const RegisterRetreat: React.FC = () => {
   const [registrationResult, setRegistrationResult] = useState<any | null>(null);
   const [paymentRegistration, setPaymentRegistration] = useState<any | null>(null);
   const receiptRef = useRef<HTMLDivElement>(null);
+  const receiptContainerRef = useRef<HTMLDivElement>(null);
+  const [receiptScale, setReceiptScale] = useState(1);
+
+  useEffect(() => {
+    if (!registrationResult) return;
+    const updateScale = () => {
+      if (receiptContainerRef.current) {
+        const containerW = receiptContainerRef.current.clientWidth;
+        if (containerW < 760) {
+          setReceiptScale(Math.min(containerW / 760, 1));
+        } else {
+          setReceiptScale(1);
+        }
+      }
+    };
+    updateScale();
+    // Re-check after layout settles
+    const t = setTimeout(updateScale, 100);
+    window.addEventListener("resize", updateScale);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("resize", updateScale);
+    };
+  }, [registrationResult]);
 
   // Collapsible lookup state
   const [isLookupOpen, setIsLookupOpen] = useState(false);
@@ -73,6 +96,8 @@ export const RegisterRetreat: React.FC = () => {
     setLookupLoading(true);
     setLookupError(null);
     setLookupResults(null);
+    setRegistrationResult(null);
+    setPaymentRegistration(null);
     try {
       const data = await api.retreats.lookupByIdentityCard(lookupCCCD.trim());
       setLookupResults(data);
@@ -101,18 +126,50 @@ export const RegisterRetreat: React.FC = () => {
     if (!receiptRef.current || !registrationResult) return;
     try {
       const html2canvas = (await import("html2canvas")).default;
-      const canvas = await html2canvas(receiptRef.current, {
+      const targetEl = receiptRef.current;
+      const scaleParent = targetEl.parentElement;
+      const receiptWidth = 760;
+
+      // Temporarily disable scale transform during capture to ensure 100% pixel-perfect render
+      const savedTransform = scaleParent ? scaleParent.style.transform : "";
+      const savedMargin = scaleParent ? scaleParent.style.marginBottom : "";
+      const savedTransition = scaleParent ? scaleParent.style.transition : "";
+      if (scaleParent) {
+        scaleParent.style.transition = "none";
+        scaleParent.style.transform = "none";
+        scaleParent.style.marginBottom = "0";
+      }
+
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      const actualHeight = targetEl.scrollHeight || targetEl.offsetHeight || 500;
+
+      const canvas = await html2canvas(targetEl, {
         scale: 2,
         useCORS: true,
-        backgroundColor: null,
+        backgroundColor: "#ffffff",
         logging: false,
+        width: receiptWidth,
+        height: actualHeight,
+        scrollX: 0,
+        scrollY: 0,
+        windowWidth: receiptWidth,
       });
+
+      // Restore parent styles
+      if (scaleParent) {
+        scaleParent.style.transform = savedTransform;
+        scaleParent.style.marginBottom = savedMargin;
+        scaleParent.style.transition = savedTransition;
+      }
+
       const link = document.createElement("a");
-      link.download = `bien-nhan-dang-ky-${registrationResult.registrationNumber}.png`;
+      link.download = `bien-nhan-khoa-tu-${registrationResult.registrationNumber}.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
     } catch (e) {
       console.error("Failed to download receipt", e);
+      showToast("Không thể tải biên nhận. Vui lòng chụp màn hình lại!", "error");
     }
   };
 
@@ -124,13 +181,12 @@ export const RegisterRetreat: React.FC = () => {
     setTimeout(() => setToast(null), 4500);
   };
 
-  const fetchData = async () => {
-    setLoading(true);
+  const fetchData = async (isInitialLoad: boolean = false) => {
+    if (isInitialLoad) {
+      setLoading(true);
+    }
     try {
-      const [retreatsData, postsData] = await Promise.all([
-        api.retreats.getAll(),
-        api.contents.getAll("Post")
-      ]);
+      const retreatsData = await api.retreats.getAll();
 
       const now = new Date();
       // Filter active upcoming retreats (startDate > now and isActive is true)
@@ -140,7 +196,6 @@ export const RegisterRetreat: React.FC = () => {
       });
 
       setRetreats(activeRetreats);
-      setSidebarPosts(postsData.slice(0, 5)); // Display top 5 posts in the sidebar
 
       // Load ad settings
       try {
@@ -150,24 +205,34 @@ export const RegisterRetreat: React.FC = () => {
         setAdditionalAds(settings["HomepageAdImagesJson"] || null);
       } catch (_) { /* ad settings are optional */ }
 
-      // Auto select the first active retreat if available
-      if (activeRetreats.length > 0) {
+      // Auto select the first active retreat only on initial load
+      if (isInitialLoad && activeRetreats.length > 0) {
         handleSelectRetreat(activeRetreats[0]);
+      } else if (!isInitialLoad && selectedRetreat) {
+        // Just refresh the selected retreat's info
+        const updated = activeRetreats.find((r) => r.id === selectedRetreat.id);
+        if (updated) {
+          setSelectedRetreat(updated);
+        }
       }
     } catch (err) {
       console.error("Error loading register page data", err);
       showToast("Lỗi khi tải dữ liệu trang!", "error");
     } finally {
-      setLoading(false);
+      if (isInitialLoad) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    fetchData();
+    fetchData(true);
   }, []);
 
   const handleSelectRetreat = async (retreat: any) => {
     setSelectedRetreat(retreat);
+    setRegistrationResult(null);
+    setPaymentRegistration(null);
     const points = retreat.pickupPoints.split("|").map((p: string) => p.trim());
     if (points.length > 0) {
       setPickupPoint(points[0]);
@@ -236,7 +301,7 @@ export const RegisterRetreat: React.FC = () => {
       const isFeeRetreat = selectedRetreat.cost > 0;
       if (isFeeRetreat) {
         setPaymentRegistration(res);
-        showToast("Đã khởi tạo đăng ký. Vui lòng hoàn tất thanh toán để nhận biên nhận!", "info");
+        showToast("Đăng ký thành công! Vui lòng hoàn tất thanh toán để hoàn tất suất tham gia.", "success");
       } else {
         setRegistrationResult(res);
         showToast("Đăng ký tham gia khóa tu thành công!", "success");
@@ -307,50 +372,6 @@ export const RegisterRetreat: React.FC = () => {
 
           {/* Sidebar – sticky like SinglePost */}
           <div className="w-full flex flex-col gap-8 lg:sticky lg:top-24 lg:self-start">
-            {/* Contact Support Widget */}
-            <Card className="border border-stone-200 bg-white shadow-sm">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-bold flex items-center gap-1.5 text-neutral-850">
-                  <Phone className="h-4 w-4 text-primary" /> Ban Tổ Chức Hỗ Trợ
-                </CardTitle>
-                <CardDescription className="text-[11px]">Liên hệ trực tiếp khi gặp khó khăn về việc đăng ký.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3 text-xs">
-                <div className="flex items-center gap-2 text-stone-600">
-                  <Phone className="h-3.5 w-3.5 text-stone-400 shrink-0" />
-                  <span>Điện thoại: 0909.xxx.xxx (Thầy hướng dẫn)</span>
-                </div>
-                <div className="flex items-center gap-2 text-stone-600">
-                  <Mail className="h-3.5 w-3.5 text-stone-400 shrink-0" />
-                  <span>Email: tuoitrevanduc@gmail.com</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Featured Articles Widget */}
-            {sidebarPosts.length > 0 && (
-              <Card className="border border-stone-200 bg-white shadow-sm">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-bold flex items-center gap-1.5 text-neutral-850">
-                    <BookOpen className="h-4 w-4 text-primary" /> Góc Tu Học & Chia Sẻ
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {sidebarPosts.map((post) => (
-                    <div key={post.id} className="group flex gap-3 border-b border-stone-100 last:border-0 pb-3 last:pb-0">
-                      {post.imageUrl && (
-                        <img src={post.imageUrl} alt={post.title} className="w-12 h-12 rounded object-cover shrink-0 bg-stone-50" />
-                      )}
-                      <div className="overflow-hidden flex flex-col justify-center">
-                        <h4 className="font-semibold text-xs text-stone-800 line-clamp-1 group-hover:text-primary transition-colors">{post.title}</h4>
-                        <p className="text-[10px] text-stone-500 line-clamp-2 mt-0.5 leading-relaxed">{post.body}</p>
-                      </div>
-
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            )}
             <LunarCalendarWidget />
             <AdvertisementWidget imageUrl={adImage} linkUrl={adLink} additionalAds={additionalAds} />
           </div>
@@ -417,24 +438,24 @@ export const RegisterRetreat: React.FC = () => {
               </CardContent>
             </Card>
 
-            {/* === Biểu mẫu Tra cứu Đăng ký (Collapsible - Nằm giữa Poster thông tin & Form đăng ký) === */}
-            <Card className="border border-emerald-200/80 bg-emerald-50/30 shadow-sm overflow-hidden transition-all">
+            {/* === Biểu mẫu Tra cứu Đăng ký (Collapsible) === */}
+            <Card className="border border-emerald-200/90 bg-emerald-50/20 shadow-xs overflow-hidden transition-all">
               <button
                 type="button"
                 onClick={() => setIsLookupOpen(!isLookupOpen)}
-                className="w-full px-5 py-3.5 flex items-center justify-between hover:bg-emerald-100/40 transition-colors text-left"
+                className="w-full px-5 py-3.5 flex items-center justify-between hover:bg-emerald-100/30 transition-colors text-left"
               >
                 <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-emerald-100 text-emerald-800 shrink-0">
+                  <div className="p-2 rounded-xl bg-emerald-100 text-emerald-800 shrink-0">
                     <Search className="h-4 w-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-stone-800">Tra cứu & Cập nhật trạng thái đăng ký</h3>
-                    <p className="text-xs text-stone-500">Đã đăng ký trước đó? Nhập CCCD để kiểm tra số báo danh hoặc xác nhận tham gia</p>
+                    <h3 className="text-sm font-bold text-stone-800">Tra cứu thông tin đăng ký khóa tu</h3>
+                    <p className="text-xs text-stone-500">Đã đăng ký trước đó? Nhập CCCD để kiểm tra số thứ tự (STT), xem lại biên nhận hoặc tiếp tục thanh toán</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+                  <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-100/80 px-2.5 py-0.5 rounded-full">
                     {isLookupOpen ? "Thu gọn" : "Mở tra cứu"}
                   </span>
                   {isLookupOpen ? (
@@ -481,8 +502,8 @@ export const RegisterRetreat: React.FC = () => {
                   {lookupResults !== null && (
                     <div className="space-y-3 pt-2">
                       {lookupResults.length === 0 ? (
-                        <div className="p-4 text-center text-xs text-stone-500 bg-stone-50 rounded-lg border border-stone-200">
-                          Không tìm thấy thông tin đăng ký nào phù hợp với CCCD này.
+                        <div className="p-4 bg-stone-50 border border-stone-200 rounded-xl text-center text-xs text-stone-500">
+                          Không tìm thấy thông tin đăng ký nào cho số CCCD: <strong>{lookupCCCD}</strong>
                         </div>
                       ) : (
                         <div className="space-y-3">
@@ -519,60 +540,76 @@ export const RegisterRetreat: React.FC = () => {
                                   </p>
                                   <div className="pt-1">
                                     <span className={cn("text-[11px] font-semibold px-2.5 py-0.5 rounded-full border inline-block", stInfo.color)}>
+                                      {stInfo.label}
                                     </span>
                                   </div>
                                 </div>
 
                                 {/* Actions Area */}
-                                  {(canConfirm || needsPayment) && (
-                                    <div className="flex items-center gap-2 pt-2 sm:pt-0 shrink-0 w-full sm:w-auto">
-                                      {needsPayment ? (
+                                {needsPayment ? (
+                                  <div className="flex items-center gap-2 pt-2 sm:pt-0 shrink-0 w-full sm:w-auto">
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      onClick={() => {
+                                        setPaymentRegistration(reg);
+                                        setIsLookupOpen(false);
+                                      }}
+                                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-8 px-4 rounded-lg flex items-center gap-1.5 font-semibold shadow-xs"
+                                    >
+                                      💳 Thanh toán ngay
+                                    </Button>
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center gap-2 pt-2 sm:pt-0 shrink-0 w-full sm:w-auto flex-wrap">
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => {
+                                        setRegistrationResult(reg);
+                                        setIsLookupOpen(false);
+                                      }}
+                                      className="text-[11px] h-8 px-3 rounded-lg text-stone-700 border-stone-300 hover:bg-stone-100"
+                                    >
+                                      Xem biên nhận
+                                    </Button>
+
+                                    {canConfirm && (
+                                      <>
                                         <Button
                                           type="button"
                                           size="sm"
-                                          onClick={() => {
-                                            setPaymentRegistration(reg);
-                                            setIsLookupOpen(false);
-                                          }}
-                                          className="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] h-8 px-3 rounded-lg flex-1 sm:flex-initial"
+                                          disabled={isUpdating || reg.status === "ConfirmedAttending"}
+                                          onClick={() => handleMemberStatusUpdate(reg.id, "ConfirmedAttending")}
+                                          className={cn(
+                                            "text-[11px] h-8 px-3 rounded-lg flex-1 sm:flex-initial",
+                                            reg.status === "ConfirmedAttending"
+                                              ? "bg-emerald-600 text-white cursor-default"
+                                              : "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-600 hover:text-white"
+                                          )}
                                         >
-                                          💳 Thanh toán ngay (Cổng SePay)
+                                          {isUpdating ? <Loader2 className="h-3 w-3 animate-spin" /> : "✓ Xác nhận Tham Gia"}
                                         </Button>
-                                      ) : (
-                                        <>
-                                          <Button
-                                            type="button"
-                                            size="sm"
-                                            disabled={isUpdating || reg.status === "ConfirmedAttending"}
-                                            onClick={() => handleMemberStatusUpdate(reg.id, "ConfirmedAttending")}
-                                            className={cn(
-                                              "text-[11px] h-8 px-3 rounded-lg flex-1 sm:flex-initial",
-                                              reg.status === "ConfirmedAttending"
-                                                ? "bg-emerald-600 text-white cursor-default"
-                                                : "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-600 hover:text-white"
-                                            )}
-                                          >
-                                            {isUpdating ? <Loader2 className="h-3 w-3 animate-spin" /> : "✓ Xác nhận Tham Gia"}
-                                          </Button>
-                                          <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            disabled={isUpdating || isCurrentlyNotAttending}
-                                            onClick={() => handleMemberStatusUpdate(reg.id, notAttendingStatus)}
-                                            className={cn(
-                                              "text-[11px] h-8 px-3 rounded-lg flex-1 sm:flex-initial",
-                                              isCurrentlyNotAttending
-                                                ? "bg-rose-600 text-white border-rose-600 cursor-default"
-                                                : "text-rose-600 border-rose-200 hover:bg-rose-600 hover:text-white hover:border-rose-600"
-                                            )}
-                                          >
-                                            {isUpdating ? <Loader2 className="h-3 w-3 animate-spin" /> : "✗ Báo Không Tham Gia"}
-                                          </Button>
-                                        </>
-                                      )}
-                                    </div>
-                                  )}
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant="outline"
+                                          disabled={isUpdating || isCurrentlyNotAttending}
+                                          onClick={() => handleMemberStatusUpdate(reg.id, notAttendingStatus)}
+                                          className={cn(
+                                            "text-[11px] h-8 px-3 rounded-lg flex-1 sm:flex-initial",
+                                            isCurrentlyNotAttending
+                                              ? "bg-rose-600 text-white border-rose-600 cursor-default"
+                                              : "text-rose-600 border-rose-200 hover:bg-rose-600 hover:text-white hover:border-rose-600"
+                                          )}
+                                        >
+                                          {isUpdating ? <Loader2 className="h-3 w-3 animate-spin" /> : "✗ Báo Không Tham Gia"}
+                                        </Button>
+                                      </>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                             );
                           })}
@@ -587,9 +624,21 @@ export const RegisterRetreat: React.FC = () => {
             {registrationResult ? (
               /* === Biên nhận đăng ký thành công === */
               <div className="flex flex-col items-center gap-4">
-                {/* Receipt design */}
-                <div className="overflow-hidden rounded-2xl shadow-xl w-full" style={{ maxWidth: "800px" }}>
-                  <div className="overflow-x-auto">
+                {/* Receipt design wrapper with responsive auto-scale */}
+                <div
+                  ref={receiptContainerRef}
+                  className="w-full flex flex-col items-center overflow-hidden"
+                  style={{ maxWidth: "760px" }}
+                >
+                  <div
+                    style={{
+                      width: "760px",
+                      transform: receiptScale < 1 ? `scale(${receiptScale})` : "none",
+                      transformOrigin: "top center",
+                      marginBottom: receiptScale < 1 ? `-${Math.round((1 - receiptScale) * (receiptRef.current?.offsetHeight || 540))}px` : "0",
+                      transition: "transform 0.15s ease-out",
+                    }}
+                  >
                     <RetreatReceipt
                       ref={receiptRef}
                       registrationNumber={registrationResult.registrationNumber}
@@ -600,6 +649,10 @@ export const RegisterRetreat: React.FC = () => {
                       departureTime={registrationResult.retreat?.departureTime || selectedRetreat?.departureTime || ""}
                       memberName={registrationResult.member?.fullName || fullName}
                       dharmaName={registrationResult.member?.dharmaName || dharmaName || undefined}
+                      borrowAoTrang={registrationResult.borrowAoTrang ?? borrowAoTrang}
+                      pickupPoint={registrationResult.pickupPoint ?? pickupPoint}
+                      phoneNumber={registrationResult.member?.phoneNumber || phoneNumber}
+                      createdAt={registrationResult.createdAt}
                     />
                   </div>
                 </div>
@@ -622,11 +675,25 @@ export const RegisterRetreat: React.FC = () => {
                   <Button
                     type="button"
                     onClick={downloadReceipt}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-full px-6 text-xs h-9 flex items-center gap-2 shadow-md"
+                    className="bg-stone-800 hover:bg-stone-900 text-white rounded-full px-6 text-xs h-9 flex items-center gap-2 shadow-md"
                   >
                     <Download className="h-3.5 w-3.5" />
                     Tải biên nhận
                   </Button>
+                  {/* Chỉ hiển thị nút thanh toán nếu khóa tu CÓ PHÍ và CHƯA THANH TOÁN */}
+                  {((registrationResult.retreat?.cost ?? selectedRetreat?.cost ?? 0) > 0) &&
+                    (registrationResult.status === "Registered" || registrationResult.Status === "Registered") && (
+                      <Button
+                        type="button"
+                        onClick={() => {
+                          setPaymentRegistration(registrationResult);
+                          setRegistrationResult(null);
+                        }}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-full px-6 text-xs h-9 flex items-center gap-1.5 shadow-md font-semibold"
+                      >
+                        💳 Thanh toán ngay (Cổng SePay)
+                      </Button>
+                    )}
                   <Button
                     type="button"
                     variant="outline"
@@ -653,7 +720,7 @@ export const RegisterRetreat: React.FC = () => {
               <Card className="border border-stone-200 bg-white shadow-sm">
                 <CardHeader className="pb-4">
                   <CardTitle className="font-heading text-lg text-neutral-800">Phiếu Đăng Ký Tham Gia</CardTitle>
-                  <CardDescription className="text-xs">Vui lòng hoàn thành phiếu để đạo tràng sắp xếp đón đưa và ăn nghỉ cho chu đáo.</CardDescription>
+                  <CardDescription className="text-xs">Vui lòng hoàn thành phiếu đăng ký tham gia khóa tu.</CardDescription>
                 </CardHeader>
                 <form onSubmit={handleRegister}>
                   <CardContent className="space-y-4">
@@ -855,49 +922,6 @@ export const RegisterRetreat: React.FC = () => {
               </Card>
             )}
 
-            {/* Standard contact support widget */}
-            <Card className="border border-stone-200 bg-white shadow-sm">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-bold flex items-center gap-1.5 text-neutral-850">
-                  <Phone className="h-4 w-4 text-primary" /> Ban Tổ Chức Hỗ Trợ
-                </CardTitle>
-                <CardDescription className="text-[11px]">Liên hệ BTC khi gặp khó khăn về việc đăng ký.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3 text-xs">
-                <div className="flex items-center gap-2 text-stone-600">
-                  <Phone className="h-3.5 w-3.5 text-stone-400 shrink-0" />
-                  <span>Điện thoại: 0909.xxx.xxx (Thầy hướng dẫn)</span>
-                </div>
-                <div className="flex items-center gap-2 text-stone-600">
-                  <Mail className="h-3.5 w-3.5 text-stone-400 shrink-0" />
-                  <span>Email: tuoitrevanduc@gmail.com</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Featured Articles Widget */}
-            {sidebarPosts.length > 0 && (
-              <Card className="border border-stone-200 bg-white shadow-sm">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-bold flex items-center gap-1.5 text-neutral-850">
-                    <BookOpen className="h-4 w-4 text-primary" /> Góc Tu Học & Chia Sẻ
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {sidebarPosts.map((post) => (
-                    <div key={post.id} className="group flex gap-3 border-b border-stone-100 last:border-0 pb-3 last:pb-0">
-                      {post.imageUrl && (
-                        <img src={post.imageUrl} alt={post.title} className="w-12 h-12 rounded object-cover shrink-0 bg-stone-50" />
-                      )}
-                      <div className="overflow-hidden flex flex-col justify-center">
-                        <h4 className="font-semibold text-xs text-stone-800 line-clamp-1 group-hover:text-primary transition-colors">{post.title}</h4>
-                        <p className="text-[10px] text-stone-500 line-clamp-2 mt-0.5 leading-relaxed">{post.body}</p>
-                      </div>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            )}
             <LunarCalendarWidget />
             <AdvertisementWidget imageUrl={adImage} linkUrl={adLink} additionalAds={additionalAds} />
           </div>

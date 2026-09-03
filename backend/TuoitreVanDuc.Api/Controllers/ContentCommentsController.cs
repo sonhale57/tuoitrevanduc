@@ -36,7 +36,7 @@ namespace TuoitreVanDuc.Api.Controllers
                     c.Text,
                     c.ParentCommentId,
                     c.CreatedAt,
-                    User = new { c.User!.Id, c.User.FullName }
+                    User = new { c.User!.Id, c.User.FullName, c.User.AvatarUrl }
                 })
                 .ToListAsync();
 
@@ -75,7 +75,7 @@ namespace TuoitreVanDuc.Api.Controllers
                     c.Text,
                     c.ParentCommentId,
                     c.CreatedAt,
-                    User = new { c.User!.Id, c.User.FullName }
+                    User = new { c.User!.Id, c.User.FullName, c.User.AvatarUrl }
                 })
                 .FirstOrDefaultAsync();
 

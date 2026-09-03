@@ -32,7 +32,8 @@ export const SePayPaymentView: React.FC<SePayPaymentViewProps> = ({
   const member = registration?.member || registration?.Member || {};
   const regNumber = registration?.registrationNumber || registration?.RegistrationNumber || 0;
   const cost = retreat?.cost ?? retreat?.Cost ?? 0;
-  const transferContent = `PAYSEPAY${regNumber}`;
+  const retreatCode = (retreat?.retreatCode || retreat?.RetreatCode || "SEPAY").trim();
+  const transferContent = `PAY ${retreatCode} ${regNumber}`;
 
   const onPaymentSuccessRef = useRef(onPaymentSuccess);
   useEffect(() => {
@@ -88,7 +89,7 @@ export const SePayPaymentView: React.FC<SePayPaymentViewProps> = ({
       } catch (err) {
         // Silent error during background polling
       }
-    }, 4000);
+    }, 10000);
 
     return () => clearInterval(interval);
   }, [polling, registration?.id, showToast]);
@@ -120,7 +121,7 @@ export const SePayPaymentView: React.FC<SePayPaymentViewProps> = ({
                 <CreditCard className="h-3.5 w-3.5" />
                 <span>Cổng Thanh Toán SePay</span>
               </div>
-              <h2 className="font-heading text-xl sm:text-2xl font-bold">{retreat.title || "Khóa Tu Học"}</h2>
+              <h2 className="font-heading text-xl sm:text-2xl font-bold text-white">{retreat.title || "Khóa Tu Học"}</h2>
               <p className="text-emerald-100/90 text-xs mt-1">
                 Tu sinh: <strong className="text-white font-bold">{member.fullName}</strong> | STT:{" "}
                 <strong className="text-amber-300 font-bold">#{regNumber}</strong>
