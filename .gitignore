@@ -1,3 +1,6 @@
+# Build / Release output
+release/
+
 # Node.js / React
 node_modules/
 dist/

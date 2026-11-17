@@ -10,6 +10,7 @@ namespace TuoitreVanDuc.Api.Models
         public string Slug { get; set; } = string.Empty;
         public string? Description { get; set; }
         public string FormCategory { get; set; } = "General"; // QuyY, CTV, SuKien, General...
+        public string? QuyYDate { get; set; } // Ngày Quy Y (Dòng 3 khi in Phái Quy Y)
         public bool IsActive { get; set; } = true;
 
         // Fixed fields config (Show / Require)

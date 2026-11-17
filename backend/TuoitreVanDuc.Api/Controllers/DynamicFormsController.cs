@@ -74,8 +74,16 @@ namespace TuoitreVanDuc.Api.Controllers
                             [Custom9_Required] bit NOT NULL DEFAULT 0,
                             [Custom10_Label] nvarchar(255) NULL,
                             [Custom10_Required] bit NOT NULL DEFAULT 0,
+                            [QuyYDate] nvarchar(max) NULL,
                             [CreatedAt] datetime2 NOT NULL DEFAULT DATEADD(HOUR, 7, GETUTCDATE())
                         );
+                    END
+                    ELSE
+                    BEGIN
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('DynamicForms') AND name = 'QuyYDate')
+                        BEGIN
+                            ALTER TABLE [DynamicForms] ADD [QuyYDate] nvarchar(max) NULL;
+                        END
                     END
 
                     IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'DynamicFormSubmissions')
@@ -220,6 +228,7 @@ namespace TuoitreVanDuc.Api.Controllers
                 Slug = slug,
                 Description = formDto.Description,
                 FormCategory = string.IsNullOrWhiteSpace(formDto.FormCategory) ? "General" : formDto.FormCategory,
+                QuyYDate = formDto.QuyYDate,
                 IsActive = formDto.IsActive,
                 
                 // Fixed fields
@@ -279,6 +288,7 @@ namespace TuoitreVanDuc.Api.Controllers
             form.Title = formDto.Title.Trim();
             form.Description = formDto.Description;
             form.FormCategory = string.IsNullOrWhiteSpace(formDto.FormCategory) ? "General" : formDto.FormCategory;
+            form.QuyYDate = formDto.QuyYDate;
             form.IsActive = formDto.IsActive;
 
             // Update fixed fields config

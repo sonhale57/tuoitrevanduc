@@ -41,6 +41,7 @@ export const DynamicFormManagement: React.FC = () => {
   const [formTitle, setFormTitle] = useState("");
   const [customSlug, setCustomSlug] = useState("");
   const [formCategory, setFormCategory] = useState("QuyY");
+  const [quyYDate, setQuyYDate] = useState("");
   const [formDescription, setFormDescription] = useState("");
   const [isActive, setIsActive] = useState(true);
 
@@ -99,6 +100,7 @@ export const DynamicFormManagement: React.FC = () => {
     setFormTitle("");
     setCustomSlug("");
     setFormCategory("QuyY");
+    setQuyYDate("");
     setFormDescription("");
     setIsActive(true);
 
@@ -119,6 +121,7 @@ export const DynamicFormManagement: React.FC = () => {
     setFormTitle(form.title);
     setCustomSlug(form.slug || "");
     setFormCategory(form.formCategory || "General");
+    setQuyYDate(form.quyYDate || "");
     setFormDescription(form.description || "");
     setIsActive(form.isActive);
 
@@ -152,6 +155,7 @@ export const DynamicFormManagement: React.FC = () => {
       title: formTitle,
       slug: customSlug,
       formCategory,
+      quyYDate: formCategory === "QuyY" ? quyYDate : null,
       description: formDescription,
       isActive,
 
@@ -504,6 +508,29 @@ export const DynamicFormManagement: React.FC = () => {
                       </select>
                     </div>
                   </div>
+
+                  {/* Ngày Quy Y (chỉ hiển thị khi form là Đăng ký Quy Y) */}
+                  {formCategory === "QuyY" && (
+                    <div className="space-y-1.5 p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="f-quyy-date" className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                          <Sparkles className="h-3.5 w-3.5 text-amber-600" />
+                          Ngày Quy Y (Dòng 3 khi in Phái Quy Y)
+                        </Label>
+                        <span className="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-medium">Thay thế dòng 3 khi in</span>
+                      </div>
+                      <Input
+                        id="f-quyy-date"
+                        placeholder="VD: Phật lịch 2568, ngày 15 tháng 07 năm 2026 (nhằm ngày 12 tháng 06 năm Bính Ngọ)"
+                        value={quyYDate}
+                        onChange={(e) => setQuyYDate(e.target.value)}
+                        className="h-9 text-xs bg-white border-amber-200 focus-visible:ring-amber-500"
+                      />
+                      <p className="text-[11px] text-amber-800/80">
+                        * Giá trị này sẽ được in chính xác tại <strong>Dòng 3</strong> trên giấy Phái Quy Y (ngang 31cm, cao 22cm).
+                      </p>
+                    </div>
+                  )}
 
                   {/* Custom Slug Input */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-stone-50 p-4 rounded-xl border border-stone-200">

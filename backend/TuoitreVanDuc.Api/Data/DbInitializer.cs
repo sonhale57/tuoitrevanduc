@@ -52,6 +52,10 @@ namespace TuoitreVanDuc.Api.Data
                     BEGIN
                         ALTER TABLE [Events] ADD [Url] nvarchar(max) NULL;
                     END
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('DynamicForms') AND name = 'QuyYDate')
+                    BEGIN
+                        ALTER TABLE [DynamicForms] ADD [QuyYDate] nvarchar(max) NULL;
+                    END
                 ");
             }
             catch { }

@@ -36,6 +36,9 @@ if %errorlevel% neq 0 (
     exit /b %errorlevel%
 )
 
+echo [*] Signing published DLL for Smart App Control compatibility...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Select-Object -First 1; if ($cert) { Set-AuthenticodeSignature -FilePath '%RELEASE_DIR%\backend\TuoitreVanDuc.Api.dll' -Certificate $cert | Out-Null }"
+
 echo.
 echo [*] STEP 3: Integrating Frontend into Backend wwwroot (All-in-One)...
 if not exist "%RELEASE_DIR%\backend\wwwroot" mkdir "%RELEASE_DIR%\backend\wwwroot"

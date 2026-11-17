@@ -8,9 +8,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { 
-  ArrowLeft, Search, Download, Trash2, Check, X, ShieldAlert, FileSpreadsheet, RefreshCw, BookOpen, Edit3, Edit2, Sparkles, Loader2
+  ArrowLeft, Search, Download, Trash2, Check, X, ShieldAlert, FileSpreadsheet, RefreshCw, BookOpen, Edit3, Edit2, Sparkles, Loader2, Printer
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { QuyYPrintModal } from "@/components/admin/QuyYPrintModal";
 
 const isFemaleGender = (gender?: string) => {
   if (!gender) return false;
@@ -78,6 +79,15 @@ export const DynamicFormSubmissionsView: React.FC = () => {
   // State for Full Edit Submission Modal
   const [editingSubmission, setEditingSubmission] = useState<any | null>(null);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
+
+  // State for Quy Y Certificate Print Modal
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [printTargetSubmissionId, setPrintTargetSubmissionId] = useState<string | null>(null);
+
+  const handleOpenPrintModal = (submissionId?: string) => {
+    setPrintTargetSubmissionId(submissionId || null);
+    setIsPrintModalOpen(true);
+  };
 
   const showToast = (message: string, type: "success" | "error" = "success") => {
     setToast({ message, type });
@@ -337,6 +347,17 @@ export const DynamicFormSubmissionsView: React.FC = () => {
               </Button>
             )}
 
+            {form?.formCategory === "QuyY" && (
+              <Button
+                onClick={() => handleOpenPrintModal()}
+                className="bg-sky-600 hover:bg-sky-700 text-white flex items-center gap-1.5 text-xs font-bold rounded-xl h-9 px-3.5 shadow-xs"
+                title="In phái Quy Y khổ 31cm × 22cm"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>In phái Quy Y</span>
+              </Button>
+            )}
+
             <Button
               variant="outline"
               size="sm"
@@ -456,6 +477,15 @@ export const DynamicFormSubmissionsView: React.FC = () => {
 
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">
+                            {isQuyY && (
+                              <button
+                                onClick={() => handleOpenPrintModal(sub.id)}
+                                className="p-1.5 text-sky-600 hover:text-sky-700 hover:bg-sky-50 rounded-md"
+                                title="In phái Quy Y cho người này"
+                              >
+                                <Printer className="h-4 w-4" />
+                              </button>
+                            )}
                             {canUpdate && (
                               <button
                                 onClick={() => setEditingSubmission({ ...sub })}
@@ -838,6 +868,16 @@ export const DynamicFormSubmissionsView: React.FC = () => {
         cancelText="Hủy Bỏ"
         loading={deleteModal.loading}
         variant="destructive"
+      />
+
+      {/* Quy Y Certificate Print Modal */}
+      <QuyYPrintModal
+        isOpen={isPrintModalOpen}
+        onClose={() => setIsPrintModalOpen(false)}
+        form={form}
+        submissions={submissions}
+        selectedSubmissionId={printTargetSubmissionId}
+        dharmaSuffixes={dharmaSuffixes}
       />
     </div>
   );
