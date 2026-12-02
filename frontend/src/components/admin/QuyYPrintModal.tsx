@@ -205,23 +205,34 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
         return `
           <div class="cert-page">
             <div class="content-box">
-              <div class="line-1">
-                <span>Nay đệ tử:</span>
-                <span class="tab"></span>
-                <span class="bold">${fullName}</span>
-                <span class="tab"></span>
-                <span>${ageText}</span>
-                <span class="tab"></span>
-                <span>Pháp danh: <strong class="bold">${dharmaName}</strong></span>
-              </div>
-              <div class="line-2">
-                <span>Ngụ tại:</span>
-                <span class="tab"></span>
-                <span>${address}</span>
-              </div>
-              <div class="line-3">
-                <span>${line3Text}</span>
-              </div>
+              <table class="certificate-lines">
+                <colgroup>
+                  <col class="label-column" />
+                  <col />
+                </colgroup>
+                <tbody>
+                  <tr class="line-1">
+                    <td>Nay đệ tử:</td>
+                    <td>
+                      <span class="bold">${fullName}</span>
+                      <span class="tab"></span>
+                      <span>${ageText}</span>
+                      <span class="tab"></span>
+                      <span>Pháp danh: <strong class="bold">${dharmaName}</strong></span>
+                    </td>
+                  </tr>
+                  <tr class="line-2">
+                    <td>Ngụ tại:</td>
+                    <td>${address}</td>
+                  </tr>
+                  <tr class="line-spacer" aria-hidden="true">
+                    <td colspan="2"></td>
+                  </tr>
+                  <tr class="line-3">
+                    <td colspan="2">${line3Text}</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
         `;
@@ -282,18 +293,29 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
             font-size: ${fontSizePt}pt;
             line-height: 1.6;
           }
-          .line-1 {
-            display: block;
+          .certificate-lines {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+          }
+          .certificate-lines td {
+            padding: 0;
+            vertical-align: top;
+          }
+          .label-column {
+            width: 3cm;
+          }
+          .line-1 td,
+          .line-2 td {
             white-space: nowrap;
           }
-          .line-2 {
-            display: block;
-            margin-top: 0.15cm;
-            white-space: nowrap;
+          .line-2 td {
+            padding-top: 0.15cm;
           }
-          .line-3 {
-            display: block;
-            margin-top: ${gapLine23Cm}cm;
+          .line-spacer {
+            height: ${gapLine23Cm}cm;
+          }
+          .line-3 td {
             white-space: nowrap;
           }
           .tab {
@@ -506,10 +528,10 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
                   <span className="text-[10px] text-stone-400">Yêu cầu chuẩn: 10.5 cm</span>
                 </div>
 
-                {/* Gap line 2 -> line 3 */}
+                {/* Gap before line 3 */}
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-stone-600">Khoảng cách dòng (cm):</span>
+                    <span className="text-stone-600">Khoảng trống trước dòng ngày (cm):</span>
                   </div>
                   <Input
                     type="number"
@@ -606,33 +628,36 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
                     lineHeight: 1.5,
                   }}
                 >
-                  {/* Dòng 1 */}
-                  <div className="whitespace-nowrap flex items-baseline">
-                    <span className="text-stone-800">Nay đệ tử:</span>
-                    <span style={{ display: "inline-block", width: `${tabWidthCm * 1.5}rem` }}></span>
-                    <span className="font-bold text-neutral-900 tracking-wide">{previewFullName}</span>
-                    <span style={{ display: "inline-block", width: `${tabWidthCm * 1.5}rem` }}></span>
-                    <span className="text-stone-800">{previewAgeText}</span>
-                    <span style={{ display: "inline-block", width: `${tabWidthCm * 1.5}rem` }}></span>
-                    <span className="text-stone-800">
-                      pháp danh: <strong className="font-bold text-amber-900">{previewDharmaName}</strong>
-                    </span>
-                  </div>
-
-                  {/* Dòng 2 */}
-                  <div className="whitespace-nowrap flex items-baseline mt-1">
-                    <span className="text-stone-800">Ngụ tại:</span>
-                    <span style={{ display: "inline-block", width: `${tabWidthCm * 1.5}rem` }}></span>
-                    <span className="text-neutral-900">{previewAddress}</span>
-                  </div>
-
-                  {/* Dòng 3 (Cách dòng 1cm) */}
-                  <div
-                    className="whitespace-nowrap text-stone-800"
-                    style={{ marginTop: `${gapLine23Cm * 1.4}rem` }}
-                  >
-                    <span>{previewLine3}</span>
-                  </div>
+                  <table className="w-full table-fixed border-collapse text-left">
+                    <colgroup>
+                      <col style={{ width: "11%" }} />
+                      <col />
+                    </colgroup>
+                    <tbody>
+                      <tr className="whitespace-nowrap">
+                        <td className="p-0 align-top text-stone-800">Nay đệ tử:</td>
+                        <td className="p-0 align-top">
+                          <span className="font-bold tracking-wide text-neutral-900">{previewFullName}</span>
+                          <span style={{ display: "inline-block", width: `${tabWidthCm * 1.5}rem` }}></span>
+                          <span className="text-stone-800">{previewAgeText}</span>
+                          <span style={{ display: "inline-block", width: `${tabWidthCm * 1.5}rem` }}></span>
+                          <span className="text-stone-800">
+                            pháp danh: <strong className="font-bold text-amber-900">{previewDharmaName}</strong>
+                          </span>
+                        </td>
+                      </tr>
+                      <tr className="whitespace-nowrap">
+                        <td className="p-0 pt-1 align-top text-stone-800">Ngụ tại:</td>
+                        <td className="p-0 pt-1 align-top text-neutral-900">{previewAddress}</td>
+                      </tr>
+                      <tr aria-hidden="true" style={{ height: `${gapLine23Cm * 1.4}rem` }}>
+                        <td colSpan={2} className="p-0"></td>
+                      </tr>
+                      <tr className="whitespace-nowrap text-stone-800">
+                        <td colSpan={2} className="p-0 align-top">{previewLine3}</td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
 
                 {/* Watermark indication */}
