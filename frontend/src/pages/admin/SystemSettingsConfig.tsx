@@ -189,7 +189,7 @@ export const SystemSettingsConfig: React.FC = () => {
   return (
     <div className="flex-1 min-h-0 overflow-y-auto font-sans space-y-4 pr-1 pb-6">
       {/* Top Action bar */}
-      <div className="flex items-center justify-between bg-white p-3 rounded-2xl border border-stone-200 shadow-xs">
+      <div className="flex items-center justify-between bg-white p-3 rounded-lg border border-stone-200 shadow-xs">
         <div className="flex items-center gap-2">
           <Settings2 className="h-4 w-4 text-emerald-600" />
           <span className="text-sm font-bold text-stone-900">Thiết Lập Hệ Thống</span>
@@ -201,7 +201,7 @@ export const SystemSettingsConfig: React.FC = () => {
             size="sm"
             onClick={loadSettings}
             disabled={loading}
-            className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl flex items-center gap-1.5 shadow-xs"
+            className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-lg flex items-center gap-1.5 shadow-xs"
           >
             <Loader2 className={`h-3.5 w-3.5 ${loading ? "animate-spin text-emerald-600" : "text-stone-500"}`} />
             <span className="hidden sm:inline">Tải lại</span>
@@ -209,7 +209,7 @@ export const SystemSettingsConfig: React.FC = () => {
           <Button
             onClick={handleSave}
             disabled={saving}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl h-9 px-4 flex items-center gap-1.5 shadow-xs"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg h-9 px-4 flex items-center gap-1.5 shadow-xs"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             <span>Lưu cấu hình</span>
@@ -219,7 +219,7 @@ export const SystemSettingsConfig: React.FC = () => {
 
       <div className="grid gap-5 md:grid-cols-2">
         {/* Menu Configuration */}
-        <div className="rounded-xl border bg-white p-6 shadow-sm">
+        <div className="rounded-lg border bg-white p-6 shadow-sm">
           <div className="mb-4 flex items-center gap-2 font-semibold text-lg text-neutral-800">
             <Layout className="h-5 w-5 text-primary" />
             Cấu hình Menu (Thanh điều hướng)
@@ -253,7 +253,7 @@ export const SystemSettingsConfig: React.FC = () => {
         </div>
 
         {/* Visual Settings */}
-        <div className="rounded-xl border bg-white p-6 shadow-sm">
+        <div className="rounded-lg border bg-white p-6 shadow-sm">
           <div className="mb-4 flex items-center gap-2 font-semibold text-lg text-neutral-800">
             <ImageIcon className="h-5 w-5 text-primary" />
             Hình ảnh & Giao diện
@@ -336,7 +336,7 @@ export const SystemSettingsConfig: React.FC = () => {
         </div>
 
          {/* Header Logo, Site Icon & Social Links */}
-        <div className="rounded-xl border bg-white p-6 shadow-sm md:col-span-2">
+        <div className="rounded-lg border bg-white p-6 shadow-sm md:col-span-2">
           <div className="mb-4 flex items-center gap-2 font-semibold text-lg text-neutral-800">
             <Share2 className="h-5 w-5 text-primary" />
             Header & Mạng xã hội
@@ -418,7 +418,7 @@ export const SystemSettingsConfig: React.FC = () => {
         </div>
 
         {/* Contact Page Configuration */}
-        <div className="rounded-xl border bg-white p-6 shadow-sm md:col-span-2 space-y-4">
+        <div className="rounded-lg border bg-white p-6 shadow-sm md:col-span-2 space-y-4">
           <div className="flex items-center justify-between border-b pb-3">
             <div className="flex items-center gap-2 font-semibold text-lg text-neutral-800">
               <PhoneCall className="h-5 w-5 text-emerald-600" />
@@ -581,7 +581,7 @@ export const SystemSettingsConfig: React.FC = () => {
                 {faqList.map((faq, idx) => (
                   <div
                     key={idx}
-                    className="p-4 rounded-xl border border-neutral-200 bg-stone-50/50 hover:bg-stone-50 transition-colors space-y-3 relative group"
+                    className="p-4 rounded-lg border border-neutral-200 bg-stone-50/50 hover:bg-stone-50 transition-colors space-y-3 relative group"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2">
@@ -642,7 +642,7 @@ export const SystemSettingsConfig: React.FC = () => {
                 ))}
 
                 {faqList.length === 0 && (
-                  <div className="p-8 text-center border-2 border-dashed border-neutral-200 rounded-xl bg-white space-y-2">
+                  <div className="p-8 text-center border-2 border-dashed border-neutral-200 rounded-lg bg-white space-y-2">
                     <HelpCircle className="h-8 w-8 text-neutral-300 mx-auto" />
                     <p className="text-xs text-neutral-500 font-medium">Chưa có câu hỏi thường gặp nào.</p>
                     <Button
@@ -662,7 +662,7 @@ export const SystemSettingsConfig: React.FC = () => {
         </div>
 
          {/* Footer & Contact */}
-        <div className="rounded-xl border bg-white p-6 shadow-sm md:col-span-2">
+        <div className="rounded-lg border bg-white p-6 shadow-sm md:col-span-2">
           <div className="mb-4 flex items-center gap-2 font-semibold text-lg text-neutral-800">
             <MessageSquare className="h-5 w-5 text-primary" />
             Footer & Thông tin liên hệ

@@ -22,7 +22,7 @@ export const AdminTabs: React.FC<AdminTabsProps> = ({
 }) => {
   return (
     <div
-      className={`inline-flex p-1 bg-stone-100/90 rounded-xl border border-stone-200/70 gap-1 overflow-x-auto max-w-full shrink-0 ${className}`}
+      className={`inline-flex p-1 bg-stone-100/90 rounded-lg border border-stone-200/70 gap-1 overflow-x-auto max-w-full shrink-0 ${className}`}
     >
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab;

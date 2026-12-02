@@ -551,7 +551,7 @@ export const RetreatGroupDivision: React.FC = () => {
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* TOP CONTROLS BAR: SELECT KHÓA TU + NHẬP SỐ LƯỢNG GIA ĐÌNH + NÚT CHIA */}
-      <Card className="border border-stone-200 bg-white shadow-xs rounded-2xl overflow-visible">
+      <Card className="border border-stone-200 bg-white shadow-xs rounded-lg overflow-visible">
         <CardContent className="p-3.5 sm:p-4">
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
             {/* SELECT KHÓA TU */}
@@ -572,7 +572,7 @@ export const RetreatGroupDivision: React.FC = () => {
                 id="group-select-retreat"
                 value={selectedRetreatId || ""}
                 onChange={(e) => setSelectedRetreatId(e.target.value)}
-                className="w-full h-9 px-3 border border-stone-300 rounded-xl text-xs font-bold text-stone-850 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 shadow-xs cursor-pointer"
+                className="w-full h-9 px-3 border border-stone-300 rounded-lg text-xs font-bold text-stone-850 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 shadow-xs cursor-pointer"
               >
                 {loadingRetreats ? (
                   <option value="">Đang tải các khóa tu...</option>
@@ -600,7 +600,7 @@ export const RetreatGroupDivision: React.FC = () => {
                 max={50}
                 value={numGroups}
                 onChange={(e) => setNumGroups(Math.max(1, parseInt(e.target.value) || 1))}
-                className="h-9 text-xs font-bold bg-white border-stone-300 rounded-xl"
+                className="h-9 text-xs font-bold bg-white border-stone-300 rounded-lg"
               />
             </div>
 
@@ -611,7 +611,7 @@ export const RetreatGroupDivision: React.FC = () => {
                   <Button
                     type="button"
                     onClick={() => runAutoGroupingAlgorithm(numGroups)}
-                    className="h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-xs flex items-center gap-1.5"
+                    className="h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-lg shadow-xs flex items-center gap-1.5"
                   >
                     <BrainCircuit className="h-4 w-4" /> CHIA GIA ĐÌNH
                   </Button>
@@ -621,7 +621,7 @@ export const RetreatGroupDivision: React.FC = () => {
                       type="button"
                       disabled={savingGroups}
                       onClick={handleSaveGroups}
-                      className="h-9 px-4 bg-stone-900 hover:bg-stone-800 text-white font-extrabold text-xs rounded-xl shadow-xs flex items-center gap-1.5"
+                      className="h-9 px-4 bg-stone-900 hover:bg-stone-800 text-white font-extrabold text-xs rounded-lg shadow-xs flex items-center gap-1.5"
                     >
                       {savingGroups ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                       LƯU DANH SÁCH
@@ -644,7 +644,7 @@ export const RetreatGroupDivision: React.FC = () => {
       ) : !isDivided || familyGroups.length === 0 ? (
         <Card className="border border-dashed border-stone-300 bg-stone-50/50 p-12 text-center">
           <div className="flex flex-col items-center justify-center space-y-3">
-            <div className="p-4 bg-emerald-100/70 rounded-2xl text-emerald-700">
+            <div className="p-4 bg-emerald-100/70 rounded-lg text-emerald-700">
               <Users className="h-8 w-8" />
             </div>
             <h3 className="font-bold text-base text-stone-800">Chưa Phân Chia Gia Đình</h3>
@@ -656,7 +656,7 @@ export const RetreatGroupDivision: React.FC = () => {
       ) : (
         <div className="space-y-4">
           {/* Header Bar: Số lượng tham gia X tu sinh (chia Y gia đình); + Imbalance warning + Nút Export Excel + Search */}
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-white p-3 rounded-xl border border-stone-200 gap-3">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-white p-3 rounded-lg border border-stone-200 gap-3">
             <div className="flex items-center gap-2.5 flex-wrap">
               <span className="text-xs font-bold text-stone-800">
                 Số lượng tham gia {checkedInParticipants.length} tu sinh (chia {familyGroups.length} gia đình);
@@ -677,7 +677,7 @@ export const RetreatGroupDivision: React.FC = () => {
                 type="button"
                 variant="outline"
                 onClick={handleExportExcel}
-                className="h-8 text-xs font-bold border-emerald-300 text-emerald-800 hover:bg-emerald-50 bg-emerald-50/50 rounded-xl flex items-center gap-1.5 shrink-0 shadow-sm"
+                className="h-8 text-xs font-bold border-emerald-300 text-emerald-800 hover:bg-emerald-50 bg-emerald-50/50 rounded-lg flex items-center gap-1.5 shrink-0 shadow-sm"
               >
                 <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" /> Xuất file Excel
               </Button>
@@ -849,8 +849,8 @@ export const RetreatGroupDivision: React.FC = () => {
 
       {/* MANUAL TRANSFER MODAL */}
       {movingParticipant && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 animate-in fade-in zoom-in duration-150">
+        <div className="fixed inset-0 !mt-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg max-w-md w-full p-5 shadow-2xl space-y-4 animate-in fade-in zoom-in duration-150">
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <h3 className="font-bold text-base text-stone-900 flex items-center gap-2">
                 <ArrowRightLeft className="h-5 w-5 text-emerald-600" /> Chuyển Gia Đình Thủ Công
@@ -860,7 +860,7 @@ export const RetreatGroupDivision: React.FC = () => {
               </button>
             </div>
 
-            <div className="bg-emerald-50 p-3.5 rounded-xl border border-emerald-200 text-xs space-y-1">
+            <div className="bg-emerald-50 p-3.5 rounded-lg border border-emerald-200 text-xs space-y-1">
               <p className="font-bold text-stone-900">
                 STT #{movingParticipant.registrationNumber} - {movingParticipant.member?.fullName || movingParticipant.fullName}
               </p>
@@ -874,7 +874,7 @@ export const RetreatGroupDivision: React.FC = () => {
               <select
                 value={targetGroupNumber}
                 onChange={(e) => setTargetGroupNumber(parseInt(e.target.value))}
-                className="w-full h-10 px-3 border border-stone-300 rounded-xl text-xs font-bold bg-white text-stone-900"
+                className="w-full h-10 px-3 border border-stone-300 rounded-lg text-xs font-bold bg-white text-stone-900"
               >
                 {familyGroups.map((g) => (
                   <option key={g.groupNumber} value={g.groupNumber}>

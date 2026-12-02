@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { api } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/admin/DataTable";
+import { RowActionMenu } from "@/components/admin/RowActionMenu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Folder, Trash2, Edit2, Loader2, Plus } from "lucide-react";
@@ -125,7 +126,7 @@ export const CategoryManagement: React.FC = () => {
       <div className={`flex-1 min-h-0 overflow-hidden ${canManage ? "grid grid-cols-1 lg:grid-cols-3 gap-5" : "grid grid-cols-1"}`}>
         {/* Category Form */}
         {canManage && (
-          <Card className="border border-stone-200 bg-white shadow-sm rounded-2xl h-fit">
+          <Card className="border border-stone-200 bg-white shadow-sm rounded-lg h-fit">
             <CardHeader className="pb-3 border-b border-stone-100">
               <CardTitle className="font-heading text-base font-bold text-stone-900 flex items-center gap-2">
                 <Folder className="h-4 w-4 text-emerald-600" />
@@ -145,7 +146,7 @@ export const CategoryManagement: React.FC = () => {
                     value={name}
                     onChange={handleNameChange}
                     required
-                    className="text-xs h-10 rounded-xl border-stone-300 font-semibold"
+                    className="text-xs h-10 rounded-lg border-stone-300 font-semibold"
                   />
                 </div>
 
@@ -157,7 +158,7 @@ export const CategoryManagement: React.FC = () => {
                     value={slug}
                     onChange={(e) => setSlug(e.target.value)}
                     required
-                    className="text-xs h-10 rounded-xl border-stone-300"
+                    className="text-xs h-10 rounded-lg border-stone-300"
                   />
                 </div>
 
@@ -169,7 +170,7 @@ export const CategoryManagement: React.FC = () => {
                     placeholder="Mô tả tóm tắt về danh mục..."
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    className="w-full p-3 border border-stone-300 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                    className="w-full p-3 border border-stone-300 rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
                   />
                 </div>
 
@@ -180,7 +181,7 @@ export const CategoryManagement: React.FC = () => {
                     type="number"
                     value={displayOrder}
                     onChange={(e) => setDisplayOrder(parseInt(e.target.value) || 0)}
-                    className="text-xs h-10 rounded-xl border-stone-300 font-semibold"
+                    className="text-xs h-10 rounded-lg border-stone-300 font-semibold"
                   />
                 </div>
 
@@ -188,14 +189,14 @@ export const CategoryManagement: React.FC = () => {
                   <Button
                     type="submit"
                     disabled={submitting}
-                    className="flex-1 h-10 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm flex items-center justify-center gap-1.5"
+                    className="flex-1 h-10 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg shadow-sm flex items-center justify-center gap-1.5"
                   >
                     {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : editingId ? <Edit2 className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
                     <span>{editingId ? "Cập Nhật" : "Thêm Danh Mục"}</span>
                   </Button>
 
                   {editingId && (
-                    <Button type="button" variant="outline" onClick={resetForm} className="h-10 text-xs font-bold border-stone-300 rounded-xl">
+                    <Button type="button" variant="outline" onClick={resetForm} className="h-10 text-xs font-bold border-stone-300 rounded-lg">
                       Hủy
                     </Button>
                   )}
@@ -206,66 +207,74 @@ export const CategoryManagement: React.FC = () => {
         )}
 
         {/* Category Table - Fixed Thead & Padding */}
-        <Card className={`border border-stone-200 bg-white shadow-md rounded-2xl flex flex-col min-h-0 overflow-hidden ${canManage ? "lg:col-span-2" : "col-span-1"}`}>
+        <Card className={`border border-stone-200 bg-white shadow-md rounded-lg flex flex-col min-h-0 overflow-hidden ${canManage ? "lg:col-span-2" : "col-span-1"}`}>
           <CardHeader className="bg-stone-50/70 border-b border-stone-200 p-4 shrink-0">
             <CardTitle className="text-base font-bold text-stone-900 flex items-center justify-between">
               <span>Danh Sách Danh Mục ({categories.length})</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-4 flex-1 min-h-0 overflow-hidden">
-            {loading ? (
-              <div className="p-12 text-center text-stone-400 text-xs">
-                <Loader2 className="h-6 w-6 animate-spin mx-auto mb-2 text-emerald-600" /> Đang tải danh sách danh mục...
-              </div>
-            ) : categories.length === 0 ? (
-              <div className="p-12 text-center text-stone-400 text-xs">Chưa có danh mục nào được khởi tạo.</div>
-            ) : (
-              <div className="h-full overflow-y-auto border border-stone-200 rounded-xl relative">
-                <Table>
-                  <TableHeader className="sticky top-0 bg-stone-100/95 z-20 border-b border-stone-200 shadow-xs">
-                    <TableRow className="h-10">
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Tên danh mục</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Slug</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Mô tả</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center w-20">Thứ tự</TableHead>
-                      {canManage && <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-right w-24">Thao tác</TableHead>}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {categories.map((item) => (
-                      <TableRow key={item.id} className="hover:bg-emerald-50/40 text-xs transition-colors border-b border-stone-100">
-                        <TableCell className="font-bold text-stone-900">{item.name}</TableCell>
-                        <TableCell className="text-stone-500 text-[11px]">{item.slug}</TableCell>
-                        <TableCell className="text-stone-600 max-w-[200px] truncate">{item.description || "—"}</TableCell>
-                        <TableCell className="text-center font-bold text-stone-700">{item.displayOrder}</TableCell>
-                        {canManage && (
-                          <TableCell className="text-right">
-                            <div className="flex gap-1 justify-end">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleEdit(item)}
-                                className="h-7 px-2 bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 rounded-lg text-xs font-bold"
-                              >
-                                <Edit2 className="h-3 w-3 mr-1" /> Sửa
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setDeletingCategory(item)}
-                                className="h-7 px-2 bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 rounded-lg text-xs font-bold"
-                              >
-                                <Trash2 className="h-3 w-3 mr-1" /> Xóa
-                              </Button>
-                            </div>
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
+          <CardContent className="p-4 flex-1 min-h-0 flex flex-col overflow-hidden">
+            <DataTable
+              data={categories}
+              loading={loading}
+              loadingMessage="Đang tải danh sách danh mục..."
+              emptyMessage="Chưa có danh mục nào được khởi tạo."
+              rowKey={(item) => item.id}
+              columns={[
+                {
+                  key: "name",
+                  header: "Tên danh mục",
+                  cellClassName: "font-bold text-stone-900",
+                  render: (item) => item.name,
+                },
+                {
+                  key: "slug",
+                  header: "Slug",
+                  cellClassName: "text-stone-500 text-[11px]",
+                  render: (item) => item.slug,
+                },
+                {
+                  key: "description",
+                  header: "Mô tả",
+                  cellClassName: "text-stone-600 max-w-[200px] truncate",
+                  render: (item) => item.description || "—",
+                },
+                {
+                  key: "displayOrder",
+                  header: "Thứ tự",
+                  headerClassName: "text-center w-20",
+                  cellClassName: "text-center font-bold text-stone-700",
+                  render: (item) => item.displayOrder,
+                },
+                ...(canManage
+                  ? [
+                      {
+                        key: "actions",
+                        header: "Thao tác",
+                        headerClassName: "text-right w-20",
+                        cellClassName: "text-right",
+                        render: (item: any) => (
+                          <RowActionMenu
+                            actions={[
+                              {
+                                label: "Sửa",
+                                icon: <Edit2 className="h-3.5 w-3.5" />,
+                                onClick: () => handleEdit(item),
+                              },
+                              {
+                                label: "Xóa",
+                                icon: <Trash2 className="h-3.5 w-3.5" />,
+                                variant: "danger",
+                                onClick: () => setDeletingCategory(item),
+                              },
+                            ]}
+                          />
+                        ),
+                      } satisfies DataTableColumn<any>,
+                    ]
+                  : []),
+              ]}
+            />
           </CardContent>
         </Card>
       </div>

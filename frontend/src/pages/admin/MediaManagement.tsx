@@ -122,8 +122,8 @@ export const MediaManagement: React.FC = () => {
 
       {/* Confirm Dialog */}
       {confirmDialog?.isOpen && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 animate-in fade-in duration-200 p-4">
-          <Card className="w-full max-w-sm bg-white border border-stone-200 shadow-xl p-5 rounded-2xl">
+        <div className="fixed inset-0 !mt-0 bg-black/40 flex items-center justify-center z-50 animate-in fade-in duration-200 p-4">
+          <Card className="w-full max-w-sm bg-white border border-stone-200 shadow-xl p-5 rounded-lg">
             <CardHeader className="p-0 pb-3">
               <CardTitle className="text-base font-bold text-neutral-800 flex items-center gap-2">
                 <AlertCircle className="h-5 w-5 text-rose-500" /> Xác nhận xóa ảnh
@@ -133,8 +133,8 @@ export const MediaManagement: React.FC = () => {
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0 pt-4 flex justify-end gap-2">
-              <Button size="sm" variant="outline" className="rounded-xl h-9 text-xs font-bold" onClick={() => setConfirmDialog(null)}>Hủy</Button>
-              <Button size="sm" className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl h-9 text-xs font-bold shadow-xs" onClick={() => {
+              <Button size="sm" variant="outline" className="rounded-lg h-9 text-xs font-bold" onClick={() => setConfirmDialog(null)}>Hủy</Button>
+              <Button size="sm" className="bg-rose-600 hover:bg-rose-700 text-white rounded-lg h-9 text-xs font-bold shadow-xs" onClick={() => {
                 confirmDialog.onConfirm();
                 setConfirmDialog(null);
               }}>Xác nhận</Button>
@@ -146,10 +146,10 @@ export const MediaManagement: React.FC = () => {
       {/* Image Preview Modal */}
       {previewImage && (
         <div
-          className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 animate-in fade-in duration-200 p-4 cursor-zoom-out"
+          className="fixed inset-0 !mt-0 bg-black/70 flex items-center justify-center z-50 animate-in fade-in duration-200 p-4 cursor-zoom-out"
           onClick={() => setPreviewImage(null)}
         >
-          <div className="relative max-w-3xl max-h-[85vh] overflow-hidden rounded-2xl border border-white/10 shadow-2xl bg-stone-900">
+          <div className="relative max-w-3xl max-h-[85vh] overflow-hidden rounded-lg border border-white/10 shadow-2xl bg-stone-900">
             <img src={previewImage} alt="Preview" className="w-full h-full object-contain" />
             <button
               onClick={() => setPreviewImage(null)}
@@ -161,7 +161,7 @@ export const MediaManagement: React.FC = () => {
         </div>
       )}
 
-      <Card className="border border-stone-200 bg-white flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs rounded-2xl">
+      <Card className="border border-stone-200 bg-white flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs rounded-lg">
         {/* Tab Buttons & Upload bar */}
         <div className="shrink-0 bg-stone-50/70 border-b border-stone-200 p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <AdminTabs
@@ -181,7 +181,7 @@ export const MediaManagement: React.FC = () => {
               size="sm"
               onClick={() => fetchMedia(activeTab)}
               disabled={loading}
-              className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl flex items-center gap-1.5 shadow-xs shrink-0"
+              className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-lg flex items-center gap-1.5 shadow-xs shrink-0"
             >
               <Loader2 className={`h-3.5 w-3.5 ${loading ? "animate-spin text-emerald-600" : "text-stone-500"}`} />
               <span className="hidden sm:inline">Tải lại</span>
@@ -198,7 +198,7 @@ export const MediaManagement: React.FC = () => {
                 <Button
                   type="button"
                   onClick={() => document.getElementById("main-media-file")?.click()}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl h-9 px-3.5 flex items-center gap-1.5 shadow-xs shrink-0"
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg h-9 px-3.5 flex items-center gap-1.5 shadow-xs shrink-0"
                   disabled={uploading}
                 >
                   {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
@@ -215,7 +215,7 @@ export const MediaManagement: React.FC = () => {
               Đang tải danh sách media...
             </div>
           ) : mediaList.length === 0 ? (
-            <div className="text-center py-20 border border-dashed rounded-xl bg-white text-stone-400 flex flex-col items-center justify-center gap-3 h-full">
+            <div className="text-center py-20 border border-dashed rounded-lg bg-white text-stone-400 flex flex-col items-center justify-center gap-3 h-full">
               <Folder className="h-10 w-10 text-stone-300" />
               <span>Chưa có hình ảnh nào trong danh mục này.</span>
             </div>
@@ -224,7 +224,7 @@ export const MediaManagement: React.FC = () => {
               {mediaList.map((media, idx) => (
                 <div
                   key={idx}
-                  className="group bg-white border border-stone-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+                  className="group bg-white border border-stone-200 rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
                 >
                   {/* Aspect ratio 16:9 box */}
                   <div className="relative aspect-video bg-stone-100 overflow-hidden shrink-0 border-b">

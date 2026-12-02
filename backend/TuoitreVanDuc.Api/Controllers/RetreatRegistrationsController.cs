@@ -34,6 +34,16 @@ namespace TuoitreVanDuc.Api.Controllers
                 var retreat = await _context.Retreats.FindAsync(retreatId);
                 if (retreat == null) return NotFound(new { message = "Không tìm thấy khóa tu." });
 
+                if (!retreat.IsActive)
+                {
+                    return BadRequest(new { message = "Khóa tu này hiện đang đóng đăng ký." });
+                }
+
+                if (retreat.StartDate <= DateTime.UtcNow)
+                {
+                    return BadRequest(new { message = "Khóa tu đã bắt đầu hoặc đã kết thúc, không còn mở đăng ký." });
+                }
+
                 // Check capacity limit
                 var activeRegistrationsCount = await _context.RetreatRegistrations
                     .CountAsync(rr => rr.RetreatId == retreatId && rr.Status != "Cancelled");
@@ -176,6 +186,52 @@ namespace TuoitreVanDuc.Api.Controllers
                 .ToListAsync();
 
             return Ok(members);
+        }
+
+        [HttpPut("members/{id}")]
+        public async Task<ActionResult> UpdateMember(Guid id, [FromBody] UpdateMemberDto dto)
+        {
+            if (!await HasPermissionAsync("update"))
+            {
+                return Forbid();
+            }
+
+            var member = await _context.Members.FindAsync(id);
+            if (member == null) return NotFound(new { message = "Không tìm thấy tu sinh." });
+
+            if (!string.IsNullOrWhiteSpace(dto.IdentityCard) && dto.IdentityCard != member.IdentityCard)
+            {
+                var duplicate = await _context.Members.AnyAsync(m => m.IdentityCard == dto.IdentityCard && m.Id != id);
+                if (duplicate)
+                {
+                    return BadRequest(new { message = "Số CCCD này đã tồn tại ở tu sinh khác." });
+                }
+            }
+
+            member.FullName = dto.FullName?.Trim() ?? member.FullName;
+            member.DharmaName = dto.DharmaName?.Trim();
+            member.PhoneNumber = dto.PhoneNumber?.Trim() ?? member.PhoneNumber;
+            member.EmergencyPhone = dto.EmergencyPhone?.Trim();
+            member.IdentityCard = dto.IdentityCard?.Trim() ?? member.IdentityCard;
+            member.Gender = dto.Gender ?? member.Gender;
+            if (dto.BirthYear.HasValue)
+            {
+                member.BirthYear = dto.BirthYear.Value;
+            }
+
+            await _context.SaveChangesAsync();
+            return Ok(new { message = "Cập nhật thông tin tu sinh thành công." });
+        }
+
+        public class UpdateMemberDto
+        {
+            public string FullName { get; set; } = string.Empty;
+            public string? DharmaName { get; set; }
+            public string PhoneNumber { get; set; } = string.Empty;
+            public string? EmergencyPhone { get; set; }
+            public string IdentityCard { get; set; } = string.Empty;
+            public string? Gender { get; set; }
+            public int? BirthYear { get; set; }
         }
 
         private async Task<bool> HasPermissionAsync(string action)

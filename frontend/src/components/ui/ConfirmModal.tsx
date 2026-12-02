@@ -51,20 +51,20 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
 
   return ReactDOM.createPortal(
     <div
-      className="fixed inset-0 z-[99999] bg-stone-950/70 backdrop-blur-xs flex justify-center items-start pt-14 sm:pt-20 p-4 overflow-y-auto animate-in fade-in duration-150 font-sans"
+      className="fixed inset-0 !mt-0 z-[99999] bg-stone-950/70 backdrop-blur-xs flex justify-center items-start pt-14 sm:pt-20 p-4 overflow-y-auto animate-in fade-in duration-150 font-sans"
       onClick={() => {
         if (!loading) onClose();
       }}
     >
       <div
-        className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-stone-200 space-y-5 animate-in slide-in-from-top-6 duration-200"
+        className="bg-white rounded-lg max-w-md w-full p-6 shadow-2xl border border-stone-200 space-y-5 animate-in slide-in-from-top-6 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+              className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
                 isDestructive
                   ? "bg-rose-100 text-rose-600"
                   : variant === "warning"
@@ -95,7 +95,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
 
         {/* Item badge if provided */}
         {itemName && (
-          <div className="bg-stone-50 p-3 rounded-xl border border-stone-200 text-xs">
+          <div className="bg-stone-50 p-3 rounded-lg border border-stone-200 text-xs">
             <span className="text-stone-500 block text-[11px] mb-0.5">Đối tượng thao tác:</span>
             <span className="font-bold text-stone-850 break-words">{itemName}</span>
           </div>
@@ -108,7 +108,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             variant="outline"
             onClick={onClose}
             disabled={loading}
-            className="h-9 px-4 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl"
+            className="h-9 px-4 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-lg"
           >
             {cancelText}
           </Button>
@@ -117,7 +117,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             type="button"
             onClick={onConfirm}
             disabled={loading}
-            className={`h-9 px-4 text-xs font-bold text-white rounded-xl flex items-center gap-1.5 shadow-sm ${
+            className={`h-9 px-4 text-xs font-bold text-white rounded-lg flex items-center gap-1.5 shadow-sm ${
               isDestructive
                 ? "bg-rose-600 hover:bg-rose-700"
                 : variant === "warning"

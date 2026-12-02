@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { RowActionMenu } from "@/components/admin/RowActionMenu";
 import {
   Wallet,
   ArrowDownLeft,
@@ -409,7 +410,7 @@ export const FinanceManagement: React.FC = () => {
       {/* Toast Alert */}
       {toast && (
         <div
-          className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-xl shadow-lg border text-xs font-bold flex items-center gap-2 animate-in fade-in slide-in-from-top-3 ${toast.type === "success"
+          className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-lg shadow-lg border text-xs font-bold flex items-center gap-2 animate-in fade-in slide-in-from-top-3 ${toast.type === "success"
             ? "bg-emerald-50 text-emerald-800 border-emerald-200"
             : toast.type === "error"
               ? "bg-rose-50 text-rose-800 border-rose-200"
@@ -421,10 +422,10 @@ export const FinanceManagement: React.FC = () => {
       )}
 
       {/* ── TOP HEADER & ACTIONS BAR ── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-stone-200 shadow-xs">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-4 rounded-lg border border-stone-200 shadow-xs">
         <div>
           <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-emerald-100 text-emerald-800">
+            <div className="p-2 rounded-lg bg-emerald-100 text-emerald-800">
               <Wallet className="h-5 w-5" />
             </div>
             <div>
@@ -447,7 +448,7 @@ export const FinanceManagement: React.FC = () => {
             size="sm"
             onClick={() => loadData(true)}
             disabled={refreshing || loading}
-            className="h-8 px-3 text-xs font-semibold border-stone-300 text-stone-700 hover:bg-stone-50 rounded-xl flex items-center gap-1.5 shadow-2xs"
+            className="h-8 px-3 text-xs font-semibold border-stone-300 text-stone-700 hover:bg-stone-50 rounded-lg flex items-center gap-1.5 shadow-2xs"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin text-emerald-600" : "text-stone-500"}`} />
             <span>Làm mới</span>
@@ -458,7 +459,7 @@ export const FinanceManagement: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={handleOpenInitialBalance}
-              className="h-8 px-3 text-xs font-semibold border-stone-300 text-stone-700 hover:bg-stone-50 rounded-xl flex items-center gap-1.5 shadow-2xs"
+              className="h-8 px-3 text-xs font-semibold border-stone-300 text-stone-700 hover:bg-stone-50 rounded-lg flex items-center gap-1.5 shadow-2xs"
             >
               <Settings className="h-3.5 w-3.5 text-stone-500" />
               <span>Số dư ban đầu</span>
@@ -469,7 +470,7 @@ export const FinanceManagement: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={handleExportExcel}
-            className="h-8 px-3 text-xs font-semibold border-emerald-300 text-emerald-800 hover:bg-emerald-50 rounded-xl flex items-center gap-1.5 shadow-2xs"
+            className="h-8 px-3 text-xs font-semibold border-emerald-300 text-emerald-800 hover:bg-emerald-50 rounded-lg flex items-center gap-1.5 shadow-2xs"
           >
             <Download className="h-3.5 w-3.5 text-emerald-600" />
             <span>Xuất Excel</span>
@@ -480,7 +481,7 @@ export const FinanceManagement: React.FC = () => {
               <Button
                 size="sm"
                 onClick={() => handleOpenCreate("Income")}
-                className="h-8 px-3 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl flex items-center gap-1.5 shadow-xs"
+                className="h-8 px-3 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg flex items-center gap-1.5 shadow-xs"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Lập Phiếu Thu</span>
@@ -489,7 +490,7 @@ export const FinanceManagement: React.FC = () => {
               <Button
                 size="sm"
                 onClick={() => handleOpenCreate("Expense")}
-                className="h-8 px-3 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-xl flex items-center gap-1.5 shadow-xs"
+                className="h-8 px-3 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-lg flex items-center gap-1.5 shadow-xs"
               >
                 <Minus className="h-3.5 w-3.5" />
                 <span>Lập Phiếu Chi</span>
@@ -500,12 +501,12 @@ export const FinanceManagement: React.FC = () => {
       </div>
 
       {/* ── PERIOD SELECTOR & CALCULATION STRIP ── */}
-      <Card className="border border-stone-200 bg-white shadow-xs rounded-2xl overflow-hidden">
+      <Card className="border border-stone-200 bg-white shadow-xs rounded-lg overflow-hidden">
         <CardContent className="p-3.5 sm:p-4">
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
             {/* Filter mode and selectors */}
             <div className="flex items-center gap-3 flex-wrap">
-              <div className="flex bg-stone-100 p-1 rounded-xl">
+              <div className="flex bg-stone-100 p-1 rounded-lg">
                 <button
                   type="button"
                   onClick={() => setFilterMode("month")}
@@ -529,7 +530,7 @@ export const FinanceManagement: React.FC = () => {
                   <select
                     value={selectedMonth}
                     onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-                    className="h-8 px-2.5 bg-stone-50 border border-stone-300 rounded-xl text-xs font-bold text-stone-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="h-8 px-2.5 bg-stone-50 border border-stone-300 rounded-lg text-xs font-bold text-stone-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   >
                     {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((m) => (
                       <option key={m} value={m}>
@@ -540,7 +541,7 @@ export const FinanceManagement: React.FC = () => {
                   <select
                     value={selectedYear}
                     onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-                    className="h-8 px-2.5 bg-stone-50 border border-stone-300 rounded-xl text-xs font-bold text-stone-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="h-8 px-2.5 bg-stone-50 border border-stone-300 rounded-lg text-xs font-bold text-stone-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   >
                     {[2024, 2025, 2026, 2027, 2028].map((y) => (
                       <option key={y} value={y}>
@@ -557,7 +558,7 @@ export const FinanceManagement: React.FC = () => {
                       type="date"
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
-                      className="h-8 text-xs bg-stone-50 border-stone-300 rounded-xl w-36"
+                      className="h-8 text-xs bg-stone-50 border-stone-300 rounded-lg w-36"
                     />
                   </div>
                   <div className="flex items-center gap-1">
@@ -566,7 +567,7 @@ export const FinanceManagement: React.FC = () => {
                       type="date"
                       value={endDate}
                       onChange={(e) => setEndDate(e.target.value)}
-                      className="h-8 text-xs bg-stone-50 border-stone-300 rounded-xl w-36"
+                      className="h-8 text-xs bg-stone-50 border-stone-300 rounded-lg w-36"
                     />
                   </div>
                 </div>
@@ -579,13 +580,13 @@ export const FinanceManagement: React.FC = () => {
       {/* ── 4 PRIMARY FUND OVERVIEW CARDS ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Tổng Tồn Quỹ Cuối Kỳ */}
-        <Card className="border border-emerald-200 bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-xs rounded-2xl overflow-hidden">
+        <Card className="border border-emerald-200 bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-xs rounded-lg overflow-hidden">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs uppercase tracking-wider text-emerald-100">
                 Tồn Quỹ Cuối Kỳ
               </span>
-              <div className="p-2 rounded-xl bg-white/15 text-white">
+              <div className="p-2 rounded-lg bg-white/15 text-white">
                 <Wallet className="h-4 w-4" />
               </div>
             </div>
@@ -602,13 +603,13 @@ export const FinanceManagement: React.FC = () => {
         </Card>
 
         {/* Card 2: Quỹ Tiền Mặt */}
-        <Card className="border border-stone-200 bg-white shadow-xs rounded-2xl overflow-hidden hover:border-amber-300 transition-all">
+        <Card className="border border-stone-200 bg-white shadow-xs rounded-lg overflow-hidden hover:border-amber-300 transition-all">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs text-stone-500 uppercase tracking-wider">
                 Quỹ Tiền Mặt (Cash)
               </span>
-              <div className="p-2 rounded-xl bg-amber-50 text-amber-700 border border-amber-200">
+              <div className="p-2 rounded-lg bg-amber-50 text-amber-700 border border-amber-200">
                 <Banknote className="h-4 w-4" />
               </div>
             </div>
@@ -625,13 +626,13 @@ export const FinanceManagement: React.FC = () => {
         </Card>
 
         {/* Card 3: Quỹ Tài Khoản Ngân Hàng */}
-        <Card className="border border-stone-200 bg-white shadow-xs rounded-2xl overflow-hidden hover:border-sky-300 transition-all">
+        <Card className="border border-stone-200 bg-white shadow-xs rounded-lg overflow-hidden hover:border-sky-300 transition-all">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs text-stone-500 uppercase tracking-wider">
                 Tài Khoản / Chuyển Khoản
               </span>
-              <div className="p-2 rounded-xl bg-sky-50 text-sky-700 border border-sky-200">
+              <div className="p-2 rounded-lg bg-sky-50 text-sky-700 border border-sky-200">
                 <Building2 className="h-4 w-4" />
               </div>
             </div>
@@ -648,13 +649,13 @@ export const FinanceManagement: React.FC = () => {
         </Card>
 
         {/* Card 4: Dòng tiền thuần trong kỳ */}
-        <Card className="border border-stone-200 bg-white shadow-xs rounded-2xl overflow-hidden hover:border-emerald-300 transition-all">
+        <Card className="border border-stone-200 bg-white shadow-xs rounded-lg overflow-hidden hover:border-emerald-300 transition-all">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs text-stone-500 uppercase tracking-wider">
                 Dòng Tiền Thuần Trong Kỳ
               </span>
-              <div className={`p-2 rounded-xl border ${(summary?.periodActivity.netChange || 0) >= 0
+              <div className={`p-2 rounded-lg border ${(summary?.periodActivity.netChange || 0) >= 0
                 ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                 : "bg-rose-50 text-rose-700 border-rose-200"
                 }`}>
@@ -681,7 +682,7 @@ export const FinanceManagement: React.FC = () => {
       </div>
 
       {/* ── FILTER TABS & SEARCH BAR ── */}
-      <Card className="border border-stone-200 bg-white shadow-xs rounded-2xl overflow-hidden">
+      <Card className="border border-stone-200 bg-white shadow-xs rounded-lg overflow-hidden">
         <CardContent className="p-3 sm:p-4">
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
             {/* Filter Tabs */}
@@ -689,7 +690,7 @@ export const FinanceManagement: React.FC = () => {
               <button
                 type="button"
                 onClick={() => { setTypeFilter(""); setSourceFilter(""); }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${typeFilter === "" && sourceFilter === ""
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${typeFilter === "" && sourceFilter === ""
                   ? "bg-stone-900 text-white shadow-2xs"
                   : "bg-stone-100 text-stone-600 hover:bg-stone-200"
                   }`}
@@ -699,7 +700,7 @@ export const FinanceManagement: React.FC = () => {
               <button
                 type="button"
                 onClick={() => { setTypeFilter("Income"); setSourceFilter(""); }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 ${typeFilter === "Income" && sourceFilter === ""
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${typeFilter === "Income" && sourceFilter === ""
                   ? "bg-emerald-600 text-white shadow-2xs"
                   : "bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
                   }`}
@@ -709,7 +710,7 @@ export const FinanceManagement: React.FC = () => {
               <button
                 type="button"
                 onClick={() => { setTypeFilter("Expense"); setSourceFilter(""); }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 ${typeFilter === "Expense" && sourceFilter === ""
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${typeFilter === "Expense" && sourceFilter === ""
                   ? "bg-rose-600 text-white shadow-2xs"
                   : "bg-rose-50 text-rose-800 hover:bg-rose-100"
                   }`}
@@ -719,7 +720,7 @@ export const FinanceManagement: React.FC = () => {
               <button
                 type="button"
                 onClick={() => { setTypeFilter(""); setSourceFilter("RetreatRegistration"); }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 ${sourceFilter === "RetreatRegistration"
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${sourceFilter === "RetreatRegistration"
                   ? "bg-sky-600 text-white shadow-2xs"
                   : "bg-sky-50 text-sky-800 hover:bg-sky-100"
                   }`}
@@ -729,7 +730,7 @@ export const FinanceManagement: React.FC = () => {
               <button
                 type="button"
                 onClick={() => { setTypeFilter(""); setSourceFilter("Manual"); }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${sourceFilter === "Manual"
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${sourceFilter === "Manual"
                   ? "bg-amber-600 text-white shadow-2xs"
                   : "bg-amber-50 text-amber-800 hover:bg-amber-100"
                   }`}
@@ -743,7 +744,7 @@ export const FinanceManagement: React.FC = () => {
               <select
                 value={methodFilter}
                 onChange={(e) => setMethodFilter(e.target.value)}
-                className="h-9 px-2.5 bg-stone-50 border border-stone-300 rounded-xl text-xs font-semibold text-stone-750 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="h-9 px-2.5 bg-stone-50 border border-stone-300 rounded-lg text-xs font-semibold text-stone-750 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 <option value="">Tất cả hình thức</option>
                 <option value="Cash">Tiền mặt</option>
@@ -757,7 +758,7 @@ export const FinanceManagement: React.FC = () => {
                   placeholder="Tìm mã phiếu, người nộp/nhận, nội dung..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="h-9 pl-8 text-xs bg-stone-50 border-stone-300 rounded-xl"
+                  className="h-9 pl-8 text-xs bg-stone-50 border-stone-300 rounded-lg"
                 />
               </div>
             </div>
@@ -766,7 +767,7 @@ export const FinanceManagement: React.FC = () => {
       </Card>
 
       {/* ── TRANSACTIONS TABLE ── */}
-      <Card className="border border-stone-200 bg-white shadow-xs rounded-2xl overflow-hidden">
+      <Card className="border border-stone-200 bg-white shadow-xs rounded-lg overflow-hidden">
         <CardContent className="p-0">
           {loading ? (
             <div className="p-8 text-center text-xs text-stone-500 space-y-3">
@@ -780,9 +781,9 @@ export const FinanceManagement: React.FC = () => {
               <p>Bạn có thể bấm "+ Lập Phiếu Thu" hoặc "- Lập Phiếu Chi" để ghi nhận phát sinh.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="max-h-[55vh] overflow-auto border border-stone-200 rounded-lg relative">
               <Table>
-                <TableHeader className="bg-stone-50 border-b border-stone-200">
+                <TableHeader className="sticky top-0 bg-stone-100/95 backdrop-blur-xs z-20 border-b border-stone-200 shadow-xs">
                   <TableRow className="h-10 text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">
                     <TableHead className="w-12 text-center">STT</TableHead>
                     <TableHead className="w-32">Mã Phiếu</TableHead>
@@ -873,39 +874,28 @@ export const FinanceManagement: React.FC = () => {
                         </span>
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setViewingItem(tx)}
-                            className="h-7 w-7 p-0 text-stone-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg"
-                            title="Xem chi tiết phiếu"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                          </Button>
-                          {canUpdate && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => handleOpenEdit(tx)}
-                              className="h-7 w-7 p-0 text-stone-500 hover:text-amber-700 hover:bg-amber-50 rounded-lg"
-                              title="Sửa phiếu"
-                            >
-                              <Edit2 className="h-3.5 w-3.5" />
-                            </Button>
-                          )}
-                          {canDelete && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => handleDeleteTransaction(tx)}
-                              className="h-7 w-7 p-0 text-stone-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg"
-                              title="Xóa phiếu"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          )}
-                        </div>
+                        <RowActionMenu
+                          actions={[
+                            {
+                              label: "Xem chi tiết phiếu",
+                              icon: <Eye className="h-3.5 w-3.5" />,
+                              onClick: () => setViewingItem(tx),
+                            },
+                            {
+                              label: "Sửa phiếu",
+                              icon: <Edit2 className="h-3.5 w-3.5" />,
+                              hidden: !canUpdate,
+                              onClick: () => handleOpenEdit(tx),
+                            },
+                            {
+                              label: "Xóa phiếu",
+                              icon: <Trash2 className="h-3.5 w-3.5" />,
+                              variant: "danger",
+                              hidden: !canDelete,
+                              onClick: () => handleDeleteTransaction(tx),
+                            },
+                          ]}
+                        />
                       </TableCell>
                     </TableRow>
                   ))}
@@ -948,12 +938,12 @@ export const FinanceManagement: React.FC = () => {
 
       {/* ── MODAL LẬP / SỬA PHIẾU THU CHI ── */}
       {isCreateOpen && (
-        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in">
-          <div className="bg-white rounded-2xl shadow-2xl border border-stone-200 w-full max-w-lg overflow-hidden my-8">
+        <div className="fixed inset-0 !mt-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in">
+          <div className="bg-white rounded-lg shadow-2xl border border-stone-200 w-full max-w-lg overflow-hidden my-8">
             <div className={`p-4 border-b flex items-center justify-between ${modalType === "Income" ? "bg-emerald-50 border-emerald-200" : "bg-rose-50 border-rose-200"
               }`}>
               <div className="flex items-center gap-2">
-                <div className={`p-2 rounded-xl text-white ${modalType === "Income" ? "bg-emerald-600" : "bg-rose-600"}`}>
+                <div className={`p-2 rounded-lg text-white ${modalType === "Income" ? "bg-emerald-600" : "bg-rose-600"}`}>
                   {modalType === "Income" ? <Plus className="h-4 w-4" /> : <Minus className="h-4 w-4" />}
                 </div>
                 <div>
@@ -977,7 +967,7 @@ export const FinanceManagement: React.FC = () => {
             <form onSubmit={handleSubmitForm} className="p-5 space-y-4">
               {/* Type Switcher (only when creating) */}
               {!editingItem && (
-                <div className="grid grid-cols-2 gap-2 bg-stone-100 p-1 rounded-xl">
+                <div className="grid grid-cols-2 gap-2 bg-stone-100 p-1 rounded-lg">
                   <button
                     type="button"
                     onClick={() => { setModalType("Income"); setFormCategory("Cúng dường / Công đức"); }}
@@ -1011,7 +1001,7 @@ export const FinanceManagement: React.FC = () => {
                     placeholder="Nhập số tiền..."
                     value={formAmount}
                     onChange={(e) => setFormAmount(e.target.value)}
-                    className="h-10 text-base font-black text-stone-900 bg-stone-50/60 border-stone-300 rounded-xl"
+                    className="h-10 text-base font-black text-stone-900 bg-stone-50/60 border-stone-300 rounded-lg"
                   />
                   {formAmount && parseFloat(formAmount) > 0 && (
                     <div className="text-right text-xs font-bold text-emerald-700 mt-1">
@@ -1030,7 +1020,7 @@ export const FinanceManagement: React.FC = () => {
                   <select
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value)}
-                    className="w-full h-10 px-3 bg-stone-50/60 border border-stone-300 rounded-xl text-xs font-bold text-stone-850 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full h-10 px-3 bg-stone-50/60 border border-stone-300 rounded-lg text-xs font-bold text-stone-850 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   >
                     {(modalType === "Income" ? incomeCategories : expenseCategories).map((cat) => (
                       <option key={cat} value={cat}>
@@ -1044,7 +1034,7 @@ export const FinanceManagement: React.FC = () => {
                   <Label className="text-xs font-bold text-stone-700">
                     Hình Thức Thanh Toán <span className="text-rose-500">*</span>
                   </Label>
-                  <div className="grid grid-cols-2 gap-1.5 h-10 bg-stone-100 p-1 rounded-xl">
+                  <div className="grid grid-cols-2 gap-1.5 h-10 bg-stone-100 p-1 rounded-lg">
                     <button
                       type="button"
                       onClick={() => setFormMethod("BankTransfer")}
@@ -1076,7 +1066,7 @@ export const FinanceManagement: React.FC = () => {
                     required
                     value={formDate}
                     onChange={(e) => setFormDate(e.target.value)}
-                    className="h-10 text-xs bg-stone-50/60 border-stone-300 rounded-xl"
+                    className="h-10 text-xs bg-stone-50/60 border-stone-300 rounded-lg"
                   />
                 </div>
 
@@ -1089,7 +1079,7 @@ export const FinanceManagement: React.FC = () => {
                     placeholder="Họ tên / Đơn vị..."
                     value={formPayerReceiver}
                     onChange={(e) => setFormPayerReceiver(e.target.value)}
-                    className="h-10 text-xs bg-stone-50/60 border-stone-300 rounded-xl"
+                    className="h-10 text-xs bg-stone-50/60 border-stone-300 rounded-lg"
                   />
                 </div>
               </div>
@@ -1104,7 +1094,7 @@ export const FinanceManagement: React.FC = () => {
                   placeholder="09xx..."
                   value={formPhone}
                   onChange={(e) => setFormPhone(e.target.value)}
-                  className="h-10 text-xs bg-stone-50/60 border-stone-300 rounded-xl"
+                  className="h-10 text-xs bg-stone-50/60 border-stone-300 rounded-lg"
                 />
               </div>
 
@@ -1118,7 +1108,7 @@ export const FinanceManagement: React.FC = () => {
                   placeholder="Nhập nội dung diễn giải thu chi cụ thể..."
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
-                  className="w-full p-2.5 text-xs bg-stone-50/60 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full p-2.5 text-xs bg-stone-50/60 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
@@ -1131,7 +1121,7 @@ export const FinanceManagement: React.FC = () => {
                   placeholder="Thông tin nội bộ, số hóa đơn đỏ..."
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
-                  className="h-10 text-xs bg-stone-50/60 border-stone-300 rounded-xl"
+                  className="h-10 text-xs bg-stone-50/60 border-stone-300 rounded-lg"
                 />
               </div>
 
@@ -1141,14 +1131,14 @@ export const FinanceManagement: React.FC = () => {
                   type="button"
                   variant="outline"
                   onClick={() => setIsCreateOpen(false)}
-                  className="h-9 px-4 text-xs font-bold rounded-xl border-stone-300"
+                  className="h-9 px-4 text-xs font-bold rounded-lg border-stone-300"
                 >
                   Hủy
                 </Button>
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className={`h-9 px-5 text-xs font-bold text-white rounded-xl shadow-xs ${modalType === "Income" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-rose-600 hover:bg-rose-700"
+                  className={`h-9 px-5 text-xs font-bold text-white rounded-lg shadow-xs ${modalType === "Income" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-rose-600 hover:bg-rose-700"
                     }`}
                 >
                   {isSubmitting ? "Đang lưu..." : editingItem ? "Lưu Cập Nhật" : "Hoàn Tất Lập Phiếu"}
@@ -1161,8 +1151,8 @@ export const FinanceManagement: React.FC = () => {
 
       {/* ── MODAL XEM CHI TIẾT PHIẾU THU CHI ── */}
       {viewingItem && (
-        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in">
-          <div className="bg-white rounded-2xl shadow-2xl border border-stone-200 w-full max-w-md overflow-hidden">
+        <div className="fixed inset-0 !mt-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in">
+          <div className="bg-white rounded-lg shadow-2xl border border-stone-200 w-full max-w-md overflow-hidden">
             <div className={`p-4 text-center border-b ${viewingItem.type === "Income" ? "bg-emerald-50 border-emerald-200" : "bg-rose-50 border-rose-200"
               }`}>
               <span className={`text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full border ${viewingItem.type === "Income" ? "bg-emerald-100 text-emerald-800 border-emerald-200" : "bg-rose-100 text-rose-800 border-rose-200"
@@ -1206,7 +1196,7 @@ export const FinanceManagement: React.FC = () => {
               )}
               <div className="py-1.5 border-b border-stone-100">
                 <span className="text-stone-400 block mb-1">Nội dung diễn giải:</span>
-                <p className="font-medium text-stone-800 leading-relaxed bg-stone-50 p-2.5 rounded-xl border border-stone-200">
+                <p className="font-medium text-stone-800 leading-relaxed bg-stone-50 p-2.5 rounded-lg border border-stone-200">
                   {viewingItem.description}
                 </p>
               </div>
@@ -1236,7 +1226,7 @@ export const FinanceManagement: React.FC = () => {
               <Button
                 type="button"
                 onClick={() => setViewingItem(null)}
-                className="h-8 px-4 text-xs font-bold rounded-xl bg-stone-800 hover:bg-stone-900 text-white"
+                className="h-8 px-4 text-xs font-bold rounded-lg bg-stone-800 hover:bg-stone-900 text-white"
               >
                 Đóng
               </Button>
@@ -1247,8 +1237,8 @@ export const FinanceManagement: React.FC = () => {
 
       {/* ── MODAL THIẾT LẬP SỐ DƯ BAN ĐẦU ── */}
       {isInitialBalanceOpen && (
-        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-          <div className="bg-white rounded-2xl shadow-2xl border border-stone-200 w-full max-w-sm overflow-hidden">
+        <div className="fixed inset-0 !mt-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-white rounded-lg shadow-2xl border border-stone-200 w-full max-w-sm overflow-hidden">
             <div className="p-4 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Settings className="h-4 w-4 text-emerald-700" />
@@ -1280,7 +1270,7 @@ export const FinanceManagement: React.FC = () => {
                   step={1000}
                   value={initCash}
                   onChange={(e) => setInitCash(e.target.value)}
-                  className="h-9 text-xs font-bold bg-stone-50 border-stone-300 rounded-xl"
+                  className="h-9 text-xs font-bold bg-stone-50 border-stone-300 rounded-lg"
                 />
               </div>
 
@@ -1294,7 +1284,7 @@ export const FinanceManagement: React.FC = () => {
                   step={1000}
                   value={initBank}
                   onChange={(e) => setInitBank(e.target.value)}
-                  className="h-9 text-xs font-bold bg-stone-50 border-stone-300 rounded-xl"
+                  className="h-9 text-xs font-bold bg-stone-50 border-stone-300 rounded-lg"
                 />
               </div>
 
@@ -1303,13 +1293,13 @@ export const FinanceManagement: React.FC = () => {
                   type="button"
                   variant="outline"
                   onClick={() => setIsInitialBalanceOpen(false)}
-                  className="h-8 px-3 text-xs font-bold rounded-xl border-stone-300"
+                  className="h-8 px-3 text-xs font-bold rounded-lg border-stone-300"
                 >
                   Hủy
                 </Button>
                 <Button
                   type="submit"
-                  className="h-8 px-4 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl"
+                  className="h-8 px-4 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg"
                 >
                   Lưu Cài Đặt
                 </Button>

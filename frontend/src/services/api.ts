@@ -74,6 +74,11 @@ export const api = {
       const userStr = localStorage.getItem("user");
       return userStr ? JSON.parse(userStr) : null;
     },
+    changePassword: (currentPassword: string, newPassword: string) =>
+      request<any>("/auth/profile/password", {
+        method: "PUT",
+        body: { currentPassword, newPassword },
+      }),
   },
   events: {
     getAll: (search?: string) => {
@@ -98,6 +103,8 @@ export const api = {
     getRegistrations: (retreatId: string) => request<any[]>(`/retreatRegistrations/retreats/${retreatId}/registrations`),
     getPublicRegistrations: (retreatId: string) => request<any[]>(`/retreatRegistrations/retreats/${retreatId}/registrations/public`),
     getMembers: () => request<any[]>("/retreatRegistrations/members"),
+    updateMember: (memberId: string, data: any) =>
+      request<any>(`/retreatRegistrations/members/${memberId}`, { method: "PUT", body: data }),
     register: (retreatId: string, registrationData: any) =>
       request<any>(`/retreatRegistrations/retreats/${retreatId}/register`, { method: "POST", body: registrationData }),
     updateRegistrationStatus: (registrationId: string, status: string) =>

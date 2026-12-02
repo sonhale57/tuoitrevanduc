@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { api } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/admin/DataTable";
+import { RowActionMenu } from "@/components/admin/RowActionMenu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -278,7 +279,7 @@ export const DynamicFormManagement: React.FC = () => {
     <div className="flex-1 flex flex-col min-h-0 overflow-hidden font-sans space-y-4">
       {/* Toast Notification */}
       {toast && (
-        <div className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-xl shadow-lg text-white font-medium flex items-center gap-2 animate-in slide-in-from-top duration-300 ${toast.type === "success" ? "bg-emerald-600" : "bg-rose-600"
+        <div className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-lg shadow-lg text-white font-medium flex items-center gap-2 animate-in slide-in-from-top duration-300 ${toast.type === "success" ? "bg-emerald-600" : "bg-rose-600"
           }`}>
           {toast.type === "success" ? <Check className="h-5 w-5" /> : <ShieldAlert className="h-5 w-5" />}
           <span>{toast.message}</span>
@@ -286,7 +287,7 @@ export const DynamicFormManagement: React.FC = () => {
       )}
 
       {/* Unified Tabs & Search Toolbar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-2.5 rounded-2xl border border-stone-200 shadow-xs shrink-0">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-2.5 rounded-lg border border-stone-200 shadow-xs shrink-0">
         <AdminTabs
           tabs={categoryTabs}
           activeTab={selectedCategory}
@@ -300,7 +301,7 @@ export const DynamicFormManagement: React.FC = () => {
               placeholder="Tìm tên form, slug..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 h-9 text-xs rounded-xl border-stone-300"
+              className="pl-9 h-9 text-xs rounded-lg border-stone-300"
             />
           </div>
           <Button
@@ -308,7 +309,7 @@ export const DynamicFormManagement: React.FC = () => {
             size="sm"
             onClick={fetchForms}
             disabled={loading}
-            className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl flex items-center gap-1.5 shadow-xs shrink-0"
+            className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-lg flex items-center gap-1.5 shadow-xs shrink-0"
           >
             <Loader2 className={`h-3.5 w-3.5 ${loading ? "animate-spin text-emerald-600" : "text-stone-500"}`} />
             <span className="hidden sm:inline">Tải lại</span>
@@ -316,7 +317,7 @@ export const DynamicFormManagement: React.FC = () => {
           {canCreate && (
             <Button
               onClick={handleOpenCreateModal}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl h-9 px-3.5 flex items-center gap-1.5 shadow-xs shrink-0"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg h-9 px-3.5 flex items-center gap-1.5 shadow-xs shrink-0"
             >
               <Plus className="h-4 w-4" />
               <span className="hidden sm:inline">Tạo Form Mới</span>
@@ -326,135 +327,141 @@ export const DynamicFormManagement: React.FC = () => {
       </div>
 
       {/* Forms Table - Fixed Thead & Padding */}
-      <Card className="border border-stone-200 bg-white shadow-xs flex flex-col flex-1 min-h-0 overflow-hidden rounded-2xl">
+      <Card className="border border-stone-200 bg-white shadow-xs flex flex-col flex-1 min-h-0 overflow-hidden rounded-lg">
         <CardHeader className="bg-stone-50/70 border-b border-stone-200 px-4 py-3 shrink-0 flex flex-row items-center justify-between">
           <CardTitle className="text-sm text-stone-900 font-bold">
             Danh sách Form ({filteredForms.length})
           </CardTitle>
         </CardHeader>
-        <CardContent className="p-4 flex-1 min-h-0 overflow-hidden">
-          {loading ? (
-            <div className="p-8 text-center text-stone-500">Đang tải danh sách Form...</div>
-          ) : filteredForms.length === 0 ? (
-            <div className="p-8 text-center text-stone-500">Chưa có Form đăng ký nào phù hợp.</div>
-          ) : (
-            <div className="h-full overflow-y-auto border border-stone-200 rounded-xl relative">
-              <Table>
-                <TableHeader className="sticky top-0 bg-stone-100/95 z-20 border-b border-stone-200 shadow-xs">
-                  <TableRow className="h-10">
-                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[50px] text-center">STT</TableHead>
-                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Tên Form</TableHead>
-                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Đường Dẫn</TableHead>
-                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center">Lượt Đăng Ký</TableHead>
-                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center">Trạng Thái</TableHead>
-                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-right">Thao Tác</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredForms.map((form, idx) => (
-                    <TableRow key={form.id} className="hover:bg-emerald-50/40 text-xs transition-colors border-b border-stone-100">
-                      <TableCell className="font-bold text-stone-700 text-center">{idx + 1}</TableCell>
-                      <TableCell>
-                        <div className="font-bold text-stone-900">{form.title}</div>
-                        <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                          {categoryLabels[form.formCategory] || form.formCategory}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2 text-xs bg-stone-50 px-2.5 py-1 rounded-lg border border-stone-200 w-fit">
-                          <a
-                            href={`/form/${form.slug}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-emerald-700 font-bold hover:underline flex items-center gap-1"
-                            title="Bấm để mở đường link đăng ký trong tab mới"
-                          >
-                            /form/{form.slug}
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                          <button
-                            onClick={() => copyPublicLink(form.slug)}
-                            title="Chép link đăng ký"
-                            className="text-stone-400 hover:text-stone-700 transition-colors"
-                          >
-                            <Copy className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Link
-                          to={`/admin/forms/${form.id}/submissions`}
-                          className="inline-flex items-center gap-1.5 font-bold text-xs text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full border border-sky-200 hover:bg-sky-100 transition-colors"
-                          title="Xem chi tiết danh sách người đã đăng ký"
-                        >
-                          <Users className="h-3.5 w-3.5" />
-                          <span>{form.submissionCount ?? 0} người</span>
-                        </Link>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {form.isActive ? (
-                          <span className="inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            Đang mở
-                          </span>
-                        ) : (
-                          <span className="inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600 border border-stone-200">
-                            Tạm đóng
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setQrModalForm({
-                              id: form.id,
-                              title: form.title,
-                              slug: form.slug,
-                              description: form.description,
-                              formCategory: form.formCategory
-                            })}
-                            className="h-7 px-2.5 bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 rounded-lg text-xs font-bold"
-                            title="Xem, Tải & In phiếu QR Code khổ A5"
-                          >
-                            <QrCode className="h-3 w-3 mr-1" /> QR
-                          </Button>
-                          {canUpdate && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleOpenEditModal(form)}
-                              className="h-7 px-2.5 bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 rounded-lg text-xs font-bold"
-                              title="Sửa cấu hình Form"
-                            >
-                              <Edit2 className="h-3 w-3 mr-1" /> Sửa
-                            </Button>
-                          )}
-                          {canDelete && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleDeleteForm(form.id, form.title)}
-                              className="h-7 px-2.5 bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 rounded-lg text-xs font-bold"
-                              title="Xóa Form"
-                            >
-                              <Trash2 className="h-3 w-3 mr-1" /> Xóa
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
+        <CardContent className="p-4 flex-1 min-h-0 flex flex-col overflow-hidden">
+          <DataTable
+            data={filteredForms}
+            loading={loading}
+            loadingMessage="Đang tải danh sách Form..."
+            emptyMessage="Chưa có Form đăng ký nào phù hợp."
+            rowKey={(form) => form.id}
+            columns={[
+              {
+                key: "stt",
+                header: "STT",
+                headerClassName: "w-[50px] text-center",
+                cellClassName: "font-bold text-stone-700 text-center",
+                render: (_form, idx) => idx + 1,
+              },
+              {
+                key: "title",
+                header: "Tên Form",
+                render: (form) => (
+                  <>
+                    <div className="font-bold text-stone-900">{form.title}</div>
+                    <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                      {categoryLabels[form.formCategory] || form.formCategory}
+                    </span>
+                  </>
+                ),
+              },
+              {
+                key: "slug",
+                header: "Đường Dẫn",
+                render: (form) => (
+                  <div className="flex items-center gap-2 text-xs bg-stone-50 px-2.5 py-1 rounded-lg border border-stone-200 w-fit">
+                    <a
+                      href={`/form/${form.slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-emerald-700 font-bold hover:underline flex items-center gap-1"
+                      title="Bấm để mở đường link đăng ký trong tab mới"
+                    >
+                      /form/{form.slug}
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                    <button
+                      onClick={() => copyPublicLink(form.slug)}
+                      title="Chép link đăng ký"
+                      className="text-stone-400 hover:text-stone-700 transition-colors"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ),
+              },
+              {
+                key: "submissions",
+                header: "Lượt Đăng Ký",
+                headerClassName: "text-center",
+                cellClassName: "text-center",
+                render: (form) => (
+                  <Link
+                    to={`/admin/forms/${form.id}/submissions`}
+                    className="inline-flex items-center gap-1.5 font-bold text-xs text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full border border-sky-200 hover:bg-sky-100 transition-colors"
+                    title="Xem chi tiết danh sách người đã đăng ký"
+                  >
+                    <Users className="h-3.5 w-3.5" />
+                    <span>{form.submissionCount ?? 0} người</span>
+                  </Link>
+                ),
+              },
+              {
+                key: "status",
+                header: "Trạng Thái",
+                headerClassName: "text-center",
+                cellClassName: "text-center",
+                render: (form) =>
+                  form.isActive ? (
+                    <span className="inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      Đang mở
+                    </span>
+                  ) : (
+                    <span className="inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600 border border-stone-200">
+                      Tạm đóng
+                    </span>
+                  ),
+              },
+              {
+                key: "actions",
+                header: "Thao Tác",
+                headerClassName: "text-right w-20",
+                cellClassName: "text-right",
+                render: (form) => (
+                  <RowActionMenu
+                    actions={[
+                      {
+                        label: "Xem & In QR Code",
+                        icon: <QrCode className="h-3.5 w-3.5" />,
+                        onClick: () =>
+                          setQrModalForm({
+                            id: form.id,
+                            title: form.title,
+                            slug: form.slug,
+                            description: form.description,
+                            formCategory: form.formCategory,
+                          }),
+                      },
+                      {
+                        label: "Sửa cấu hình",
+                        icon: <Edit2 className="h-3.5 w-3.5" />,
+                        hidden: !canUpdate,
+                        onClick: () => handleOpenEditModal(form),
+                      },
+                      {
+                        label: "Xóa Form",
+                        icon: <Trash2 className="h-3.5 w-3.5" />,
+                        variant: "danger",
+                        hidden: !canDelete,
+                        onClick: () => handleDeleteForm(form.id, form.title),
+                      },
+                    ]}
+                  />
+                ),
+              },
+            ]}
+          />
         </CardContent>
       </Card>
 
       {/* CREATE / EDIT FORM BUILDER MODAL */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
+        <div className="fixed inset-0 !mt-0 bg-black/50 z-50 flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
           <Card className="w-full max-w-4xl bg-white border border-stone-200 shadow-2xl my-8">
             <CardHeader className="border-b border-stone-100 pb-4">
               <div className="flex items-center justify-between">
@@ -511,7 +518,7 @@ export const DynamicFormManagement: React.FC = () => {
 
                   {/* Ngày Quy Y (chỉ hiển thị khi form là Đăng ký Quy Y) */}
                   {formCategory === "QuyY" && (
-                    <div className="space-y-1.5 p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl">
+                    <div className="space-y-1.5 p-3.5 bg-amber-50/70 border border-amber-200 rounded-lg">
                       <div className="flex items-center justify-between">
                         <Label htmlFor="f-quyy-date" className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
                           <Sparkles className="h-3.5 w-3.5 text-amber-600" />
@@ -533,7 +540,7 @@ export const DynamicFormManagement: React.FC = () => {
                   )}
 
                   {/* Custom Slug Input */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-stone-50 p-4 rounded-xl border border-stone-200">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-stone-50 p-4 rounded-lg border border-stone-200">
                     <div className="space-y-1.5">
                       <Label htmlFor="f-slug" className="text-xs font-semibold flex items-center gap-1 text-primary">
                         <Link2 className="h-3.5 w-3.5" />
@@ -740,7 +747,7 @@ export const DynamicFormManagement: React.FC = () => {
 
       {/* QR Code Printable A5 Poster Modal */}
       {qrModalForm && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 !mt-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <style>{`
             @media print {
               @page {
@@ -787,7 +794,7 @@ export const DynamicFormManagement: React.FC = () => {
               }
             }
           `}</style>
-          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+          <div className="bg-white rounded-lg max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
             {/* Modal Header */}
             <div className="p-4 sm:p-5 border-b border-stone-100 flex items-center justify-between bg-stone-50/80">
               <div>
@@ -811,7 +818,7 @@ export const DynamicFormManagement: React.FC = () => {
             <div className="p-4 sm:p-6 overflow-y-auto flex-1 bg-stone-100/70 flex justify-center">
               <div
                 id="printable-qr-a5"
-                className="bg-white w-full max-w-[148mm] border border-stone-200 shadow-md rounded-xl p-6 sm:p-8 flex flex-col items-center justify-between text-center space-y-5 select-none font-sans"
+                className="bg-white w-full max-w-[148mm] border border-stone-200 shadow-md rounded-lg p-6 sm:p-8 flex flex-col items-center justify-between text-center space-y-5 select-none font-sans"
               >
                 {/* Organization Header */}
                 <div className="space-y-1 w-full border-b border-amber-100 pb-3">
@@ -824,7 +831,7 @@ export const DynamicFormManagement: React.FC = () => {
                 </div>
 
                 {/* QR Code Container */}
-                <div className="bg-amber-50/50 p-4 sm:p-5 rounded-2xl border-2 border-dashed border-amber-200 flex flex-col items-center">
+                <div className="bg-amber-50/50 p-4 sm:p-5 rounded-lg border-2 border-dashed border-amber-200 flex flex-col items-center">
                   <img
                     src={`https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodeURIComponent(`${window.location.origin}/form/${qrModalForm.slug}`)}`}
                     alt={`QR Code ${qrModalForm.title}`}

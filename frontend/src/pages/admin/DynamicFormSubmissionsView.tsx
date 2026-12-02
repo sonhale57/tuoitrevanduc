@@ -1,10 +1,12 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import { api } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/admin/DataTable";
+import { RowActionMenu } from "@/components/admin/RowActionMenu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { 
@@ -60,6 +62,8 @@ export const DynamicFormSubmissionsView: React.FC = () => {
   const [submissions, setSubmissions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [sortOrder, setSortOrder] = useState<"oldest" | "newest">("oldest");
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
 
   // States for Dharma Name Modal & Auto-save (Form Quy Y)
@@ -99,8 +103,11 @@ export const DynamicFormSubmissionsView: React.FC = () => {
     setLoading(true);
     try {
       const data = await api.dynamicForms.getSubmissions(id, searchQuery);
+      const sortedSubmissions = [...(data.submissions || [])]
+        .sort((a: any, b: any) => new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime())
+        .map((sub: any, idx: number) => ({ ...sub, _stt: idx + 1 }));
       setForm(data.form);
-      setSubmissions(data.submissions);
+      setSubmissions(sortedSubmissions);
 
       // Populate dharmaSuffixes map
       const map: Record<string, string> = {};
@@ -116,6 +123,25 @@ export const DynamicFormSubmissionsView: React.FC = () => {
       setLoading(false);
     }
   };
+
+  const uniqueStatuses = useMemo(() => {
+    const defaults = ["Submitted", "Approved", "Rejected"];
+    const custom = submissions
+      .map((s) => s.status)
+      .filter((st) => st && !defaults.includes(st));
+    return [...defaults, ...Array.from(new Set(custom))];
+  }, [submissions]);
+
+  const filteredSubmissions = useMemo(() => {
+    const filtered = submissions.filter((sub) => {
+      if (statusFilter !== "ALL" && sub.status !== statusFilter) return false;
+      return true;
+    });
+    return [...filtered].sort((a, b) => {
+      const diff = new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime();
+      return sortOrder === "oldest" ? diff : -diff;
+    });
+  }, [submissions, statusFilter, sortOrder]);
 
   useEffect(() => {
     fetchSubmissions();
@@ -266,7 +292,7 @@ export const DynamicFormSubmissionsView: React.FC = () => {
           }
         }
         row.push(`"${sub.status}"`);
-        row.push(`"${new Date(sub.submittedAt).toLocaleString("vi-VN")}"`);
+        row.push(`"${new Date(sub.submittedAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}"`);
 
         return row;
       });
@@ -301,7 +327,7 @@ export const DynamicFormSubmissionsView: React.FC = () => {
     <div className="flex-1 flex flex-col min-h-0 overflow-hidden space-y-4 font-sans">
       {/* Toast Notification */}
       {toast && (
-        <div className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-xl shadow-lg text-white font-medium flex items-center gap-2 animate-in slide-in-from-top duration-300 ${
+        <div className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-lg shadow-lg text-white font-medium flex items-center gap-2 animate-in slide-in-from-top duration-300 ${
           toast.type === "success" ? "bg-emerald-600" : "bg-rose-600"
         }`}>
           {toast.type === "success" ? <Check className="h-5 w-5" /> : <ShieldAlert className="h-5 w-5" />}
@@ -310,7 +336,7 @@ export const DynamicFormSubmissionsView: React.FC = () => {
       )}
 
       {/* Search & Table */}
-      <Card className="border border-stone-200 bg-white shadow-xs rounded-2xl flex flex-col flex-1 min-h-0 overflow-hidden">
+      <Card className="border border-stone-200 bg-white shadow-xs rounded-lg flex flex-col flex-1 min-h-0 overflow-hidden">
         <CardHeader className="px-4 py-3 bg-stone-50/70 border-b border-stone-200 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 shrink-0">
           <div>
             <CardTitle className="text-sm font-bold text-stone-900 flex items-center gap-2">
@@ -320,18 +346,42 @@ export const DynamicFormSubmissionsView: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
-            <div className="relative w-full sm:w-60">
+            <div className="relative w-full sm:w-52">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-stone-400" />
               <Input
                 placeholder="Tìm theo Tên, SĐT, CCCD..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 text-xs h-9 rounded-xl border-stone-300 font-medium bg-white"
+                className="pl-9 text-xs h-9 rounded-lg border-stone-300 font-medium bg-white"
               />
             </div>
 
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="h-9 px-2.5 text-xs font-medium border border-stone-300 rounded-lg bg-white text-stone-700 focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+              title="Lọc theo trạng thái"
+            >
+              <option value="ALL">Tất cả trạng thái</option>
+              {uniqueStatuses.map((st) => (
+                <option key={st} value={st}>
+                  {st === "Submitted" ? "Chờ duyệt" : st === "Approved" ? "Đã duyệt" : st === "Rejected" ? "Từ chối" : st}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value as "oldest" | "newest")}
+              className="h-9 px-2.5 text-xs font-medium border border-stone-300 rounded-lg bg-white text-stone-700 focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+              title="Sắp xếp theo thời gian"
+            >
+              <option value="oldest">Cũ nhất → Mới nhất</option>
+              <option value="newest">Mới nhất → Cũ nhất</option>
+            </select>
+
             <Link to="/admin/forms">
-              <Button variant="outline" size="sm" className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl flex items-center gap-1.5 shadow-xs">
+              <Button variant="outline" size="sm" className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-lg flex items-center gap-1.5 shadow-xs">
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Quay lại</span>
               </Button>
@@ -340,7 +390,7 @@ export const DynamicFormSubmissionsView: React.FC = () => {
             {canUpdate && form?.formCategory === "QuyY" && (
               <Button
                 onClick={() => setIsDharmaModalOpen(true)}
-                className="bg-amber-600 hover:bg-amber-700 text-white flex items-center gap-1.5 text-xs font-bold rounded-xl h-9 px-3.5 shadow-xs"
+                className="bg-amber-600 hover:bg-amber-700 text-white flex items-center gap-1.5 text-xs font-bold rounded-lg h-9 px-3.5 shadow-xs"
               >
                 <BookOpen className="h-3.5 w-3.5" />
                 <span>Nhập lại pháp danh</span>
@@ -350,7 +400,7 @@ export const DynamicFormSubmissionsView: React.FC = () => {
             {form?.formCategory === "QuyY" && (
               <Button
                 onClick={() => handleOpenPrintModal()}
-                className="bg-sky-600 hover:bg-sky-700 text-white flex items-center gap-1.5 text-xs font-bold rounded-xl h-9 px-3.5 shadow-xs"
+                className="bg-sky-600 hover:bg-sky-700 text-white flex items-center gap-1.5 text-xs font-bold rounded-lg h-9 px-3.5 shadow-xs"
                 title="In phái Quy Y khổ 31cm × 22cm"
               >
                 <Printer className="h-3.5 w-3.5" />
@@ -363,7 +413,7 @@ export const DynamicFormSubmissionsView: React.FC = () => {
               size="sm"
               onClick={fetchSubmissions}
               disabled={loading}
-              className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl flex items-center gap-1.5 shadow-xs"
+              className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-lg flex items-center gap-1.5 shadow-xs"
             >
               <Loader2 className={`h-3.5 w-3.5 ${loading ? "animate-spin text-emerald-600" : "text-stone-500"}`} />
               <span className="hidden sm:inline">Tải lại</span>
@@ -371,7 +421,7 @@ export const DynamicFormSubmissionsView: React.FC = () => {
 
             <Button
               onClick={exportToCSV}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 text-xs font-bold rounded-xl h-9 px-3.5 shadow-xs"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 text-xs font-bold rounded-lg h-9 px-3.5 shadow-xs"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Xuất Excel</span>
@@ -379,147 +429,174 @@ export const DynamicFormSubmissionsView: React.FC = () => {
           </div>
         </CardHeader>
 
-        <CardContent className="p-4 flex-1 min-h-0 overflow-hidden">
-          {loading ? (
-            <div className="py-20 text-center text-stone-400 text-sm animate-pulse flex items-center justify-center">
-              Đang tải danh sách bản đăng ký...
-            </div>
-          ) : submissions.length === 0 ? (
-            <div className="py-20 text-center text-stone-400 text-sm flex items-center justify-center">
-              Chưa có ai gửi đăng ký.
-            </div>
-          ) : (
-            <div className="h-full overflow-y-auto border border-stone-200 rounded-xl relative">
-              <Table>
-                <TableHeader className="sticky top-0 bg-stone-100/95 z-20 border-b border-stone-200 shadow-xs">
-                  <TableRow className="h-10">
-                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-12 text-center">STT</TableHead>
-                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Họ và tên</TableHead>
-                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Số điện thoại</TableHead>
-                    {(form?.showDharmaName || form?.formCategory === "QuyY") && <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Pháp danh</TableHead>}
-                    {form?.showBirthYear && <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Năm sinh</TableHead>}
-                    {form?.showIdentityCard && <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Số CCCD</TableHead>}
-                    {form?.showGender && <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Giới tính</TableHead>}
-                    {form?.showAddress && <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Địa chỉ</TableHead>}
-
-                    {/* Active Custom Fields Headers */}
-                    {activeCustomFields.map(cf => (
-                      <TableHead key={cf.key} className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">{cf.label}</TableHead>
-                    ))}
-
-                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Trạng thái</TableHead>
-                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Thời gian gửi</TableHead>
-                    <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-right">Thao tác</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {submissions.map((sub, idx) => {
-                    const isQuyY = form?.formCategory === "QuyY";
-                    const formattedDharma = isQuyY
-                      ? formatFullDharmaName(
-                          getDharmaPrefix(sub.gender),
-                          dharmaSuffixes[sub.id] !== undefined
-                            ? dharmaSuffixes[sub.id]
-                            : parseDharmaName(sub.dharmaName, sub.gender).suffix
-                        )
-                      : sub.dharmaName || "—";
-
-                    return (
-                      <TableRow key={sub.id} className="hover:bg-stone-50/60">
-                        <TableCell className="font-medium text-stone-600">{idx + 1}</TableCell>
-                        <TableCell className="font-bold text-neutral-800">{sub.fullName}</TableCell>
-                        <TableCell className="text-xs text-stone-700">{sub.phoneNumber}</TableCell>
-                        {(form?.showDharmaName || isQuyY) && (
-                          <TableCell className="font-medium text-amber-900">{formattedDharma}</TableCell>
-                        )}
-                        {form?.showBirthYear && <TableCell>{sub.birthYear || "—"}</TableCell>}
-                        {form?.showIdentityCard && <TableCell className="text-xs text-stone-700">{sub.identityCard || "—"}</TableCell>}
-                        {form?.showGender && <TableCell>{sub.gender || "—"}</TableCell>}
-                        {form?.showAddress && <TableCell className="max-w-[200px] truncate">{sub.address || "—"}</TableCell>}
-
-                        {/* Custom Field Values */}
-                        {activeCustomFields.map(cf => (
-                          <TableCell key={cf.key} className="max-w-[200px] truncate text-xs">
-                            {sub[cf.key] || "—"}
-                          </TableCell>
-                        ))}
-
-                        <TableCell>
-                          <select
-                            value={["Submitted", "Approved", "Rejected"].includes(sub.status) ? sub.status : sub.status}
-                            onChange={(e) => {
-                              if (e.target.value === "__CUSTOM__") {
-                                setCustomStatusModal({
-                                  isOpen: true,
-                                  submissionId: sub.id,
-                                  fullName: sub.fullName,
-                                  customText: ["Submitted", "Approved", "Rejected"].includes(sub.status) ? "" : sub.status,
-                                });
-                              } else {
-                                handleStatusChange(sub.id, e.target.value);
-                              }
-                            }}
-                            className="text-[10px] border border-stone-200 rounded px-2 py-1 bg-white text-stone-800 cursor-pointer focus:ring-1 focus:ring-primary max-w-[150px]"
-                          >
-                            <option value="Submitted">Đã tiếp nhận</option>
-                            <option value="Approved">Đã duyệt</option>
-                            <option value="Rejected">Từ chối</option>
-                            {!["Submitted", "Approved", "Rejected"].includes(sub.status) && (
-                              <option value={sub.status}>{sub.status}</option>
-                            )}
-                            <option value="__CUSTOM__">✏️ Tùy chọn (Nhập text...)</option>
-                          </select>
-                        </TableCell>
-
-                        <TableCell className="text-xs text-stone-500">
-                          {new Date(sub.submittedAt).toLocaleString("vi-VN")}
-                        </TableCell>
-
-                        <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-1">
-                            {isQuyY && (
-                              <button
-                                onClick={() => handleOpenPrintModal(sub.id)}
-                                className="p-1.5 text-sky-600 hover:text-sky-700 hover:bg-sky-50 rounded-md"
-                                title="In phái Quy Y cho người này"
-                              >
-                                <Printer className="h-4 w-4" />
-                              </button>
-                            )}
-                            {canUpdate && (
-                              <button
-                                onClick={() => setEditingSubmission({ ...sub })}
-                                className="p-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-md"
-                                title="Sửa thông tin người dùng đã nhập"
-                              >
-                                <Edit2 className="h-4 w-4" />
-                              </button>
-                            )}
-                            {canDelete && (
-                              <button
-                                onClick={() => handleDeleteSubmission(sub.id, sub.fullName)}
-                                className="p-1.5 text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-md"
-                                title="Xóa bản đăng ký"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          )}
+        <CardContent className="p-4 flex-1 min-h-0 flex flex-col overflow-hidden">
+          <DataTable
+            data={filteredSubmissions}
+            loading={loading}
+            loadingMessage="Đang tải danh sách bản đăng ký..."
+            emptyMessage="Chưa có ai gửi đăng ký."
+            rowKey={(sub) => sub.id}
+            columns={[
+              {
+                key: "stt",
+                header: "STT",
+                headerClassName: "w-12 text-center",
+                cellClassName: "font-medium text-stone-600 text-center",
+                render: (sub, idx) => sub._stt ?? idx + 1,
+              },
+              {
+                key: "fullName",
+                header: "Họ và tên",
+                cellClassName: "font-bold text-neutral-800",
+                render: (sub) => sub.fullName,
+              },
+              {
+                key: "phoneNumber",
+                header: "Số điện thoại",
+                cellClassName: "text-xs text-stone-700",
+                render: (sub) => sub.phoneNumber,
+              },
+              ...(form?.showDharmaName || form?.formCategory === "QuyY"
+                ? [
+                    {
+                      key: "dharmaName",
+                      header: "Pháp danh",
+                      cellClassName: "font-medium text-amber-900",
+                      render: (sub: any) =>
+                        form?.formCategory === "QuyY"
+                          ? formatFullDharmaName(
+                              getDharmaPrefix(sub.gender),
+                              dharmaSuffixes[sub.id] !== undefined
+                                ? dharmaSuffixes[sub.id]
+                                : parseDharmaName(sub.dharmaName, sub.gender).suffix
+                            )
+                          : sub.dharmaName || "—",
+                    } satisfies DataTableColumn<any>,
+                  ]
+                : []),
+              ...(form?.showBirthYear
+                ? [
+                    {
+                      key: "birthYear",
+                      header: "Năm sinh",
+                      render: (sub: any) => sub.birthYear || "—",
+                    } satisfies DataTableColumn<any>,
+                  ]
+                : []),
+              ...(form?.showIdentityCard
+                ? [
+                    {
+                      key: "identityCard",
+                      header: "Số CCCD",
+                      cellClassName: "text-xs text-stone-700",
+                      render: (sub: any) => sub.identityCard || "—",
+                    } satisfies DataTableColumn<any>,
+                  ]
+                : []),
+              ...(form?.showGender
+                ? [
+                    {
+                      key: "gender",
+                      header: "Giới tính",
+                      render: (sub: any) => sub.gender || "—",
+                    } satisfies DataTableColumn<any>,
+                  ]
+                : []),
+              ...(form?.showAddress
+                ? [
+                    {
+                      key: "address",
+                      header: "Địa chỉ",
+                      cellClassName: "max-w-[200px] truncate",
+                      render: (sub: any) => sub.address || "—",
+                    } satisfies DataTableColumn<any>,
+                  ]
+                : []),
+              ...activeCustomFields.map(
+                (cf) =>
+                  ({
+                    key: cf.key,
+                    header: cf.label,
+                    cellClassName: "max-w-[200px] truncate text-xs",
+                    render: (sub: any) => sub[cf.key] || "—",
+                  }) satisfies DataTableColumn<any>
+              ),
+              {
+                key: "status",
+                header: "Trạng thái",
+                render: (sub) => (
+                  <select
+                    value={["Submitted", "Approved", "Rejected"].includes(sub.status) ? sub.status : sub.status}
+                    onChange={(e) => {
+                      if (e.target.value === "__CUSTOM__") {
+                        setCustomStatusModal({
+                          isOpen: true,
+                          submissionId: sub.id,
+                          fullName: sub.fullName,
+                          customText: ["Submitted", "Approved", "Rejected"].includes(sub.status) ? "" : sub.status,
+                        });
+                      } else {
+                        handleStatusChange(sub.id, e.target.value);
+                      }
+                    }}
+                    className="text-[10px] border border-stone-200 rounded-lg px-2 py-1 bg-white text-stone-800 cursor-pointer focus:ring-1 focus:ring-primary max-w-[150px]"
+                  >
+                    <option value="Submitted">Đã tiếp nhận</option>
+                    <option value="Approved">Đã duyệt</option>
+                    <option value="Rejected">Từ chối</option>
+                    {!["Submitted", "Approved", "Rejected"].includes(sub.status) && (
+                      <option value={sub.status}>{sub.status}</option>
+                    )}
+                    <option value="__CUSTOM__">✏️ Tùy chọn (Nhập text...)</option>
+                  </select>
+                ),
+              },
+              {
+                key: "submittedAt",
+                header: "Thời gian gửi",
+                cellClassName: "text-xs text-stone-500 whitespace-nowrap",
+                render: (sub) => new Date(sub.submittedAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }),
+              },
+              {
+                key: "actions",
+                header: "Thao tác",
+                headerClassName: "text-right w-20",
+                cellClassName: "text-right",
+                render: (sub) => (
+                  <RowActionMenu
+                    actions={[
+                      {
+                        label: "In phái Quy Y",
+                        icon: <Printer className="h-3.5 w-3.5" />,
+                        hidden: form?.formCategory !== "QuyY",
+                        onClick: () => handleOpenPrintModal(sub.id),
+                      },
+                      {
+                        label: "Sửa thông tin",
+                        icon: <Edit2 className="h-3.5 w-3.5" />,
+                        hidden: !canUpdate,
+                        onClick: () => setEditingSubmission({ ...sub }),
+                      },
+                      {
+                        label: "Xóa bản đăng ký",
+                        icon: <Trash2 className="h-3.5 w-3.5" />,
+                        variant: "danger",
+                        hidden: !canDelete,
+                        onClick: () => handleDeleteSubmission(sub.id, sub.fullName),
+                      },
+                    ]}
+                  />
+                ),
+              },
+            ]}
+          />
         </CardContent>
       </Card>
 
       {/* Modal Nhập Lại Pháp Danh (Dành riêng cho Form Quy Y) */}
       {isDharmaModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+        <div className="fixed inset-0 !mt-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
             {/* Modal Header */}
             <div className="p-4 sm:p-5 border-b border-stone-100 flex items-center justify-between bg-stone-50/80">
               <div>
@@ -586,7 +663,7 @@ export const DynamicFormSubmissionsView: React.FC = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {submissions.map((sub, idx) => {
+                      {filteredSubmissions.map((sub, idx) => {
                         const prefix = getDharmaPrefix(sub.gender);
                         const suffix = dharmaSuffixes[sub.id] ?? parseDharmaName(sub.dharmaName, sub.gender).suffix;
                         const isFemale = isFemaleGender(sub.gender);
@@ -645,8 +722,8 @@ export const DynamicFormSubmissionsView: React.FC = () => {
 
       {/* Modal Custom Status */}
       {customStatusModal?.isOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl animate-in fade-in zoom-in duration-200">
+        <div className="fixed inset-0 !mt-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl animate-in fade-in zoom-in duration-200">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-base font-bold text-stone-850 flex items-center gap-2">
                 <Edit3 className="h-5 w-5 text-primary" />
@@ -711,8 +788,8 @@ export const DynamicFormSubmissionsView: React.FC = () => {
 
       {/* Modal Chỉnh Sửa Thông Tin Đăng Ký (Full Edit Submission) */}
       {editingSubmission && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+        <div className="fixed inset-0 !mt-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
             {/* Modal Header */}
             <div className="p-4 sm:p-5 border-b border-stone-100 flex items-center justify-between bg-stone-50/80">
               <div>

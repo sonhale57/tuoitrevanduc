@@ -131,7 +131,7 @@ const ImageSelector: React.FC<{
       </div>
 
       {showPicker && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4" onClick={() => setShowPicker(false)}>
+        <div className="fixed inset-0 !mt-0 bg-black/50 flex items-center justify-center z-[100] p-4" onClick={() => setShowPicker(false)}>
           <Card className="w-full max-w-3xl bg-white shadow-xl flex flex-col h-[80vh]" onClick={e => e.stopPropagation()}>
             <CardHeader className="border-b pb-3 flex flex-row items-center justify-between shrink-0">
               <CardTitle className="text-lg">Chọn ảnh từ thư viện</CardTitle>
@@ -147,7 +147,7 @@ const ImageSelector: React.FC<{
                   {mediaList.map((m, i) => (
                     <div
                       key={i}
-                      className="aspect-square border rounded-xl cursor-pointer overflow-hidden hover:ring-2 hover:ring-primary shadow-sm bg-white"
+                      className="aspect-square border rounded-lg cursor-pointer overflow-hidden hover:ring-2 hover:ring-primary shadow-sm bg-white"
                       onClick={() => { onChange(m.url); setShowPicker(false); }}
                     >
                       <img src={m.url} alt="media" className="w-full h-full object-cover" />
@@ -334,14 +334,14 @@ const HeroTab: React.FC<{ showToast: (msg: string, type?: "success" | "error") =
 
       {/* Items List */}
       {items.length === 0 ? (
-        <div className="border-2 border-dashed border-stone-200 rounded-xl py-14 text-center bg-stone-50">
+        <div className="border-2 border-dashed border-stone-200 rounded-lg py-14 text-center bg-stone-50">
           <ImageIcon className="h-10 w-10 mx-auto text-stone-300 mb-3" />
           <p className="text-stone-400 text-sm">Chưa có slide Hero nào. Bấm "Thêm slide" để bắt đầu.</p>
         </div>
       ) : (
         <div className="space-y-3">
           {items.map((item) => (
-            <div key={item.id} className={`flex gap-4 items-center p-3 border rounded-xl transition-all ${item.isActive ? "bg-white border-stone-200" : "bg-stone-50 border-stone-200 opacity-60"}`}>
+            <div key={item.id} className={`flex gap-4 items-center p-3 border rounded-lg transition-all ${item.isActive ? "bg-white border-stone-200" : "bg-stone-50 border-stone-200 opacity-60"}`}>
               <div className="w-28 h-16 rounded-lg overflow-hidden bg-stone-100 flex-shrink-0 border border-stone-200">
                 {item.imageUrl ? (
                   <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
@@ -531,14 +531,14 @@ const GalleryTab: React.FC<{ showToast: (msg: string, type?: "success" | "error"
 
       {/* Gallery Grid */}
       {items.length === 0 ? (
-        <div className="border-2 border-dashed border-stone-200 rounded-xl py-14 text-center bg-stone-50">
+        <div className="border-2 border-dashed border-stone-200 rounded-lg py-14 text-center bg-stone-50">
           <ImageIcon className="h-10 w-10 mx-auto text-stone-300 mb-3" />
           <p className="text-stone-400 text-sm">Gallery trống. Bấm "Thêm ảnh" để bắt đầu.</p>
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {items.map((item) => (
-            <div key={item.id} className={`group relative rounded-xl overflow-hidden border border-stone-200 bg-stone-50 aspect-square ${!item.isActive && "opacity-50"}`}>
+            <div key={item.id} className={`group relative rounded-lg overflow-hidden border border-stone-200 bg-stone-50 aspect-square ${!item.isActive && "opacity-50"}`}>
               {item.imageUrl ? (
                 <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
               ) : (
@@ -715,7 +715,7 @@ const VideoTab: React.FC<{ showToast: (msg: string, type?: "success" | "error") 
               </div>
 
               {/* YouTube Preview */}
-              <div className="rounded-xl overflow-hidden border border-stone-200 bg-stone-50 aspect-video flex items-center justify-center">
+              <div className="rounded-lg overflow-hidden border border-stone-200 bg-stone-50 aspect-video flex items-center justify-center">
                 {previewVideoId ? (
                   <img
                     src={`https://img.youtube.com/vi/${previewVideoId}/hqdefault.jpg`}
@@ -744,7 +744,7 @@ const VideoTab: React.FC<{ showToast: (msg: string, type?: "success" | "error") 
 
       {/* Video List */}
       {items.length === 0 ? (
-        <div className="border-2 border-dashed border-stone-200 rounded-xl py-14 text-center bg-stone-50">
+        <div className="border-2 border-dashed border-stone-200 rounded-lg py-14 text-center bg-stone-50">
           <PlayCircle className="h-10 w-10 mx-auto text-stone-300 mb-3" />
           <p className="text-stone-400 text-sm">Playlist trống. Bấm "Thêm video" để bắt đầu.</p>
         </div>
@@ -753,7 +753,7 @@ const VideoTab: React.FC<{ showToast: (msg: string, type?: "success" | "error") 
           {items.map((item, idx) => {
             const videoId = extractYoutubeId(item.youtubeUrl);
             return (
-              <div key={item.id} className={`flex gap-3 items-center p-3 border rounded-xl transition-all ${item.isActive ? "bg-white border-stone-200" : "bg-stone-50 border-stone-200 opacity-60"}`}>
+              <div key={item.id} className={`flex gap-3 items-center p-3 border rounded-lg transition-all ${item.isActive ? "bg-white border-stone-200" : "bg-stone-50 border-stone-200 opacity-60"}`}>
                 {/* Thumbnail */}
                 <div className="w-28 h-16 rounded-lg overflow-hidden bg-stone-100 flex-shrink-0 relative border border-stone-200">
                   {videoId ? (
@@ -1000,14 +1000,14 @@ const CategoryBlocksTab: React.FC<{ showToast: (msg: string, type?: "success" | 
       )}
 
       {blocks.length === 0 ? (
-        <div className="border-2 border-dashed border-stone-200 rounded-xl py-14 text-center bg-stone-50">
+        <div className="border-2 border-dashed border-stone-200 rounded-lg py-14 text-center bg-stone-50">
           <LayoutGrid className="h-10 w-10 mx-auto text-stone-300 mb-3" />
           <p className="text-stone-400 text-sm">Chưa cấu hình danh mục bài viết nào. Bấm "Thêm Danh mục" để cấu hình.</p>
         </div>
       ) : (
         <div className="space-y-3">
           {blocks.sort((a, b) => a.displayOrder - b.displayOrder).map((block) => (
-            <div key={block.id} className={`flex gap-4 items-center p-3 border rounded-xl transition-all ${block.isActive ? "bg-white border-stone-200" : "bg-stone-50 border-stone-200 opacity-60"}`}>
+            <div key={block.id} className={`flex gap-4 items-center p-3 border rounded-lg transition-all ${block.isActive ? "bg-white border-stone-200" : "bg-stone-50 border-stone-200 opacity-60"}`}>
               <div className="w-16 h-16 rounded-lg bg-stone-100 flex items-center justify-center border border-stone-200">
                 <LayoutGrid className="h-6 w-6 text-stone-400" />
               </div>
@@ -1070,7 +1070,7 @@ export const HomepageSettings: React.FC = () => {
       {/* Toast */}
       <Toast toast={toast} onClose={() => setToast(null)} />
 
-      <Card className="border border-stone-200 bg-white flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs rounded-2xl">
+      <Card className="border border-stone-200 bg-white flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs rounded-lg">
         {/* Tabs Navigation */}
         <div className="bg-stone-50/70 border-b border-stone-200 p-2.5 shrink-0 flex items-center">
           <AdminTabs

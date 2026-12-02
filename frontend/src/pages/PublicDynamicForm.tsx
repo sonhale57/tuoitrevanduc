@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ProvinceSelect } from "@/components/ui/ProvinceSelect";
 import { 
   FileCheck2, AlertTriangle, CheckCircle2, Phone, 
   MapPin, Loader2, ShieldAlert, Mail, RefreshCw
@@ -339,13 +340,11 @@ export const PublicDynamicForm: React.FC = () => {
                       <Label htmlFor="p-address" className="text-xs font-semibold text-stone-800">
                         Địa chỉ cư trú {form.requireAddress && "*"}
                       </Label>
-                      <Input
+                      <ProvinceSelect
                         id="p-address"
-                        placeholder="VD: Q. Thuận An, TP. HCM..."
                         value={address}
-                        onChange={(e) => setAddress(e.target.value)}
+                        onChange={setAddress}
                         required={form.requireAddress}
-                        className="h-10 text-xs text-stone-800 border-stone-200 focus:ring-1 focus:ring-primary"
                       />
                     </div>
                   )}

@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { api } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/admin/DataTable";
+import { RowActionMenu } from "@/components/admin/RowActionMenu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FileText, Trash2, Edit2, Loader2, Image as ImageIcon, Globe, FileEdit, Settings, UploadCloud, X } from "lucide-react";
@@ -532,7 +533,7 @@ export const ContentManagement: React.FC = () => {
       ) : (
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
           {/* Content List Table - Fixed Thead & Padding */}
-          <Card className="border border-stone-200 bg-white flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs rounded-2xl">
+          <Card className="border border-stone-200 bg-white flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs rounded-lg">
             <CardHeader className="shrink-0 px-4 py-3 flex flex-row items-center justify-between bg-stone-50/70 border-b border-stone-200">
               <div className="flex items-center gap-2">
                 <FileText className="h-4 w-4 text-emerald-600" />
@@ -543,7 +544,7 @@ export const ContentManagement: React.FC = () => {
 
               <div className="flex flex-wrap items-center gap-2">
                 {/* Filter Tabs */}
-                <div className="flex items-center gap-1 bg-stone-200/60 p-1 rounded-xl">
+                <div className="flex items-center gap-1 bg-stone-200/60 p-1 rounded-lg">
                   <button
                     type="button"
                     onClick={() => setTypeFilter("ALL")}
@@ -578,7 +579,7 @@ export const ContentManagement: React.FC = () => {
                   size="sm"
                   onClick={fetchContents}
                   disabled={loading}
-                  className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl flex items-center gap-1.5 shadow-xs"
+                  className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-lg flex items-center gap-1.5 shadow-xs"
                 >
                   <Loader2 className={`h-3.5 w-3.5 ${loading ? "animate-spin text-emerald-600" : "text-stone-500"}`} />
                   <span className="hidden sm:inline">Tải lại</span>
@@ -587,14 +588,14 @@ export const ContentManagement: React.FC = () => {
                   <div className="flex items-center gap-1.5">
                     <Button
                       onClick={() => handleAddNew("Post")}
-                      className="bg-primary hover:bg-primary/90 text-white font-bold text-xs rounded-xl h-9 px-3 flex items-center gap-1.5 shadow-xs"
+                      className="bg-primary hover:bg-primary/90 text-white font-bold text-xs rounded-lg h-9 px-3 flex items-center gap-1.5 shadow-xs"
                     >
                       <FileText className="h-4 w-4" />
                       <span className="hidden sm:inline">Viết bài mới</span>
                     </Button>
                     <Button
                       onClick={() => handleAddNew("Page")}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl h-9 px-3 flex items-center gap-1.5 shadow-xs"
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg h-9 px-3 flex items-center gap-1.5 shadow-xs"
                     >
                       <Globe className="h-4 w-4" />
                       <span>Tạo trang mới</span>
@@ -603,122 +604,132 @@ export const ContentManagement: React.FC = () => {
                 )}
               </div>
             </CardHeader>
-            <CardContent className="p-4 flex-1 min-h-0 overflow-hidden">
-            {loading ? (
-              <div className="py-20 text-center text-stone-400 text-sm animate-pulse flex-1 flex items-center justify-center">
-                Đang tải danh sách bài viết...
-              </div>
-            ) : contents.length === 0 ? (
-              <div className="py-20 text-center text-stone-400 text-sm flex-1 flex items-center justify-center">
-                Chưa có nội dung nào được đăng tải.
-              </div>
-            ) : (
-              <div className="h-full overflow-y-auto border border-stone-200 rounded-xl relative">
-                <Table wrapperClassName="overflow-visible">
-                  <TableHeader className="sticky top-0 bg-stone-100/95 z-20 border-b border-stone-200 shadow-xs">
-                    <TableRow className="h-10">
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[32%]">Tiêu đề bài viết / trang</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[12%]">Loại</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[18%]">Chuyên mục</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[12%]">Tác giả</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[10%]">Trạng thái</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider w-[12%]">Ngày tạo</TableHead>
-                      {hasPermission("ManageContent", "update") && <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-right w-28">Thao tác</TableHead>}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {contents
-                      .filter((c) => typeFilter === "ALL" || c.type === typeFilter || (typeFilter === "Post" && !c.type))
-                      .map((item) => (
-                      <TableRow key={item.id} className="hover:bg-emerald-50/40 text-xs transition-colors border-b border-stone-100">
-                        <TableCell className="font-bold text-stone-900 text-sm max-w-[250px] truncate">
-                          <div className="flex items-center gap-2">
-                            {item.imageUrl && (
-                              <img src={item.imageUrl} alt="" className="w-8 h-8 rounded-lg object-cover flex-shrink-0" />
-                            )}
-                            <span className="truncate">{item.title}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-xs font-semibold">
-                          {item.type === "Page" ? (
-                            <span className="inline-flex px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold border border-emerald-200">
-                              Trang đơn
-                            </span>
-                          ) : (
-                            <span className="inline-flex px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 text-[10px] font-bold border border-blue-200">
-                              Bài viết
-                            </span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-xs text-stone-600 font-semibold">
-                          {item.category ? (
-                            <span className="inline-flex px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold">
-                              {item.category.name}
-                            </span>
-                          ) : (
-                            <span className="text-stone-400">—</span>
-                          )}
-                        </TableCell>
-
-                        <TableCell className="text-xs text-stone-600 font-medium italic">
-                          {item.authorName || item.author?.fullName || "BQT"}
-                        </TableCell>
-                        <TableCell className="text-xs font-bold">
-                          {item.status === "Draft" ? (
-                            <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] bg-amber-50 text-amber-700 border border-amber-200">Bản nháp</span>
-                          ) : (
-                            <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200">Công khai</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-xs text-stone-500 font-medium">
-                          {new Date(item.createdAt).toLocaleDateString("vi-VN", {
-                            year: "numeric",
-                            month: "short",
-                            day: "numeric"
-                          })}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex gap-1 justify-end items-center">
-                            {item.slug && (
-                              <a
-                                href={item.type === "Page" ? `/page/${item.slug}` : `/post/${item.slug}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="h-7 w-7 inline-flex items-center justify-center text-stone-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg border border-stone-200 transition-colors"
-                                title="Xem trang trực tiếp"
-                              >
-                                <Globe className="h-3.5 w-3.5" />
-                              </a>
-                            )}
-                            {hasPermission("ManageContent", "update") && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleEdit(item)}
-                                className="h-7 px-2.5 bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 rounded-lg text-xs font-bold"
-                              >
-                                <Edit2 className="h-3 w-3 mr-1" /> Sửa
-                              </Button>
-                            )}
-                            {hasPermission("ManageContent", "delete") && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setDeletingContent(item)}
-                                className="h-7 px-2.5 bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 rounded-lg text-xs font-bold"
-                              >
-                                <Trash2 className="h-3 w-3 mr-1" /> Xóa
-                              </Button>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
+            <CardContent className="p-4 flex-1 min-h-0 flex flex-col overflow-hidden">
+              <DataTable
+                data={contents.filter((c) => typeFilter === "ALL" || c.type === typeFilter || (typeFilter === "Post" && !c.type))}
+                loading={loading}
+                loadingMessage="Đang tải danh sách bài viết..."
+                emptyMessage="Chưa có nội dung nào được đăng tải."
+                rowKey={(item) => item.id}
+                columns={[
+                  {
+                    key: "title",
+                    header: "Tiêu đề bài viết / trang",
+                    headerClassName: "w-[32%]",
+                    cellClassName: "font-bold text-stone-900 text-sm max-w-[250px] truncate",
+                    render: (item) => (
+                      <div className="flex items-center gap-2">
+                        {item.imageUrl && (
+                          <img src={item.imageUrl} alt="" className="w-8 h-8 rounded-lg object-cover flex-shrink-0" />
+                        )}
+                        <span className="truncate">{item.title}</span>
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "type",
+                    header: "Loại",
+                    headerClassName: "w-[12%]",
+                    cellClassName: "text-xs font-semibold",
+                    render: (item) =>
+                      item.type === "Page" ? (
+                        <span className="inline-flex px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold border border-emerald-200">
+                          Trang đơn
+                        </span>
+                      ) : (
+                        <span className="inline-flex px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 text-[10px] font-bold border border-blue-200">
+                          Bài viết
+                        </span>
+                      ),
+                  },
+                  {
+                    key: "category",
+                    header: "Chuyên mục",
+                    headerClassName: "w-[18%]",
+                    cellClassName: "text-xs text-stone-600 font-semibold",
+                    render: (item) =>
+                      item.category ? (
+                        <span className="inline-flex px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold">
+                          {item.category.name}
+                        </span>
+                      ) : (
+                        <span className="text-stone-400">—</span>
+                      ),
+                  },
+                  {
+                    key: "author",
+                    header: "Tác giả",
+                    headerClassName: "w-[12%]",
+                    cellClassName: "text-xs text-stone-600 font-medium italic",
+                    render: (item) => item.authorName || item.author?.fullName || "BQT",
+                  },
+                  {
+                    key: "status",
+                    header: "Trạng thái",
+                    headerClassName: "w-[10%]",
+                    cellClassName: "text-xs font-bold",
+                    render: (item) =>
+                      item.status === "Draft" ? (
+                        <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] bg-amber-50 text-amber-700 border border-amber-200">
+                          Bản nháp
+                        </span>
+                      ) : (
+                        <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Công khai
+                        </span>
+                      ),
+                  },
+                  {
+                    key: "createdAt",
+                    header: "Ngày tạo",
+                    headerClassName: "w-[12%]",
+                    cellClassName: "text-xs text-stone-500 font-medium",
+                    render: (item) =>
+                      new Date(item.createdAt).toLocaleDateString("vi-VN", {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                      }),
+                  },
+                  {
+                    key: "actions",
+                    header: "Thao tác",
+                    headerClassName: "text-right w-20",
+                    cellClassName: "text-right",
+                    render: (item) => (
+                      <RowActionMenu
+                        actions={[
+                          {
+                            label: "Xem trang trực tiếp",
+                            icon: <Globe className="h-3.5 w-3.5" />,
+                            hidden: !item.slug,
+                            onClick: () =>
+                              window.open(
+                                item.type === "Page" ? `/page/${item.slug}` : `/post/${item.slug}`,
+                                "_blank",
+                                "noopener,noreferrer"
+                              ),
+                          },
+                          {
+                            label: "Sửa",
+                            icon: <Edit2 className="h-3.5 w-3.5" />,
+                            hidden: !hasPermission("ManageContent", "update"),
+                            onClick: () => handleEdit(item),
+                          },
+                          {
+                            label: "Xóa",
+                            icon: <Trash2 className="h-3.5 w-3.5" />,
+                            variant: "danger",
+                            hidden: !hasPermission("ManageContent", "delete"),
+                            onClick: () => setDeletingContent(item),
+                          },
+                        ]}
+                      />
+                    ),
+                  } satisfies DataTableColumn<any>,
+                ]}
+              />
+            </CardContent>
         </Card>
       </div>
       )}

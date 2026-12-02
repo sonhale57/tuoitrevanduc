@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { api } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/admin/DataTable";
+import { RowActionMenu } from "@/components/admin/RowActionMenu";
 import { Settings, Key, ShieldCheck, UserPlus, Edit, Trash2, X, Loader2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
@@ -258,7 +259,7 @@ export const SystemManagement: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0 overflow-hidden font-sans">
-      <Card className="border border-stone-200 bg-white flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs rounded-2xl">
+      <Card className="border border-stone-200 bg-white flex flex-col flex-1 min-h-0 overflow-hidden shadow-xs rounded-lg">
         <CardHeader className="bg-stone-50/70 border-b border-stone-200 px-4 py-3 shrink-0 flex flex-row items-center justify-between">
           <div className="flex items-center gap-2">
             <Settings className="h-4 w-4 text-emerald-600" />
@@ -273,7 +274,7 @@ export const SystemManagement: React.FC = () => {
               size="sm"
               onClick={fetchData}
               disabled={loading}
-              className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl flex items-center gap-1.5 shadow-xs shrink-0"
+              className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-lg flex items-center gap-1.5 shadow-xs shrink-0"
             >
               <Loader2 className={`h-3.5 w-3.5 ${loading ? "animate-spin text-emerald-600" : "text-stone-500"}`} />
               <span className="hidden sm:inline">Tải lại</span>
@@ -281,7 +282,7 @@ export const SystemManagement: React.FC = () => {
             {hasPermission("ManageSystem", "create") && (
               <Button
                 onClick={handleOpenCreateUser}
-                className="text-xs bg-emerald-600 hover:bg-emerald-700 font-bold rounded-xl flex items-center gap-1.5 h-9 px-3.5 shrink-0 text-white shadow-xs"
+                className="text-xs bg-emerald-600 hover:bg-emerald-700 font-bold rounded-lg flex items-center gap-1.5 h-9 px-3.5 shrink-0 text-white shadow-xs"
               >
                 <UserPlus className="h-4 w-4" />
                 <span>Thêm thành viên</span>
@@ -289,111 +290,107 @@ export const SystemManagement: React.FC = () => {
             )}
           </div>
         </CardHeader>
-        <CardContent className="p-4 flex-1 min-h-0 overflow-hidden">
-          {loading ? (
-            <div className="py-20 text-center text-stone-400 text-sm animate-pulse">
-              Đang tải danh sách người dùng...
-            </div>
-          ) : users.length === 0 ? (
-            <div className="py-20 text-center text-stone-400 text-sm">
-              Không tìm thấy tài khoản người dùng nào.
-            </div>
-          ) : (
-            <div className="h-full overflow-y-auto border border-stone-200 rounded-xl relative">
-              <Table>
-                <TableHeader className="sticky top-0 bg-stone-100/95 z-20 border-b border-stone-200 shadow-xs">
-                  <TableRow className="h-10">
-                  <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center w-12">STT</TableHead>
-                  <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Tên đầy đủ</TableHead>
-                  <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Tên đăng nhập</TableHead>
-                  <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Vai trò</TableHead>
-                  <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Trạng thái</TableHead>
-                  <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-right">Thao tác</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {users.map((u, index) => {
-                  return (
-                    <TableRow key={u.id} className="hover:bg-emerald-50/40 text-xs transition-colors border-b border-stone-100">
-                      <TableCell className="font-bold text-stone-700 text-center">{index + 1}</TableCell>
-                      <TableCell className="font-bold text-stone-900">{u.fullName}</TableCell>
-                      <TableCell className="text-xs text-stone-600 font-semibold">{u.username}</TableCell>
-                      <TableCell>
-                        <div className="flex gap-1.5 flex-wrap">
-                          {u.roles && u.roles.map((role: string) => (
-                            <span
-                              key={role}
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider ${role.toLowerCase() === "admin"
-                                ? "bg-rose-50 text-rose-700 border border-rose-200"
-                                : "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                                }`}
-                            >
-                              {role.toUpperCase()}
-                            </span>
-                          ))}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {u.isActive ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            HOẠT ĐỘNG
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
-                            BỊ KHÓA
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-1">
-                          {hasPermission("ManageSystem", "update") && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleOpenPermissionModal(u)}
-                              title="Phân quyền chức năng"
-                              className="h-7 px-2.5 bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 rounded-lg text-xs font-bold"
-                            >
-                              <Key className="h-3 w-3 mr-1" /> Phân quyền
-                            </Button>
-                          )}
-                          {hasPermission("ManageSystem", "update") && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleOpenEditUser(u)}
-                              title="Chỉnh sửa thông tin"
-                              className="h-7 px-2.5 bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 rounded-lg text-xs font-bold"
-                            >
-                              <Edit className="h-3 w-3 mr-1" /> Sửa
-                            </Button>
-                          )}
-                          {hasPermission("ManageSystem", "delete") && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleDeleteUser(u)}
-                              title="Xóa tài khoản"
-                              className="h-7 px-2.5 bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 rounded-lg text-xs font-bold"
-                            >
-                              <Trash2 className="h-3 w-3 mr-1" /> Xóa
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-          )}
+        <CardContent className="p-4 flex-1 min-h-0 flex flex-col overflow-hidden">
+          <DataTable
+            data={users}
+            loading={loading}
+            loadingMessage="Đang tải danh sách người dùng..."
+            emptyMessage="Không tìm thấy tài khoản người dùng nào."
+            rowKey={(u) => u.id}
+            columns={[
+              {
+                key: "stt",
+                header: "STT",
+                headerClassName: "text-center w-12",
+                cellClassName: "font-bold text-stone-700 text-center",
+                render: (_u, index) => index + 1,
+              },
+              {
+                key: "fullName",
+                header: "Tên đầy đủ",
+                cellClassName: "font-bold text-stone-900",
+                render: (u) => u.fullName,
+              },
+              {
+                key: "username",
+                header: "Tên đăng nhập",
+                cellClassName: "text-xs text-stone-600 font-semibold",
+                render: (u) => u.username,
+              },
+              {
+                key: "roles",
+                header: "Vai trò",
+                render: (u) => (
+                  <div className="flex gap-1.5 flex-wrap">
+                    {u.roles &&
+                      u.roles.map((role: string) => (
+                        <span
+                          key={role}
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider ${
+                            role.toLowerCase() === "admin"
+                              ? "bg-rose-50 text-rose-700 border border-rose-200"
+                              : "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                          }`}
+                        >
+                          {role.toUpperCase()}
+                        </span>
+                      ))}
+                  </div>
+                ),
+              },
+              {
+                key: "isActive",
+                header: "Trạng thái",
+                render: (u) =>
+                  u.isActive ? (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      HOẠT ĐỘNG
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
+                      BỊ KHÓA
+                    </span>
+                  ),
+              },
+              {
+                key: "actions",
+                header: "Thao tác",
+                headerClassName: "text-right w-20",
+                cellClassName: "text-right",
+                render: (u) => (
+                  <RowActionMenu
+                    actions={[
+                      {
+                        label: "Phân quyền",
+                        icon: <Key className="h-3.5 w-3.5" />,
+                        hidden: !hasPermission("ManageSystem", "update"),
+                        onClick: () => handleOpenPermissionModal(u),
+                      },
+                      {
+                        label: "Sửa thông tin",
+                        icon: <Edit className="h-3.5 w-3.5" />,
+                        hidden: !hasPermission("ManageSystem", "update"),
+                        onClick: () => handleOpenEditUser(u),
+                      },
+                      {
+                        label: "Xóa tài khoản",
+                        icon: <Trash2 className="h-3.5 w-3.5" />,
+                        variant: "danger",
+                        hidden: !hasPermission("ManageSystem", "delete"),
+                        onClick: () => handleDeleteUser(u),
+                      },
+                    ]}
+                  />
+                ),
+              },
+            ]}
+          />
         </CardContent>
       </Card>
 
       {/* User Information Modal (Create/Edit) */}
       {isUserModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in-0 duration-100">
+        <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in-0 duration-100">
           <Card className="w-full max-w-xl bg-white border border-stone-200 overflow-hidden animate-in zoom-in-95 duration-100">
             <CardHeader className="bg-stone-50 border-b border-stone-100 flex flex-row items-center justify-between py-2 px-6">
               <div>
@@ -517,8 +514,8 @@ export const SystemManagement: React.FC = () => {
 
       {/* Permission Modal */}
       {selectedUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in-0 duration-100">
-          <Card className="w-full max-w-3xl bg-white border border-stone-200 shadow-2xl rounded-2xl overflow-hidden animate-in zoom-in-95 duration-100 flex flex-col max-h-[85vh]">
+        <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in-0 duration-100">
+          <Card className="w-full max-w-3xl bg-white border border-stone-200 shadow-2xl rounded-lg overflow-hidden animate-in zoom-in-95 duration-100 flex flex-col max-h-[85vh]">
             <CardHeader className="bg-stone-50/90 border-b border-stone-200 px-5 py-3.5 shrink-0 flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="text-base font-bold text-stone-900 flex items-center gap-2">
@@ -553,7 +550,7 @@ export const SystemManagement: React.FC = () => {
 
             <CardContent className="p-4 space-y-4 overflow-y-auto flex-1 min-h-0">
               {Object.entries(groupedPermissions).map(([groupTitle, perms]) => (
-                <div key={groupTitle} className="border border-stone-200 rounded-xl overflow-hidden shadow-2xs">
+                <div key={groupTitle} className="border border-stone-200 rounded-lg overflow-hidden shadow-2xs">
                   <div className="bg-stone-100/90 px-3.5 py-2 font-bold text-xs text-stone-800 flex items-center justify-between border-b border-stone-200">
                     <span>{groupTitle}</span>
                     <span className="text-[10px] text-stone-500 font-normal">{perms.length} chức năng</span>
@@ -646,7 +643,7 @@ export const SystemManagement: React.FC = () => {
                 size="sm"
                 onClick={() => setSelectedUser(null)}
                 disabled={savingPermissions}
-                className="text-xs h-9 px-4 rounded-xl border-stone-300 font-bold text-stone-700 hover:bg-stone-100"
+                className="text-xs h-9 px-4 rounded-lg border-stone-300 font-bold text-stone-700 hover:bg-stone-100"
               >
                 Hủy bỏ
               </Button>
@@ -654,7 +651,7 @@ export const SystemManagement: React.FC = () => {
                 size="sm"
                 onClick={handleSavePermissions}
                 disabled={savingPermissions}
-                className="text-xs h-9 px-5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-xs"
+                className="text-xs h-9 px-5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow-xs"
               >
                 {savingPermissions ? "Đang lưu..." : "Lưu phân quyền"}
               </Button>

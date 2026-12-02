@@ -3,8 +3,9 @@ import { useSearchParams } from "react-router-dom";
 import { api } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent } from "@/components/ui/card";
+import { DataTable } from "@/components/admin/DataTable";
+import { RowActionMenu } from "@/components/admin/RowActionMenu";
 import {
   Loader2,
   CheckCircle2,
@@ -281,7 +282,7 @@ export const RetreatCheckIn: React.FC = () => {
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* TOP ROW: SELECT KHÓA TU & SELECT TU SINH */}
-      <Card className="border border-stone-200 bg-white shadow-xs rounded-2xl overflow-visible z-20">
+      <Card className="border border-stone-200 bg-white shadow-xs rounded-lg overflow-visible z-20">
         <CardContent className="p-3.5 sm:p-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
             {/* SELECT KHÓA TU */}
@@ -302,7 +303,7 @@ export const RetreatCheckIn: React.FC = () => {
                 id="checkin-select-retreat"
                 value={selectedRetreatId || ""}
                 onChange={(e) => setSelectedRetreatId(e.target.value)}
-                className="w-full h-11 px-3 border border-stone-300 rounded-xl text-xs font-bold text-stone-850 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm cursor-pointer"
+                className="w-full h-11 px-3 border border-stone-300 rounded-lg text-xs font-bold text-stone-850 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm cursor-pointer"
               >
                 {loadingRetreats ? (
                   <option value="">Đang tải các khóa tu...</option>
@@ -328,7 +329,7 @@ export const RetreatCheckIn: React.FC = () => {
               <div
                 onClick={() => setIsSelectOpen(!isSelectOpen)}
                 className={cn(
-                  "w-full h-11 px-3.5 border rounded-xl bg-white flex items-center justify-between cursor-pointer transition-all shadow-sm text-xs font-semibold",
+                  "w-full h-11 px-3.5 border rounded-lg bg-white flex items-center justify-between cursor-pointer transition-all shadow-sm text-xs font-semibold",
                   isSelectOpen ? "border-emerald-500 ring-2 ring-emerald-500/20" : "border-stone-300 hover:border-stone-400"
                 )}
               >
@@ -361,7 +362,7 @@ export const RetreatCheckIn: React.FC = () => {
 
               {/* Dropdown Menu (Select2 Box) */}
               {isSelectOpen && (
-                <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-stone-200 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in duration-150">
+                <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-stone-200 rounded-lg shadow-2xl z-50 overflow-hidden animate-in fade-in duration-150">
                   {/* Search Input Inside Select2 */}
                   <div className="p-2 border-b border-stone-100 bg-stone-50/70 relative">
                     <Input
@@ -449,10 +450,10 @@ export const RetreatCheckIn: React.FC = () => {
           {/* REVIEW THÔNG TIN NGẮN GỌN VÀ NÚT XÁC NHẬN ĐIỂM DANH */}
           {selectedParticipant && (
             <div className="mt-3 pt-3 border-t border-emerald-100 animate-in fade-in zoom-in duration-150">
-              <div className="bg-emerald-50/60 rounded-2xl p-4 border border-emerald-200/90 shadow-sm space-y-3">
+              <div className="bg-emerald-50/60 rounded-lg p-4 border border-emerald-200/90 shadow-sm space-y-3">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                   <div className="flex items-center gap-3">
-                    <span className="bg-emerald-600 text-white font-extrabold text-base px-4 py-2 rounded-xl shadow-sm">
+                    <span className="bg-emerald-600 text-white font-extrabold text-base px-4 py-2 rounded-lg shadow-sm">
                       #{selectedParticipant.registrationNumber}
                     </span>
                     <div>
@@ -518,7 +519,7 @@ export const RetreatCheckIn: React.FC = () => {
       </Card>
 
       {/* DANH SÁCH ĐÃ CHECKIN | DANH SÁCH CHƯA CHECKIN TABLE */}
-      <Card className="border border-stone-200 bg-white shadow-xs rounded-2xl overflow-hidden flex flex-col flex-1 min-h-0">
+      <Card className="border border-stone-200 bg-white shadow-xs rounded-lg overflow-hidden flex flex-col flex-1 min-h-0">
         <CardContent className="p-0 flex flex-col h-full">
           {/* Tabs Filter & Table Search */}
           <div className="p-3 border-b border-stone-100 bg-stone-50/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 shrink-0">
@@ -540,124 +541,114 @@ export const RetreatCheckIn: React.FC = () => {
                 placeholder="Lọc tên, pháp danh, CCCD, SĐT..."
                 value={tableSearch}
                 onChange={(e) => setTableSearch(e.target.value)}
-                className="pl-9 h-9 text-xs bg-white border-stone-300 rounded-xl font-medium"
+                className="pl-9 h-9 text-xs bg-white border-stone-300 rounded-lg font-medium"
               />
             </div>
           </div>
 
           <div className="flex-1 overflow-hidden p-0 px-4 pb-3 flex flex-col pt-2">
-            {loadingRegistrations ? (
-              <div className="py-20 text-center text-stone-400 text-sm animate-pulse flex-1 flex items-center justify-center">
-                Đang tải danh sách tu sinh...
-              </div>
-            ) : filteredTableRegistrations.length === 0 ? (
-              <div className="py-16 text-center text-stone-400 text-sm flex-1 flex items-center justify-center">
-                Không tìm thấy tu sinh nào phù hợp bộ lọc này.
-              </div>
-            ) : (
-              <div className="flex-1 overflow-y-auto border border-stone-100 rounded-xl relative">
-                <Table wrapperClassName="overflow-visible">
-                  <TableHeader className="sticky top-0 bg-stone-100/90 z-10 border-b border-stone-200">
-                    <TableRow className="h-10">
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center w-16">STT</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Họ tên</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Số điện thoại</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Hình thức di chuyển</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Trạng thái đăng ký</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Trạng thái check-in</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-right">Thao tác</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredTableRegistrations.map((reg) => {
-                      const isCheckedIn = reg.checkInStatus === "CheckedIn";
-                      const isSelected = selectedParticipant?.id === reg.id;
-                      const name = reg.member?.fullName || reg.fullName;
-                      const dharma = reg.member?.dharmaName || reg.dharmaName;
-                      const phone = reg.member?.phoneNumber || reg.phoneNumber;
-
-                      return (
-                        <TableRow key={reg.id} className={cn(isSelected ? "bg-emerald-50/80 font-semibold" : "")}>
-                          <TableCell className="text-center font-extrabold text-stone-850 bg-stone-50/50">
-                            #{reg.registrationNumber}
-                          </TableCell>
-
-                          <TableCell className="font-bold text-sm text-stone-900">
-                            <div>{name}</div>
-                            {reg.member?.identityCard && (
-                              <div className="text-[11px] text-stone-400 font-normal">{dharma || "-"}</div>
-                            )}
-                          </TableCell>
-
-                          <TableCell className="text-xs text-stone-600">
-                            <div className="flex items-center gap-1 font-bold text-stone-850">
-                              <Phone className="h-3 w-3 text-emerald-600" />
-                              {phone}
-                            </div>
-                            {reg.member?.emergencyPhone && (
-                              <div className="flex items-center gap-1 font-light text-stone-500 mt-1">
-                                → {reg.member.emergencyPhone}
-                              </div>
-                            )}
-                          </TableCell>
-
-                          <TableCell>
-                            <span>
-                              {reg.pickupPoint}
-                            </span>
-                          </TableCell>
-
-                          <TableCell>
-                            {renderStatusBadge(reg.status)}
-                          </TableCell>
-
-                          <TableCell>
-                            {isCheckedIn ? (
-                              <div>
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                  <CheckCircle2 className="h-3 w-3 text-emerald-600" /> Đã Check-in
-                                </span>
-                              </div>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-150">
-                                <Clock className="h-3 w-3 text-rose-500" /> Chưa Check-in
-                              </span>
-                            )}
-                          </TableCell>
-
-                          <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-1.5">
-                              {canUpdate ? (
-                                !isCheckedIn ? (
-                                  <Button
-                                    size="sm"
-                                    onClick={() => handlePerformCheckIn(reg.id, "CheckedIn")}
-                                    className="h-8 text-xs px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md flex items-center gap-1 shadow-sm font-bold"
-                                  >
-                                    <Check className="h-3.5 w-3.5" /> Điểm danh
-                                  </Button>
-                                ) : (
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => handlePerformCheckIn(reg.id, "NotCheckedIn")}
-                                    className="h-8 text-xs px-3 text-rose-600 border-rose-200 hover:bg-rose-50 font-medium rounded-md"
-                                  >
-                                    Hủy điểm danh
-                                  </Button>
-                                )
-                              ) : (
-                                <span className="text-[11px] text-stone-400 italic">Chỉ xem</span>
-                              )}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
+            <DataTable
+              data={filteredTableRegistrations}
+              loading={loadingRegistrations}
+              loadingMessage="Đang tải danh sách tu sinh..."
+              emptyMessage="Không tìm thấy tu sinh nào phù hợp bộ lọc này."
+              rowKey={(reg) => reg.id}
+              rowClassName={(reg) => (selectedParticipant?.id === reg.id ? "bg-emerald-50/80 font-semibold" : "")}
+              columns={[
+                {
+                  key: "stt",
+                  header: "STT",
+                  headerClassName: "text-center w-16",
+                  cellClassName: "text-center font-extrabold text-stone-850 bg-stone-50/50",
+                  render: (reg) => `#${reg.registrationNumber}`,
+                },
+                {
+                  key: "name",
+                  header: "Họ tên",
+                  cellClassName: "font-bold text-sm text-stone-900",
+                  render: (reg) => (
+                    <>
+                      <div>{reg.member?.fullName || reg.fullName}</div>
+                      {reg.member?.identityCard && (
+                        <div className="text-[11px] text-stone-400 font-normal">
+                          {reg.member?.dharmaName || reg.dharmaName || "-"}
+                        </div>
+                      )}
+                    </>
+                  ),
+                },
+                {
+                  key: "phone",
+                  header: "Số điện thoại",
+                  cellClassName: "text-xs text-stone-600",
+                  render: (reg) => (
+                    <>
+                      <div className="flex items-center gap-1 font-bold text-stone-850">
+                        <Phone className="h-3 w-3 text-emerald-600" />
+                        {reg.member?.phoneNumber || reg.phoneNumber}
+                      </div>
+                      {reg.member?.emergencyPhone && (
+                        <div className="flex items-center gap-1 font-light text-stone-500 mt-1">
+                          → {reg.member.emergencyPhone}
+                        </div>
+                      )}
+                    </>
+                  ),
+                },
+                {
+                  key: "pickupPoint",
+                  header: "Hình thức di chuyển",
+                  render: (reg) => <span>{reg.pickupPoint}</span>,
+                },
+                {
+                  key: "status",
+                  header: "Trạng thái đăng ký",
+                  render: (reg) => renderStatusBadge(reg.status),
+                },
+                {
+                  key: "checkInStatus",
+                  header: "Trạng thái check-in",
+                  render: (reg) =>
+                    reg.checkInStatus === "CheckedIn" ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        <CheckCircle2 className="h-3 w-3 text-emerald-600" /> Đã Check-in
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-150">
+                        <Clock className="h-3 w-3 text-rose-500" /> Chưa Check-in
+                      </span>
+                    ),
+                },
+                {
+                  key: "actions",
+                  header: "Thao tác",
+                  headerClassName: "text-right w-20",
+                  cellClassName: "text-right",
+                  render: (reg) =>
+                    canUpdate ? (
+                      <RowActionMenu
+                        actions={[
+                          {
+                            label: "Điểm danh",
+                            icon: <Check className="h-3.5 w-3.5" />,
+                            hidden: reg.checkInStatus === "CheckedIn",
+                            onClick: () => handlePerformCheckIn(reg.id, "CheckedIn"),
+                          },
+                          {
+                            label: "Hủy điểm danh",
+                            icon: <X className="h-3.5 w-3.5" />,
+                            variant: "danger",
+                            hidden: reg.checkInStatus !== "CheckedIn",
+                            onClick: () => handlePerformCheckIn(reg.id, "NotCheckedIn"),
+                          },
+                        ]}
+                      />
+                    ) : (
+                      <span className="text-[11px] text-stone-400 italic">Chỉ xem</span>
+                    ),
+                },
+              ]}
+            />
           </div>
         </CardContent>
       </Card>

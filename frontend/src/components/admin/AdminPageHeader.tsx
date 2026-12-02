@@ -31,7 +31,7 @@ export const AdminPageHeader: React.FC<AdminPageHeaderProps> = ({
         {/* Title & Description */}
         <div className="flex items-center gap-3 min-w-0">
           {Icon && (
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center justify-center shrink-0 shadow-xs">
               <Icon className="h-5 w-5" />
             </div>
           )}
@@ -59,7 +59,7 @@ export const AdminPageHeader: React.FC<AdminPageHeaderProps> = ({
               size="sm"
               onClick={onRefresh}
               disabled={refreshing}
-              className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl flex items-center gap-1.5 shadow-xs"
+              className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-lg flex items-center gap-1.5 shadow-xs"
               title="Tải lại dữ liệu"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin text-emerald-600" : ""}`} />

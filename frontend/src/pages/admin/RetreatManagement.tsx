@@ -3,8 +3,9 @@ import { api } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { DataTable } from "@/components/admin/DataTable";
+import { RowActionMenu } from "@/components/admin/RowActionMenu";
 import {
   CalendarRange,
   Loader2,
@@ -442,7 +443,7 @@ export const RetreatManagement: React.FC = () => {
 
       {/* Confirm Dialog */}
       {confirmDialog?.isOpen && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 animate-in fade-in duration-200 p-4">
+        <div className="fixed inset-0 !mt-0 bg-black/40 flex items-center justify-center z-50 animate-in fade-in duration-200 p-4">
           <Card className="w-full max-w-sm bg-white border border-stone-200 shadow-xl p-5">
             <CardHeader className="p-0 pb-3">
               <CardTitle className="text-base font-bold text-neutral-800">{confirmDialog.title}</CardTitle>
@@ -469,7 +470,7 @@ export const RetreatManagement: React.FC = () => {
 
       {/* Media Library Dialog */}
       {isMediaOpen && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 animate-in fade-in duration-250 p-4">
+        <div className="fixed inset-0 !mt-0 bg-black/40 flex items-center justify-center z-50 animate-in fade-in duration-250 p-4">
           <Card className="w-full max-w-2xl bg-white border border-stone-200 shadow-2xl p-6 flex flex-col max-h-[85vh] overflow-hidden">
             <CardHeader className="p-0 pb-4 border-b shrink-0">
               <CardTitle className="text-lg font-bold text-neutral-800 flex items-center gap-2">
@@ -533,7 +534,7 @@ export const RetreatManagement: React.FC = () => {
       {selectedRetreat ? (
         /* View registrations for selected retreat */
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          <Card className="border border-stone-200 bg-white flex-1 min-h-0 flex flex-col overflow-hidden shadow-xs rounded-2xl">
+          <Card className="border border-stone-200 bg-white flex-1 min-h-0 flex flex-col overflow-hidden shadow-xs rounded-lg">
             <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 shrink-0 px-4 py-3 bg-stone-50/70 border-b border-stone-200">
               <div>
                 <CardTitle className="text-sm font-bold text-stone-900 flex items-center gap-2">
@@ -553,7 +554,7 @@ export const RetreatManagement: React.FC = () => {
                     placeholder="Tìm theo tên, pháp danh, CCCD..."
                     value={regSearchQuery}
                     onChange={(e) => setRegSearchQuery(e.target.value)}
-                    className="pl-9 h-9 text-xs w-full bg-white border-stone-300 rounded-xl font-medium"
+                    className="pl-9 h-9 text-xs w-full bg-white border-stone-300 rounded-lg font-medium"
                   />
                   {regSearchQuery && (
                     <button onClick={() => setRegSearchQuery("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600">
@@ -566,7 +567,7 @@ export const RetreatManagement: React.FC = () => {
                   size="sm"
                   onClick={() => fetchRegistrations(selectedRetreat.id)}
                   disabled={loadingRegistrations}
-                  className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl flex items-center gap-1.5 shadow-xs"
+                  className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-lg flex items-center gap-1.5 shadow-xs"
                 >
                   <Loader2 className={`h-3.5 w-3.5 ${loadingRegistrations ? "animate-spin text-emerald-600" : "text-stone-500"}`} />
                   <span className="hidden sm:inline">Tải lại</span>
@@ -575,7 +576,7 @@ export const RetreatManagement: React.FC = () => {
                   variant="outline"
                   size="sm"
                   onClick={() => setSelectedRetreat(null)}
-                  className="h-9 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl flex items-center gap-1.5 shadow-xs"
+                  className="h-9 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-lg flex items-center gap-1.5 shadow-xs"
                 >
                   <ArrowLeft className="h-4 w-4" /> Quay lại
                 </Button>
@@ -599,7 +600,7 @@ export const RetreatManagement: React.FC = () => {
 
             {/* Stat blocks for retreat registrations */}
             <div className={`grid grid-cols-2 sm:grid-cols-4 ${selectedRetreat?.cost > 0 ? "lg:grid-cols-5" : "lg:grid-cols-4"} gap-3 px-6 pb-4`}>
-              <div className="bg-stone-50 rounded-xl p-3.5 border border-stone-200/80 flex items-center gap-3">
+              <div className="bg-stone-50 rounded-lg p-3.5 border border-stone-200/80 flex items-center gap-3">
                 <div className="p-2.5 bg-blue-100/80 text-blue-700 rounded-lg shrink-0">
                   <Users className="h-5 w-5" />
                 </div>
@@ -613,7 +614,7 @@ export const RetreatManagement: React.FC = () => {
               </div>
 
               {selectedRetreat?.cost > 0 && (
-                <div className="bg-sky-50/60 rounded-xl p-3.5 border border-sky-200/70 flex items-center gap-3">
+                <div className="bg-sky-50/60 rounded-lg p-3.5 border border-sky-200/70 flex items-center gap-3">
                   <div className="p-2.5 bg-sky-100 text-sky-700 rounded-lg shrink-0">
                     <CreditCard className="h-5 w-5" />
                   </div>
@@ -626,7 +627,7 @@ export const RetreatManagement: React.FC = () => {
                 </div>
               )}
 
-              <div className="bg-emerald-50/60 rounded-xl p-3.5 border border-emerald-200/70 flex items-center gap-3">
+              <div className="bg-emerald-50/60 rounded-lg p-3.5 border border-emerald-200/70 flex items-center gap-3">
                 <div className="p-2.5 bg-emerald-100 text-emerald-700 rounded-lg shrink-0">
                   <CheckCircle2 className="h-5 w-5" />
                 </div>
@@ -636,7 +637,7 @@ export const RetreatManagement: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-rose-50/60 rounded-xl p-3.5 border border-rose-200/70 flex items-center gap-3">
+              <div className="bg-rose-50/60 rounded-lg p-3.5 border border-rose-200/70 flex items-center gap-3">
                 <div className="p-2.5 bg-rose-100 text-rose-700 rounded-lg shrink-0">
                   <XCircle className="h-5 w-5" />
                 </div>
@@ -646,7 +647,7 @@ export const RetreatManagement: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-amber-50/60 rounded-xl p-3.5 border border-amber-200/70 flex items-center gap-3">
+              <div className="bg-amber-50/60 rounded-lg p-3.5 border border-amber-200/70 flex items-center gap-3">
                 <div className="p-2.5 bg-amber-100 text-amber-800 rounded-lg shrink-0">
                   <Bus className="h-5 w-5" />
                 </div>
@@ -658,103 +659,128 @@ export const RetreatManagement: React.FC = () => {
             </div>
 
             <CardContent className="flex-1 overflow-hidden p-0 px-4 flex flex-col mb-4">
-              {loadingRegistrations ? (
-                <div className="py-20 text-center text-stone-400 text-sm animate-pulse flex-1 flex items-center justify-center">
-                  Đang tải danh sách đăng ký...
-                </div>
-              ) : registrations.length === 0 ? (
-                <div className="py-20 text-center text-stone-400 text-sm flex-1 flex items-center justify-center">
-                  Chưa có học viên nào đăng ký khóa tu này.
-                </div>
-              ) : (
-                <div className="flex-1 overflow-y-auto border border-stone-100 rounded-lg relative">
-                  <Table wrapperClassName="overflow-visible">
-                    <TableHeader className="sticky top-0 bg-stone-100/90 z-10 shadow-xs">
-                      <TableRow className="h-10">
-                        <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider text-center w-20">STT</TableHead>
-                        <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider">Họ tên & Thông tin</TableHead>
-                        <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider">Pháp danh</TableHead>
-                        <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider">Liên hệ</TableHead>
-                        <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider">Điểm đón & Ghi chú</TableHead>
-                        <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider">Thời gian đăng ký</TableHead>
-                        <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider">Trạng thái</TableHead>
-                        <TableHead className="text-[11px] font-bold text-stone-700 uppercase tracking-wider text-right">Thao tác</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {sortedRegistrations.map((reg) => (
-                        <TableRow key={reg.id}>
-                          <TableCell className="text-center font-bold text-stone-700 bg-stone-50/50">#{reg.registrationNumber}</TableCell>
-                          <TableCell className="font-semibold text-sm text-stone-850">
-                            <div>{reg.member?.fullName || reg.fullName}</div>
-                            {(reg.member?.birthYear || reg.member?.gender || reg.member?.identityCard) && (
-                              <div className="text-[11px] text-stone-500 font-normal mt-0.5">
-                                {reg.member?.birthYear && `${reg.member.birthYear} • `}
-                                {reg.member?.gender && `${reg.member.gender} • `}
-                                {reg.member?.identityCard && `CCCD: ${reg.member.identityCard}`}
-                              </div>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-xs text-stone-600 font-medium">{reg.member?.dharmaName || reg.dharmaName || "—"}</TableCell>
-                          <TableCell className="text-xs text-stone-500">
-                            <div>{reg.member?.phoneNumber || reg.phoneNumber}</div>
-                            {reg.member?.emergencyPhone && <div className="text-[11px] text-rose-500 font-normal mt-0.5">KC: {reg.member.emergencyPhone}</div>}
-                          </TableCell>
-                          <TableCell className="text-xs font-semibold text-primary">
-                            <div>{reg.pickupPoint}</div>
-                            <div className="flex items-center gap-1.5 mt-0.5 font-normal text-[11px] text-stone-500">
-                              {reg.borrowAoTrang && <span className="bg-amber-100 text-amber-700 px-1.5 rounded-sm">Mượn áo tràng</span>}
-                              {reg.notes && (
-                                <span className="truncate max-w-[120px]" title={reg.notes}>
-                                  Ghi chú: {reg.notes}
-                                </span>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-xs text-stone-500">{formatDateTime(reg.registrationTime)}</TableCell>
-                          <TableCell>
-                            {(() => {
-                              const statusMap: Record<string, { label: string; color: string }> = {
-                                PendingConfirmation: { label: "Chưa xác nhận", color: "bg-amber-50 text-amber-700 border-amber-200" },
-                                ConfirmedAttending: { label: "Đã xác nhận tham gia", color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-                                ConfirmedNotAttending: { label: "Đã xác nhận không tham gia", color: "bg-rose-50 text-rose-700 border-rose-200" },
-                                Registered: { label: "Đăng ký, chưa đóng phí", color: "bg-sky-50 text-sky-700 border-sky-200" },
-                                PaidRegistered: { label: "Đã đăng ký và thanh toán", color: "bg-blue-50 text-blue-700 border-blue-200" },
-                                ConfirmedNotAttendingNotRefunded: { label: "Không tham gia (chưa hoàn tiền)", color: "bg-orange-50 text-orange-700 border-orange-200" },
-                                ConfirmedNotAttendingRefunded: { label: "Không tham gia (đã hoàn tiền)", color: "bg-stone-50 text-stone-600 border-stone-200" },
-                                Approved: { label: "Đã duyệt", color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-                                Cancelled: { label: "Đã hủy", color: "bg-rose-50 text-rose-700 border-rose-200" },
-                              };
-                              const s = statusMap[reg.status] || { label: reg.status, color: "bg-stone-50 text-stone-600 border-stone-200" };
-                              return <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border ${s.color}`}>{s.label}</span>;
-                            })()}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex gap-1 justify-end items-center">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleOpenEditRegModal(reg)}
-                                className="h-7 px-2.5 bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 rounded-lg text-xs font-bold"
-                              >
-                                <Edit2 className="h-3 w-3 mr-1" /> Sửa
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleDeleteRegistration(reg.id)}
-                                className="h-7 px-2.5 bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 rounded-lg text-xs font-bold"
-                              >
-                                <Trash2 className="h-3 w-3 mr-1" /> Xóa
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
+              <DataTable
+                data={sortedRegistrations}
+                loading={loadingRegistrations}
+                loadingMessage="Đang tải danh sách đăng ký..."
+                emptyMessage="Chưa có học viên nào đăng ký khóa tu này."
+                rowKey={(reg) => reg.id}
+                columns={[
+                  {
+                    key: "stt",
+                    header: "STT",
+                    headerClassName: "text-center w-20",
+                    cellClassName: "text-center font-bold text-stone-700 bg-stone-50/50",
+                    render: (reg) => `#${reg.registrationNumber}`,
+                  },
+                  {
+                    key: "info",
+                    header: "Họ tên & Thông tin",
+                    cellClassName: "font-semibold text-sm text-stone-850",
+                    render: (reg) => (
+                      <>
+                        <div>{reg.member?.fullName || reg.fullName}</div>
+                        {(reg.member?.birthYear || reg.member?.gender || reg.member?.identityCard) && (
+                          <div className="text-[11px] text-stone-500 font-normal mt-0.5">
+                            {reg.member?.birthYear && `${reg.member.birthYear} • `}
+                            {reg.member?.gender && `${reg.member.gender} • `}
+                            {reg.member?.identityCard && `CCCD: ${reg.member.identityCard}`}
+                          </div>
+                        )}
+                      </>
+                    ),
+                  },
+                  {
+                    key: "dharmaName",
+                    header: "Pháp danh",
+                    cellClassName: "text-xs text-stone-600 font-medium",
+                    render: (reg) => reg.member?.dharmaName || reg.dharmaName || "—",
+                  },
+                  {
+                    key: "contact",
+                    header: "Liên hệ",
+                    cellClassName: "text-xs text-stone-500",
+                    render: (reg) => (
+                      <>
+                        <div>{reg.member?.phoneNumber || reg.phoneNumber}</div>
+                        {reg.member?.emergencyPhone && (
+                          <div className="text-[11px] text-rose-500 font-normal mt-0.5">
+                            KC: {reg.member.emergencyPhone}
+                          </div>
+                        )}
+                      </>
+                    ),
+                  },
+                  {
+                    key: "pickup",
+                    header: "Điểm đón & Ghi chú",
+                    cellClassName: "text-xs font-semibold text-primary",
+                    render: (reg) => (
+                      <>
+                        <div>{reg.pickupPoint}</div>
+                        <div className="flex items-center gap-1.5 mt-0.5 font-normal text-[11px] text-stone-500">
+                          {reg.borrowAoTrang && (
+                            <span className="bg-amber-100 text-amber-700 px-1.5 rounded-sm">Mượn áo tràng</span>
+                          )}
+                          {reg.notes && (
+                            <span className="truncate max-w-[120px]" title={reg.notes}>
+                              Ghi chú: {reg.notes}
+                            </span>
+                          )}
+                        </div>
+                      </>
+                    ),
+                  },
+                  {
+                    key: "registrationTime",
+                    header: "Thời gian đăng ký",
+                    cellClassName: "text-xs text-stone-500",
+                    render: (reg) => formatDateTime(reg.registrationTime),
+                  },
+                  {
+                    key: "status",
+                    header: "Trạng thái",
+                    render: (reg) => {
+                      const statusMap: Record<string, { label: string; color: string }> = {
+                        PendingConfirmation: { label: "Chưa xác nhận", color: "bg-amber-50 text-amber-700 border-amber-200" },
+                        ConfirmedAttending: { label: "Đã xác nhận tham gia", color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+                        ConfirmedNotAttending: { label: "Đã xác nhận không tham gia", color: "bg-rose-50 text-rose-700 border-rose-200" },
+                        Registered: { label: "Đăng ký, chưa đóng phí", color: "bg-sky-50 text-sky-700 border-sky-200" },
+                        PaidRegistered: { label: "Đã đăng ký và thanh toán", color: "bg-blue-50 text-blue-700 border-blue-200" },
+                        ConfirmedNotAttendingNotRefunded: { label: "Không tham gia (chưa hoàn tiền)", color: "bg-orange-50 text-orange-700 border-orange-200" },
+                        ConfirmedNotAttendingRefunded: { label: "Không tham gia (đã hoàn tiền)", color: "bg-stone-50 text-stone-600 border-stone-200" },
+                        Approved: { label: "Đã duyệt", color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+                        Cancelled: { label: "Đã hủy", color: "bg-rose-50 text-rose-700 border-rose-200" },
+                      };
+                      const s = statusMap[reg.status] || { label: reg.status, color: "bg-stone-50 text-stone-600 border-stone-200" };
+                      return <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border ${s.color}`}>{s.label}</span>;
+                    },
+                  },
+                  {
+                    key: "actions",
+                    header: "Thao tác",
+                    headerClassName: "text-right w-20",
+                    cellClassName: "text-right",
+                    render: (reg) => (
+                      <RowActionMenu
+                        actions={[
+                          {
+                            label: "Sửa",
+                            icon: <Edit2 className="h-3.5 w-3.5" />,
+                            onClick: () => handleOpenEditRegModal(reg),
+                          },
+                          {
+                            label: "Xóa",
+                            icon: <Trash2 className="h-3.5 w-3.5" />,
+                            variant: "danger",
+                            onClick: () => handleDeleteRegistration(reg.id),
+                          },
+                        ]}
+                      />
+                    ),
+                  },
+                ]}
+              />
             </CardContent>
           </Card>
         </div>
@@ -832,7 +858,7 @@ export const RetreatManagement: React.FC = () => {
                           <RichTextEditor value={notes} onChange={(val) => setNotes(val)} placeholder="Nhập thông tin lưu ý hoặc nội dung mô tả khóa tu..." />
                         </div>
                       </div>
-                      <div className="bg-stone-50 border border-stone-200 rounded-xl p-3 space-y-1">
+                      <div className="bg-stone-50 border border-stone-200 rounded-lg p-3 space-y-1">
                         <div className="flex items-center gap-2">
                           <input
                             type="checkbox"
@@ -851,11 +877,11 @@ export const RetreatManagement: React.FC = () => {
                       </div>
                     </CardContent>
                     <CardContent className="p-4 pt-3 border-t shrink-0 flex gap-2">
-                      <Button type="submit" className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl h-9 shadow-xs" disabled={submitting}>
+                      <Button type="submit" className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg h-9 shadow-xs" disabled={submitting}>
                         {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : editingId ? "Cập nhật" : "Khởi tạo"}
                       </Button>
                       {editingId && (
-                        <Button type="button" variant="outline" onClick={resetForm} className="text-xs font-bold rounded-xl h-9 border-stone-300">
+                        <Button type="button" variant="outline" onClick={resetForm} className="text-xs font-bold rounded-lg h-9 border-stone-300">
                           Hủy
                         </Button>
                       )}
@@ -865,7 +891,7 @@ export const RetreatManagement: React.FC = () => {
               </Card>
             )}
 
-            <Card className={cn("border border-stone-200 bg-white flex flex-col flex-1 lg:h-full min-h-0 overflow-hidden shadow-xs rounded-2xl", showForm ? "lg:col-span-2" : "")}>
+            <Card className={cn("border border-stone-200 bg-white flex flex-col flex-1 lg:h-full min-h-0 overflow-hidden shadow-xs rounded-lg", showForm ? "lg:col-span-2" : "")}>
               <CardHeader className="bg-stone-50/70 border-b border-stone-200 px-4 py-3 shrink-0 flex flex-row items-center justify-between">
                 <div className="flex items-center gap-2">
                   <CalendarRange className="h-4 w-4 text-emerald-600" />
@@ -877,134 +903,142 @@ export const RetreatManagement: React.FC = () => {
                   size="sm"
                   onClick={fetchRetreats}
                   disabled={loadingRetreats}
-                  className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl flex items-center gap-1.5 shadow-xs shrink-0"
+                  className="h-9 px-3 text-xs font-bold border-stone-300 text-stone-700 hover:bg-stone-100 rounded-lg flex items-center gap-1.5 shadow-xs shrink-0"
                 >
                   <Loader2 className={`h-3.5 w-3.5 ${loadingRetreats ? "animate-spin text-emerald-600" : "text-stone-500"}`} />
                   <span className="hidden sm:inline">Tải lại</span>
                 </Button>
               </CardHeader>
               <CardContent className="flex-1 min-h-0 overflow-hidden p-4 flex flex-col">
-                {loadingRetreats ? (
-                  <div className="py-20 text-center text-stone-400 text-sm animate-pulse flex-1 flex items-center justify-center">
-                    Đang tải danh sách khóa tu...
-                  </div>
-                ) : retreats.length === 0 ? (
-                  <div className="py-12 text-center text-stone-400 text-sm flex-1 flex flex-col items-center justify-center gap-4">
-                    <img src="/images/404.png" alt="Không tìm thấy" className="max-w-[300px] h-auto opacity-75 object-contain" />
-                    <span>Chưa có khóa tu nào được tạo.</span>
-                  </div>
-                ) : (
-                  <div className="h-full overflow-y-auto border border-stone-200 rounded-xl relative">
-                    <Table>
-                      <TableHeader className="sticky top-0 bg-stone-100/95 z-20 border-b border-stone-200 shadow-xs">
-                        <TableRow className="h-10">
-                          <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Tên khóa tu</TableHead>
-                          <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center">Thời gian</TableHead>
-                          <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center">Chi phí</TableHead>
-                          <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center">Tham gia</TableHead>
-                          <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center">Trạng thái</TableHead>
-                          <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center">Cho phép ĐK</TableHead>
-                          <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-right w-28">Thao tác</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {retreats.map((retreat) => {
-                          const now = new Date();
-                          const start = new Date(retreat.startDate);
-                          const end = new Date(retreat.endDate);
-                          let statusLabel = "Chưa bắt đầu";
-                          let statusClass = "bg-sky-50 text-sky-700 border-sky-100";
-
-                          if (now > end) {
-                            statusLabel = "Đã kết thúc";
-                            statusClass = "bg-stone-100 text-stone-500 border-stone-200";
-                          } else if (now >= start && now <= end) {
-                            statusLabel = "Đang diễn ra";
-                            statusClass = "bg-emerald-50 text-emerald-700 border-emerald-150";
-                          }
-
-                          return (
-                            <TableRow key={retreat.id} className="hover:bg-emerald-50/40 text-xs transition-colors border-b border-stone-100">
-                              <TableCell className="font-bold text-stone-900 max-w-[180px] truncate">
-                                <div>{retreat.title}</div>
-                                {(retreat.retreatCode || retreat.RetreatCode) && (
-                                  <div className="text-[10px] text-stone-400 font-normal mt-0.5">
-                                    Mã: <span className="font-bold text-primary">{retreat.retreatCode || retreat.RetreatCode}</span>
-                                  </div>
-                                )}
-                              </TableCell>
-                              <TableCell className="text-xs text-stone-500 text-center">{new Date(retreat.startDate).toLocaleDateString("vi-VN")}</TableCell>
-                              <TableCell className="text-xs font-semibold text-stone-700 text-center">
-                                {retreat.cost === 0 ? "Miễn phí" : `${retreat.cost.toLocaleString("vi-VN")} đ`}
-                              </TableCell>
-                              <TableCell className="text-xs text-center">
-                                <Button
-                                  variant="link"
-                                  className="p-0 h-auto font-bold text-emerald-700 hover:underline text-xs"
-                                  onClick={() => {
-                                    setSelectedRetreat(retreat);
-                                    fetchRegistrations(retreat.id);
-                                  }}
-                                >
-                                  {retreat.registeredCount} / {retreat.quantity}
-                                </Button>
-                              </TableCell>
-                              <TableCell className="text-xs text-center">
-                                <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusClass}`}>{statusLabel}</span>
-                              </TableCell>
-                              <TableCell className="text-xs text-center">
-                                {hasPermission("ManageRetreats", "update") ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleToggleRegistrationOpen(retreat)}
-                                    title={retreat.isActive !== false ? "Bấm để chốt danh sách (đóng link đăng ký)" : "Bấm để mở lại link đăng ký trực tuyến"}
-                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-2xs ${
-                                      retreat.isActive !== false
-                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
-                                        : "bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100"
-                                    }`}
-                                  >
-                                    <span className={`w-1.5 h-1.5 rounded-full ${retreat.isActive !== false ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`} />
-                                    {retreat.isActive !== false ? "Mở ĐK" : "Chốt ĐK"}
-                                  </button>
-                                ) : (
-                                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${retreat.isActive !== false ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-800 border-amber-200"}`}>
-                                    <span className={`w-1.5 h-1.5 rounded-full ${retreat.isActive !== false ? "bg-emerald-500" : "bg-amber-500"}`} />
-                                    {retreat.isActive !== false ? "Mở ĐK" : "Chốt ĐK"}
-                                  </span>
-                                )}
-                              </TableCell>
-                              <TableCell className="text-right">
-                                <div className="flex gap-1 justify-end">
-                                  {hasPermission("ManageRetreats", "update") && (
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                      onClick={() => handleEdit(retreat)}
-                                      className="h-7 px-2.5 bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 rounded-lg text-xs font-bold"
-                                    >
-                                      <Edit2 className="h-3 w-3 mr-1" /> Sửa
-                                    </Button>
-                                  )}
-                                  {hasPermission("ManageRetreats", "delete") && (
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                      onClick={() => handleDelete(retreat.id)}
-                                      className="h-7 px-2.5 bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 rounded-lg text-xs font-bold"
-                                    >
-                                      <Trash2 className="h-3 w-3 mr-1" /> Xóa
-                                    </Button>
-                                  )}
-                                </div>
-                              </TableCell>
-                            </TableRow>
-                          );
-                        })}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
+                <DataTable
+                  data={retreats}
+                  loading={loadingRetreats}
+                  loadingMessage="Đang tải danh sách khóa tu..."
+                  emptyMessage="Chưa có khóa tu nào được tạo."
+                  rowKey={(retreat) => retreat.id}
+                  columns={[
+                    {
+                      key: "title",
+                      header: "Tên khóa tu",
+                      cellClassName: "font-bold text-stone-900 max-w-[180px] truncate",
+                      render: (retreat) => (
+                        <>
+                          <div>{retreat.title}</div>
+                          {(retreat.retreatCode || retreat.RetreatCode) && (
+                            <div className="text-[10px] text-stone-400 font-normal mt-0.5">
+                              Mã: <span className="font-bold text-primary">{retreat.retreatCode || retreat.RetreatCode}</span>
+                            </div>
+                          )}
+                        </>
+                      ),
+                    },
+                    {
+                      key: "startDate",
+                      header: "Thời gian",
+                      headerClassName: "text-center",
+                      cellClassName: "text-xs text-stone-500 text-center",
+                      render: (retreat) => new Date(retreat.startDate).toLocaleDateString("vi-VN"),
+                    },
+                    {
+                      key: "cost",
+                      header: "Chi phí",
+                      headerClassName: "text-center",
+                      cellClassName: "text-xs font-semibold text-stone-700 text-center",
+                      render: (retreat) => (retreat.cost === 0 ? "Miễn phí" : `${retreat.cost.toLocaleString("vi-VN")} đ`),
+                    },
+                    {
+                      key: "participants",
+                      header: "Tham gia",
+                      headerClassName: "text-center",
+                      cellClassName: "text-xs text-center",
+                      render: (retreat) => (
+                        <Button
+                          variant="link"
+                          className="p-0 h-auto font-bold text-emerald-700 hover:underline text-xs"
+                          onClick={() => {
+                            setSelectedRetreat(retreat);
+                            fetchRegistrations(retreat.id);
+                          }}
+                        >
+                          {retreat.registeredCount} / {retreat.quantity}
+                        </Button>
+                      ),
+                    },
+                    {
+                      key: "status",
+                      header: "Trạng thái",
+                      headerClassName: "text-center",
+                      cellClassName: "text-xs text-center",
+                      render: (retreat) => {
+                        const now = new Date();
+                        const start = new Date(retreat.startDate);
+                        const end = new Date(retreat.endDate);
+                        let statusLabel = "Chưa bắt đầu";
+                        let statusClass = "bg-sky-50 text-sky-700 border-sky-100";
+                        if (now > end) {
+                          statusLabel = "Đã kết thúc";
+                          statusClass = "bg-stone-100 text-stone-500 border-stone-200";
+                        } else if (now >= start && now <= end) {
+                          statusLabel = "Đang diễn ra";
+                          statusClass = "bg-emerald-50 text-emerald-700 border-emerald-150";
+                        }
+                        return <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusClass}`}>{statusLabel}</span>;
+                      },
+                    },
+                    {
+                      key: "isActive",
+                      header: "Cho phép ĐK",
+                      headerClassName: "text-center",
+                      cellClassName: "text-xs text-center",
+                      render: (retreat) =>
+                        hasPermission("ManageRetreats", "update") ? (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleRegistrationOpen(retreat)}
+                            title={retreat.isActive !== false ? "Bấm để chốt danh sách (đóng link đăng ký)" : "Bấm để mở lại link đăng ký trực tuyến"}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-2xs ${
+                              retreat.isActive !== false
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                                : "bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100"
+                            }`}
+                          >
+                            <span className={`w-1.5 h-1.5 rounded-full ${retreat.isActive !== false ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`} />
+                            {retreat.isActive !== false ? "Mở ĐK" : "Chốt ĐK"}
+                          </button>
+                        ) : (
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${retreat.isActive !== false ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-800 border-amber-200"}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${retreat.isActive !== false ? "bg-emerald-500" : "bg-amber-500"}`} />
+                            {retreat.isActive !== false ? "Mở ĐK" : "Chốt ĐK"}
+                          </span>
+                        ),
+                    },
+                    {
+                      key: "actions",
+                      header: "Thao tác",
+                      headerClassName: "text-right w-20",
+                      cellClassName: "text-right",
+                      render: (retreat) => (
+                        <RowActionMenu
+                          actions={[
+                            {
+                              label: "Sửa khóa tu",
+                              icon: <Edit2 className="h-3.5 w-3.5" />,
+                              hidden: !hasPermission("ManageRetreats", "update"),
+                              onClick: () => handleEdit(retreat),
+                            },
+                            {
+                              label: "Xóa khóa tu",
+                              icon: <Trash2 className="h-3.5 w-3.5" />,
+                              variant: "danger",
+                              hidden: !hasPermission("ManageRetreats", "delete"),
+                              onClick: () => handleDelete(retreat.id),
+                            },
+                          ]}
+                        />
+                      ),
+                    },
+                  ]}
+                />
               </CardContent>
             </Card>
           </div>
@@ -1013,8 +1047,8 @@ export const RetreatManagement: React.FC = () => {
 
       {/* Full Edit Registration Modal */}
       {editingReg && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+        <div className="fixed inset-0 !mt-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
             <div className="p-4 sm:p-5 border-b border-stone-100 flex items-center justify-between bg-stone-50">
               <div>
                 <h3 className="text-base font-bold text-stone-850 flex items-center gap-2">
@@ -1031,7 +1065,7 @@ export const RetreatManagement: React.FC = () => {
             </div>
 
             <form onSubmit={handleSaveRegEdit} className="flex-1 overflow-y-auto p-5 space-y-4">
-              <div className="space-y-3 bg-stone-50/70 p-4 rounded-xl border border-stone-200/80">
+              <div className="space-y-3 bg-stone-50/70 p-4 rounded-lg border border-stone-200/80">
                 <h4 className="text-xs font-bold text-stone-700 uppercase tracking-wider flex items-center gap-1.5">
                   <Users className="h-4 w-4 text-primary" /> Thông Tin Tu Sinh
                 </h4>
@@ -1114,7 +1148,7 @@ export const RetreatManagement: React.FC = () => {
                 </div>
               </div>
 
-              <div className="space-y-3 bg-stone-50/70 p-4 rounded-xl border border-stone-200/80">
+              <div className="space-y-3 bg-stone-50/70 p-4 rounded-lg border border-stone-200/80">
                 <h4 className="text-xs font-bold text-stone-700 uppercase tracking-wider flex items-center gap-1.5">
                   <Bus className="h-4 w-4 text-amber-600" /> Di Chuyển & Đăng Ký
                 </h4>

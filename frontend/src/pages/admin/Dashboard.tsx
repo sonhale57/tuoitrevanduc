@@ -268,7 +268,7 @@ export const Dashboard: React.FC = () => {
   return (
     <div className="flex-1 min-h-0 overflow-y-auto space-y-5 font-sans pr-1 pb-8">
       {/* ── TOP HEADER & QUICK ACTION BAR ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-stone-200/80 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-lg border border-stone-200/80 shadow-xs">
         <div>
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -285,7 +285,7 @@ export const Dashboard: React.FC = () => {
             size="sm"
             onClick={() => fetchStats(true)}
             disabled={refreshing || loading}
-            className="h-8 px-3 text-xs font-semibold border-stone-300 text-stone-700 hover:bg-stone-50 rounded-xl flex items-center gap-1.5 shadow-xs"
+            className="h-8 px-3 text-xs font-semibold border-stone-300 text-stone-700 hover:bg-stone-50 rounded-lg flex items-center gap-1.5 shadow-xs"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin text-emerald-600" : "text-stone-500"}`} />
             <span>{refreshing ? "Đang cập nhật..." : "Làm mới"}</span>
@@ -295,7 +295,7 @@ export const Dashboard: React.FC = () => {
             <Link to="/admin/retreats">
               <Button
                 size="sm"
-                className="h-8 px-3 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl flex items-center gap-1.5 shadow-xs"
+                className="h-8 px-3 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg flex items-center gap-1.5 shadow-xs"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Tạo Khóa Tu Mới</span>
@@ -308,7 +308,7 @@ export const Dashboard: React.FC = () => {
               <Button
                 size="sm"
                 variant="outline"
-                className="h-8 px-3 text-xs font-semibold border-stone-300 text-stone-800 hover:bg-stone-50 rounded-xl flex items-center gap-1.5 shadow-xs"
+                className="h-8 px-3 text-xs font-semibold border-stone-300 text-stone-800 hover:bg-stone-50 rounded-lg flex items-center gap-1.5 shadow-xs"
               >
                 <FileText className="h-3.5 w-3.5 text-stone-500" />
                 <span>Viết Bài Mới</span>
@@ -321,7 +321,7 @@ export const Dashboard: React.FC = () => {
               <Button
                 size="sm"
                 variant="outline"
-                className="h-8 px-3 text-xs font-semibold border-emerald-300 text-emerald-800 hover:bg-emerald-50 rounded-xl flex items-center gap-1.5 shadow-xs"
+                className="h-8 px-3 text-xs font-semibold border-emerald-300 text-emerald-800 hover:bg-emerald-50 rounded-lg flex items-center gap-1.5 shadow-xs"
               >
                 <Plus className="h-3.5 w-3.5 text-emerald-600" />
                 <span>Lập Phiếu Thu Chi</span>
@@ -335,11 +335,11 @@ export const Dashboard: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Tu sinh & Đăng ký */}
         {(canReadRetreats || canReadMembers) && (
-          <Card className="border border-stone-200/80 bg-white shadow-xs rounded-2xl overflow-hidden hover:border-emerald-300 transition-all">
+          <Card className="border border-stone-200/80 bg-white shadow-xs rounded-lg overflow-hidden hover:border-emerald-300 transition-all">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-stone-500 uppercase tracking-wider">Tu Sinh & Đăng Ký</span>
-                <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100">
+                <div className="p-2 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-100">
                   <Users className="h-4 w-4" />
                 </div>
               </div>
@@ -363,11 +363,11 @@ export const Dashboard: React.FC = () => {
 
         {/* Card 2: Khóa Tu & Sự Kiện */}
         {(canReadRetreats || canReadEvents) && (
-          <Card className="border border-stone-200/80 bg-white shadow-xs rounded-2xl overflow-hidden hover:border-sky-300 transition-all">
+          <Card className="border border-stone-200/80 bg-white shadow-xs rounded-lg overflow-hidden hover:border-sky-300 transition-all">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-stone-500 uppercase tracking-wider">Khóa Tu & Sự Kiện</span>
-                <div className="p-2 rounded-xl bg-sky-50 text-sky-700 border border-sky-100">
+                <div className="p-2 rounded-lg bg-sky-50 text-sky-700 border border-sky-100">
                   <CalendarDays className="h-4 w-4" />
                 </div>
               </div>
@@ -391,11 +391,11 @@ export const Dashboard: React.FC = () => {
 
         {/* Card 3: Xác nhận & Điểm danh */}
         {(canReadCheckIn || canReadRetreats) && (
-          <Card className="border border-stone-200/80 bg-white shadow-xs rounded-2xl overflow-hidden hover:border-amber-300 transition-all">
+          <Card className="border border-stone-200/80 bg-white shadow-xs rounded-lg overflow-hidden hover:border-amber-300 transition-all">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-stone-500 uppercase tracking-wider">Điểm Danh & Tham Gia</span>
-                <div className="p-2 rounded-xl bg-amber-50 text-amber-700 border border-amber-100">
+                <div className="p-2 rounded-lg bg-amber-50 text-amber-700 border border-amber-100">
                   <CheckCircle2 className="h-4 w-4" />
                 </div>
               </div>
@@ -421,11 +421,11 @@ export const Dashboard: React.FC = () => {
 
         {/* Card 4: Bài viết & Biểu mẫu */}
         {(canReadContent || canReadForms) && (
-          <Card className="border border-stone-200/80 bg-white shadow-xs rounded-2xl overflow-hidden hover:border-purple-300 transition-all">
+          <Card className="border border-stone-200/80 bg-white shadow-xs rounded-lg overflow-hidden hover:border-purple-300 transition-all">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-stone-500 uppercase tracking-wider">Nội Dung & Biểu Mẫu</span>
-                <div className="p-2 rounded-xl bg-purple-50 text-purple-700 border border-purple-100">
+                <div className="p-2 rounded-lg bg-purple-50 text-purple-700 border border-purple-100">
                   <Layers className="h-4 w-4" />
                 </div>
               </div>
@@ -450,7 +450,7 @@ export const Dashboard: React.FC = () => {
 
       {/* ── ACTIVE RETREAT SPOTLIGHT (Permission-gated) ── */}
       {showActiveRetreat && activeRetreat && (
-        <div className="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-900 rounded-2xl p-5 text-white shadow-md relative overflow-hidden">
+        <div className="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-900 rounded-lg p-5 text-white shadow-md relative overflow-hidden">
           <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-emerald-600/10 blur-3xl pointer-events-none" />
 
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -503,7 +503,7 @@ export const Dashboard: React.FC = () => {
             <div className="flex flex-col sm:flex-row lg:flex-col gap-2 shrink-0">
               {canReadCheckIn && (
                 <Link to={`/admin/retreat-checkin?retreatId=${activeRetreat.id}`} className="w-full">
-                  <Button size="sm" className="w-full bg-white text-emerald-900 hover:bg-emerald-50 font-bold text-xs rounded-xl h-9 flex items-center justify-center gap-1.5 shadow-sm">
+                  <Button size="sm" className="w-full bg-white text-emerald-900 hover:bg-emerald-50 font-bold text-xs rounded-lg h-9 flex items-center justify-center gap-1.5 shadow-sm">
                     <UserCheck className="h-4 w-4 text-emerald-700" />
                     <span>Điểm Danh Khóa Tu</span>
                   </Button>
@@ -513,14 +513,14 @@ export const Dashboard: React.FC = () => {
               <div className="flex gap-2">
                 {canReadGroups && (
                   <Link to={`/admin/retreat-groups?retreatId=${activeRetreat.id}`} className="flex-1">
-                    <Button size="sm" variant="outline" className="w-full border-emerald-600/60 bg-emerald-800/40 hover:bg-emerald-700/60 text-white font-bold text-xs rounded-xl h-8">
+                    <Button size="sm" variant="outline" className="w-full border-emerald-600/60 bg-emerald-800/40 hover:bg-emerald-700/60 text-white font-bold text-xs rounded-lg h-8">
                       Chia Gia Đình
                     </Button>
                   </Link>
                 )}
                 {canReadAoTrang && (
                   <Link to={`/admin/retreat-aotrang?retreatId=${activeRetreat.id}`} className="flex-1">
-                    <Button size="sm" variant="outline" className="w-full border-emerald-600/60 bg-emerald-800/40 hover:bg-emerald-700/60 text-white font-bold text-xs rounded-xl h-8">
+                    <Button size="sm" variant="outline" className="w-full border-emerald-600/60 bg-emerald-800/40 hover:bg-emerald-700/60 text-white font-bold text-xs rounded-lg h-8">
                       <Shirt className="h-3.5 w-3.5 mr-1" /> Áo Tràng
                     </Button>
                   </Link>
@@ -538,10 +538,10 @@ export const Dashboard: React.FC = () => {
           <div className={showRightColumn ? "lg:col-span-8 flex flex-col gap-5" : "lg:col-span-12 flex flex-col gap-5"}>
             {/* ── CỤM QUẢN LÝ THU CHI & SỔ QUỸ (Permission-gated by canReadFinance) ── */}
             {canReadFinance && (
-              <Card className="border border-stone-200/80 bg-white shadow-xs rounded-2xl overflow-hidden flex flex-col">
+              <Card className="border border-stone-200/80 bg-white shadow-xs rounded-lg overflow-hidden flex flex-col">
                 <CardHeader className="bg-stone-50/70 border-b border-stone-200/80 px-4 py-3 flex flex-row items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-xl bg-emerald-100 text-emerald-800">
+                    <div className="p-2 rounded-lg bg-emerald-100 text-emerald-800">
                       <Wallet className="h-4 w-4" />
                     </div>
                     <div>
@@ -558,7 +558,7 @@ export const Dashboard: React.FC = () => {
                       <Link to="/admin/finance">
                         <Button
                           size="sm"
-                          className="h-7 px-2.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl flex items-center gap-1 shadow-2xs"
+                          className="h-7 px-2.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg flex items-center gap-1 shadow-2xs"
                         >
                           <Plus className="h-3 w-3" />
                           <span>Lập Phiếu</span>
@@ -578,7 +578,7 @@ export const Dashboard: React.FC = () => {
                 <CardContent className="p-4 space-y-4">
                   {/* Mini Overview Cards: Tiền Mặt, Ngân Hàng, Dòng Tiền */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="bg-emerald-50/60 border border-emerald-200/80 p-3 rounded-xl">
+                    <div className="bg-emerald-50/60 border border-emerald-200/80 p-3 rounded-lg">
                       <div className="flex items-center justify-between text-xs text-emerald-800 font-semibold mb-1">
                         <span>Tồn Quỹ Hiện Tại</span>
                         <Wallet className="h-3.5 w-3.5 text-emerald-600" />
@@ -591,7 +591,7 @@ export const Dashboard: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="bg-stone-50 border border-stone-200 p-3 rounded-xl">
+                    <div className="bg-stone-50 border border-stone-200 p-3 rounded-lg">
                       <div className="flex items-center justify-between text-xs text-stone-600 font-semibold mb-1">
                         <span>Quỹ Tiền Mặt</span>
                         <Banknote className="h-3.5 w-3.5 text-amber-600" />
@@ -605,7 +605,7 @@ export const Dashboard: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="bg-stone-50 border border-stone-200 p-3 rounded-xl">
+                    <div className="bg-stone-50 border border-stone-200 p-3 rounded-lg">
                       <div className="flex items-center justify-between text-xs text-stone-600 font-semibold mb-1">
                         <span>Tài Khoản / CK</span>
                         <Building2 className="h-3.5 w-3.5 text-sky-600" />
@@ -636,13 +636,13 @@ export const Dashboard: React.FC = () => {
                         ))}
                       </div>
                     ) : recentTransactions.length === 0 ? (
-                      <div className="text-center py-6 text-stone-400 text-xs bg-stone-50/50 rounded-xl border border-stone-200/60">
+                      <div className="text-center py-6 text-stone-400 text-xs bg-stone-50/50 rounded-lg border border-stone-200/60">
                         Chưa có phiếu thu chi nào trong kỳ này.
                       </div>
                     ) : (
-                      <div className="overflow-x-auto border border-stone-200/80 rounded-xl">
+                      <div className="overflow-x-auto border border-stone-200/80 rounded-lg">
                         <Table>
-                          <TableHeader className="bg-stone-50 text-[10px] font-extrabold text-stone-600 uppercase">
+                          <TableHeader className="sticky top-0 bg-stone-100/95 z-10 text-[10px] font-extrabold text-stone-600 uppercase">
                             <TableRow className="h-8 border-b border-stone-200/80">
                               <TableHead className="w-28">Mã Phiếu</TableHead>
                               <TableHead className="w-20 text-center">Ngày</TableHead>
@@ -703,7 +703,7 @@ export const Dashboard: React.FC = () => {
             {/* Recent Registrations Table (Gated by canReadRetreats) */}
             {canReadRetreats && (
               <>
-                <Card className="border border-stone-200/80 bg-white shadow-xs rounded-2xl overflow-hidden flex flex-col">
+                <Card className="border border-stone-200/80 bg-white shadow-xs rounded-lg overflow-hidden flex flex-col">
                   <CardHeader className="bg-stone-50/70 border-b border-stone-200/80 px-4 py-3 flex flex-row items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Users className="h-4 w-4 text-emerald-600" />
@@ -723,7 +723,7 @@ export const Dashboard: React.FC = () => {
                     {loading ? (
                       <div className="p-4 space-y-3">
                         {[1, 2, 3, 4].map((i) => (
-                          <div key={i} className="h-10 bg-stone-100 animate-pulse rounded-xl" />
+                          <div key={i} className="h-10 bg-stone-100 animate-pulse rounded-lg" />
                         ))}
                       </div>
                     ) : recentRegistrations.length === 0 ? (
@@ -733,7 +733,7 @@ export const Dashboard: React.FC = () => {
                     ) : (
                       <div className="overflow-x-auto">
                         <Table>
-                          <TableHeader className="bg-stone-50 text-[11px] font-extrabold text-stone-600 uppercase">
+                          <TableHeader className="sticky top-0 bg-stone-100/95 z-10 text-[11px] font-extrabold text-stone-600 uppercase">
                             <TableRow className="h-9 border-b border-stone-200/80">
                               <TableHead className="w-12 text-center">STT</TableHead>
                               <TableHead>Họ và Tên</TableHead>
@@ -796,7 +796,7 @@ export const Dashboard: React.FC = () => {
                 </Card>
 
                 {/* Monthly Registration Volume */}
-                <Card className="border border-stone-200/80 bg-white shadow-xs rounded-2xl overflow-hidden">
+                <Card className="border border-stone-200/80 bg-white shadow-xs rounded-lg overflow-hidden">
                   <CardHeader className="bg-stone-50/70 border-b border-stone-200/80 px-4 py-3 flex flex-row items-center justify-between">
                     <div className="flex items-center gap-2">
                       <TrendingUp className="h-4 w-4 text-emerald-600" />
@@ -838,7 +838,7 @@ export const Dashboard: React.FC = () => {
           <div className={(canReadRetreats || canReadFinance) ? "lg:col-span-4 flex flex-col gap-5" : "lg:col-span-12 max-w-2xl mx-auto flex flex-col gap-5 w-full"}>
             {/* Quick Operations Hub (Permission-gated) */}
             {showAnyQuickOps && (
-              <Card className="border border-stone-200/80 bg-white shadow-xs rounded-2xl overflow-hidden">
+              <Card className="border border-stone-200/80 bg-white shadow-xs rounded-lg overflow-hidden">
                 <CardHeader className="bg-stone-50/70 border-b border-stone-200/80 px-4 py-3">
                   <CardTitle className="font-heading text-sm font-bold text-stone-900">
                     Thao Tác Nhanh
@@ -848,7 +848,7 @@ export const Dashboard: React.FC = () => {
                   {canReadCheckIn && (
                     <Link
                       to="/admin/retreat-checkin"
-                      className="flex items-center justify-between p-2.5 hover:bg-emerald-50/70 rounded-xl transition-colors text-stone-800 text-xs font-bold group border border-transparent hover:border-emerald-200"
+                      className="flex items-center justify-between p-2.5 hover:bg-emerald-50/70 rounded-lg transition-colors text-stone-800 text-xs font-bold group border border-transparent hover:border-emerald-200"
                     >
                       <div className="flex items-center gap-2.5">
                         <div className="p-1.5 rounded-lg bg-emerald-100 text-emerald-800">
@@ -863,7 +863,7 @@ export const Dashboard: React.FC = () => {
                   {canReadGroups && (
                     <Link
                       to="/admin/retreat-groups"
-                      className="flex items-center justify-between p-2.5 hover:bg-sky-50/70 rounded-xl transition-colors text-stone-800 text-xs font-bold group border border-transparent hover:border-sky-200"
+                      className="flex items-center justify-between p-2.5 hover:bg-sky-50/70 rounded-lg transition-colors text-stone-800 text-xs font-bold group border border-transparent hover:border-sky-200"
                     >
                       <div className="flex items-center gap-2.5">
                         <div className="p-1.5 rounded-lg bg-sky-100 text-sky-800">
@@ -878,7 +878,7 @@ export const Dashboard: React.FC = () => {
                   {canReadAoTrang && (
                     <Link
                       to="/admin/retreat-aotrang"
-                      className="flex items-center justify-between p-2.5 hover:bg-amber-50/70 rounded-xl transition-colors text-stone-800 text-xs font-bold group border border-transparent hover:border-amber-200"
+                      className="flex items-center justify-between p-2.5 hover:bg-amber-50/70 rounded-lg transition-colors text-stone-800 text-xs font-bold group border border-transparent hover:border-amber-200"
                     >
                       <div className="flex items-center gap-2.5">
                         <div className="p-1.5 rounded-lg bg-amber-100 text-amber-800">
@@ -893,7 +893,7 @@ export const Dashboard: React.FC = () => {
                   {canReadFinance && (
                     <Link
                       to="/admin/finance"
-                      className="flex items-center justify-between p-2.5 hover:bg-emerald-50/70 rounded-xl transition-colors text-stone-800 text-xs font-bold group border border-transparent hover:border-emerald-200"
+                      className="flex items-center justify-between p-2.5 hover:bg-emerald-50/70 rounded-lg transition-colors text-stone-800 text-xs font-bold group border border-transparent hover:border-emerald-200"
                     >
                       <div className="flex items-center gap-2.5">
                         <div className="p-1.5 rounded-lg bg-emerald-100 text-emerald-800">
@@ -908,7 +908,7 @@ export const Dashboard: React.FC = () => {
                   {canReadContent && (
                     <Link
                       to="/admin/content"
-                      className="flex items-center justify-between p-2.5 hover:bg-purple-50/70 rounded-xl transition-colors text-stone-800 text-xs font-bold group border border-transparent hover:border-purple-200"
+                      className="flex items-center justify-between p-2.5 hover:bg-purple-50/70 rounded-lg transition-colors text-stone-800 text-xs font-bold group border border-transparent hover:border-purple-200"
                     >
                       <div className="flex items-center gap-2.5">
                         <div className="p-1.5 rounded-lg bg-purple-100 text-purple-800">
@@ -923,7 +923,7 @@ export const Dashboard: React.FC = () => {
                   {canReadForms && (
                     <Link
                       to="/admin/dynamic-forms"
-                      className="flex items-center justify-between p-2.5 hover:bg-rose-50/70 rounded-xl transition-colors text-stone-800 text-xs font-bold group border border-transparent hover:border-rose-200"
+                      className="flex items-center justify-between p-2.5 hover:bg-rose-50/70 rounded-lg transition-colors text-stone-800 text-xs font-bold group border border-transparent hover:border-rose-200"
                     >
                       <div className="flex items-center gap-2.5">
                         <div className="p-1.5 rounded-lg bg-rose-100 text-rose-800">
@@ -938,7 +938,7 @@ export const Dashboard: React.FC = () => {
                   {(canReadSettings || canReadSystem) && (
                     <Link
                       to="/admin/system-settings"
-                      className="flex items-center justify-between p-2.5 hover:bg-stone-100 rounded-xl transition-colors text-stone-800 text-xs font-bold group border border-transparent hover:border-stone-300"
+                      className="flex items-center justify-between p-2.5 hover:bg-stone-100 rounded-lg transition-colors text-stone-800 text-xs font-bold group border border-transparent hover:border-stone-300"
                     >
                       <div className="flex items-center gap-2.5">
                         <div className="p-1.5 rounded-lg bg-stone-100 text-stone-700">
@@ -955,7 +955,7 @@ export const Dashboard: React.FC = () => {
 
             {/* Upcoming Events (Permission-gated) */}
             {canReadEvents && (
-              <Card className="border border-stone-200/80 bg-white shadow-xs rounded-2xl overflow-hidden">
+              <Card className="border border-stone-200/80 bg-white shadow-xs rounded-lg overflow-hidden">
                 <CardHeader className="bg-stone-50/70 border-b border-stone-200/80 px-4 py-3 flex flex-row items-center justify-between">
                   <div className="flex items-center gap-2">
                     <CalendarDays className="h-4 w-4 text-sky-600" />
@@ -976,7 +976,7 @@ export const Dashboard: React.FC = () => {
                     upcomingEvents.map((evt) => (
                       <div
                         key={evt.id}
-                        className="p-3 rounded-xl bg-stone-50/60 border border-stone-200/60 hover:bg-stone-50 transition-colors flex flex-col gap-1.5"
+                        className="p-3 rounded-lg bg-stone-50/60 border border-stone-200/60 hover:bg-stone-50 transition-colors flex flex-col gap-1.5"
                       >
                         <div className="flex items-start justify-between gap-2">
                           {evt.url ? (
@@ -1017,7 +1017,7 @@ export const Dashboard: React.FC = () => {
 
             {/* Recent Audit Logs / System Activity (Permission-gated) */}
             {(canReadAuditLogs || canReadSystem) && recentAuditLogs.length > 0 && (
-              <Card className="border border-stone-200/80 bg-white shadow-xs rounded-2xl overflow-hidden">
+              <Card className="border border-stone-200/80 bg-white shadow-xs rounded-lg overflow-hidden">
                 <CardHeader className="bg-stone-50/70 border-b border-stone-200/80 px-4 py-3 flex flex-row items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Activity className="h-4 w-4 text-emerald-600" />

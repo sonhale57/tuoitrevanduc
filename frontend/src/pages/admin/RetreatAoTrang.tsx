@@ -3,8 +3,9 @@ import { useSearchParams } from "react-router-dom";
 import { api } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent } from "@/components/ui/card";
+import { DataTable } from "@/components/admin/DataTable";
+import { RowActionMenu } from "@/components/admin/RowActionMenu";
 import {
   Shirt,
   Loader2,
@@ -290,7 +291,7 @@ export const RetreatAoTrang: React.FC = () => {
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* TOP ROW: SELECT KHÓA TU & SELECT TU SINH */}
-      <Card className="border border-stone-200 bg-white shadow-xs rounded-2xl overflow-visible z-20">
+      <Card className="border border-stone-200 bg-white shadow-xs rounded-lg overflow-visible z-20">
         <CardContent className="p-3.5 sm:p-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
             {/* SELECT KHÓA TU */}
@@ -311,7 +312,7 @@ export const RetreatAoTrang: React.FC = () => {
                 id="aotrang-select-retreat"
                 value={selectedRetreatId || ""}
                 onChange={(e) => setSelectedRetreatId(e.target.value)}
-                className="w-full h-11 px-3 border border-stone-300 rounded-xl text-xs font-bold text-stone-850 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-sm cursor-pointer"
+                className="w-full h-11 px-3 border border-stone-300 rounded-lg text-xs font-bold text-stone-850 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-sm cursor-pointer"
               >
                 {loadingRetreats ? (
                   <option value="">Đang tải các khóa tu...</option>
@@ -337,7 +338,7 @@ export const RetreatAoTrang: React.FC = () => {
               <div
                 onClick={() => setIsSelectOpen(!isSelectOpen)}
                 className={cn(
-                  "w-full h-11 px-3.5 border rounded-xl bg-white flex items-center justify-between cursor-pointer transition-all shadow-sm text-xs font-semibold",
+                  "w-full h-11 px-3.5 border rounded-lg bg-white flex items-center justify-between cursor-pointer transition-all shadow-sm text-xs font-semibold",
                   isSelectOpen ? "border-amber-500 ring-2 ring-amber-500/20" : "border-stone-300 hover:border-stone-400"
                 )}
               >
@@ -370,7 +371,7 @@ export const RetreatAoTrang: React.FC = () => {
 
               {/* Dropdown Menu (Select2 Box) */}
               {isSelectOpen && (
-                <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-stone-200 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in duration-150">
+                <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-stone-200 rounded-lg shadow-2xl z-50 overflow-hidden animate-in fade-in duration-150">
                   {/* Search Input Inside Select2 */}
                   <div className="p-2 border-b border-stone-100 bg-stone-50/70 relative">
                     <Input
@@ -449,10 +450,10 @@ export const RetreatAoTrang: React.FC = () => {
           {/* REVIEW THÔNG TIN NGẮN GỌN VÀ NÚT XÁC NHẬN MƯỢN / TRẢ ÁO */}
           {selectedParticipant && (
             <div className="mt-3 pt-3 border-t border-amber-100 animate-in fade-in zoom-in duration-150">
-              <div className="bg-amber-50/60 rounded-2xl p-4 border border-amber-200/90 shadow-sm space-y-3">
+              <div className="bg-amber-50/60 rounded-lg p-4 border border-amber-200/90 shadow-sm space-y-3">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                   <div className="flex items-center gap-3">
-                    <span className="bg-amber-600 text-white font-extrabold text-base px-4 py-2 rounded-xl shadow-sm">
+                    <span className="bg-amber-600 text-white font-extrabold text-base px-4 py-2 rounded-lg shadow-sm">
                       #{selectedParticipant.registrationNumber}
                     </span>
                     <div>
@@ -481,7 +482,7 @@ export const RetreatAoTrang: React.FC = () => {
                         type="button"
                         disabled={submitting}
                         onClick={() => handlePerformAoTrangAction(selectedParticipant.id, "Borrowed")}
-                        className="h-10 px-6 bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs rounded-xl shadow-md flex items-center gap-1.5"
+                        className="h-10 px-6 bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs rounded-lg shadow-md flex items-center gap-1.5"
                       >
                         {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Shirt className="h-4 w-4" />}
                         <span>Xác nhận Mượn Áo</span>
@@ -491,7 +492,7 @@ export const RetreatAoTrang: React.FC = () => {
                         type="button"
                         disabled={submitting}
                         onClick={() => handlePerformAoTrangAction(selectedParticipant.id, "Returned")}
-                        className="h-10 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-md flex items-center gap-1.5"
+                        className="h-10 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-lg shadow-md flex items-center gap-1.5"
                       >
                         {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
                         <span>Xác nhận Trả Áo</span>
@@ -504,7 +505,7 @@ export const RetreatAoTrang: React.FC = () => {
                         variant="outline"
                         disabled={submitting}
                         onClick={() => handlePerformAoTrangAction(selectedParticipant.id, "NotBorrowed")}
-                        className="h-10 px-3 text-xs font-bold text-stone-600 border-stone-200 hover:bg-stone-100 rounded-xl flex items-center gap-1"
+                        className="h-10 px-3 text-xs font-bold text-stone-600 border-stone-200 hover:bg-stone-100 rounded-lg flex items-center gap-1"
                         title="Đặt lại trạng thái mượn áo"
                       >
                         <RotateCcw className="h-3.5 w-3.5" /> Đặt lại
@@ -519,7 +520,7 @@ export const RetreatAoTrang: React.FC = () => {
       </Card>
 
       {/* DANH SÁCH MƯỢN ÁO TRÀNG TABLE */}
-      <Card className="border border-stone-200 bg-white shadow-xs rounded-2xl overflow-hidden flex flex-col flex-1 min-h-0">
+      <Card className="border border-stone-200 bg-white shadow-xs rounded-lg overflow-hidden flex flex-col flex-1 min-h-0">
         <CardContent className="p-0 flex flex-col h-full">
           {/* Tabs Filter & Table Search */}
           <div className="p-3 border-b border-stone-100 bg-stone-50/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 shrink-0">
@@ -541,115 +542,111 @@ export const RetreatAoTrang: React.FC = () => {
                 placeholder="Lọc tên, pháp danh, CCCD, SĐT..."
                 value={tableSearch}
                 onChange={(e) => setTableSearch(e.target.value)}
-                className="pl-9 h-9 text-xs bg-white border-stone-300 rounded-xl font-medium"
+                className="pl-9 h-9 text-xs bg-white border-stone-300 rounded-lg font-medium"
               />
             </div>
           </div>
 
           <div className="flex-1 overflow-hidden p-0 px-4 pb-3 flex flex-col pt-2">
-            {loadingRegistrations ? (
-              <div className="py-20 text-center text-stone-400 text-sm animate-pulse flex-1 flex items-center justify-center">
-                Đang tải danh sách tu sinh...
-              </div>
-            ) : filteredTableRegistrations.length === 0 ? (
-              <div className="py-16 text-center text-stone-400 text-sm flex-1 flex items-center justify-center">
-                Không tìm thấy tu sinh nào phù hợp bộ lọc này.
-              </div>
-            ) : (
-              <div className="flex-1 overflow-y-auto border border-stone-100 rounded-xl relative">
-                <Table wrapperClassName="overflow-visible">
-                  <TableHeader className="sticky top-0 bg-stone-100/90 z-10 border-b border-stone-200">
-                    <TableRow className="h-10">
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center w-16">STT</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Họ tên</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Số điện thoại</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-center">Đăng ký mượn</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Thời gian mượn</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Thời gian trả</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider">Trạng thái</TableHead>
-                      <TableHead className="text-[11px] font-extrabold text-stone-700 uppercase tracking-wider text-right">Thao tác</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredTableRegistrations.map((reg) => {
-                      const isSelected = selectedParticipant?.id === reg.id;
-                      const name = reg.member?.fullName || reg.fullName;
-                      const dharma = reg.member?.dharmaName || reg.dharmaName;
-                      const phone = reg.member?.phoneNumber || reg.phoneNumber;
-                      const status = reg.aoTrangStatus;
-
-                      return (
-                        <TableRow key={reg.id} className={cn(isSelected ? "bg-amber-50/80 font-semibold" : "")}>
-                          <TableCell className="text-center font-extrabold text-stone-850 bg-stone-50/50">
-                            #{reg.registrationNumber}
-                          </TableCell>
-
-                          <TableCell className="font-bold text-sm text-stone-900">
-                            <div>{name}</div>
-                            <div className="text-[11px] text-stone-400 font-normal">{dharma || "-"}</div>
-                          </TableCell>
-
-                          <TableCell className="text-xs text-stone-600">
-                            <div className="flex items-center gap-1 font-bold text-stone-850">
-                              <Phone className="h-3 w-3 text-amber-600" />
-                              {phone}
-                            </div>
-                          </TableCell>
-
-                          <TableCell className="text-center">
-                            {reg.borrowAoTrang ? (
-                              <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
-                                Có mượn
-                              </span>
-                            ) : (
-                              <span className="text-stone-400 text-xs">Không</span>
-                            )}
-                          </TableCell>
-
-                          <TableCell className="text-xs text-stone-600 font-medium">
-                            {formatDateTime(reg.borrowAoTrangTime)}
-                          </TableCell>
-
-                          <TableCell className="text-xs text-stone-600 font-medium">
-                            {formatDateTime(reg.returnAoTrangTime)}
-                          </TableCell>
-
-                          <TableCell>
-                            {renderAoTrangStatusBadge(status, reg.borrowAoTrang)}
-                          </TableCell>
-
-                          <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-1.5">
-                              {canUpdate ? (
-                                status !== "Borrowed" ? (
-                                  <Button
-                                    size="sm"
-                                    onClick={() => handlePerformAoTrangAction(reg.id, "Borrowed")}
-                                    className="h-8 text-xs px-3 bg-amber-600 hover:bg-amber-700 text-white rounded-md flex items-center gap-1 shadow-sm font-bold"
-                                  >
-                                    <Shirt className="h-3.5 w-3.5" /> Mượn áo
-                                  </Button>
-                                ) : (
-                                  <Button
-                                    size="sm"
-                                    onClick={() => handlePerformAoTrangAction(reg.id, "Returned")}
-                                    className="h-8 text-xs px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-md flex items-center gap-1 shadow-sm"
-                                  >
-                                    <Check className="h-3.5 w-3.5" /> Trả áo
-                                  </Button>
-                                )
-                              ) : (
-                                <span className="text-[11px] text-stone-400 italic">Chỉ xem</span>
-                              )}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
+            <DataTable
+              data={filteredTableRegistrations}
+              loading={loadingRegistrations}
+              loadingMessage="Đang tải danh sách tu sinh..."
+              emptyMessage="Không tìm thấy tu sinh nào phù hợp bộ lọc này."
+              rowKey={(reg) => reg.id}
+              rowClassName={(reg) => (selectedParticipant?.id === reg.id ? "bg-amber-50/80 font-semibold" : "")}
+              columns={[
+                {
+                  key: "stt",
+                  header: "STT",
+                  headerClassName: "text-center w-16",
+                  cellClassName: "text-center font-extrabold text-stone-850 bg-stone-50/50",
+                  render: (reg) => `#${reg.registrationNumber}`,
+                },
+                {
+                  key: "name",
+                  header: "Họ tên",
+                  cellClassName: "font-bold text-sm text-stone-900",
+                  render: (reg) => (
+                    <>
+                      <div>{reg.member?.fullName || reg.fullName}</div>
+                      <div className="text-[11px] text-stone-400 font-normal">
+                        {reg.member?.dharmaName || reg.dharmaName || "-"}
+                      </div>
+                    </>
+                  ),
+                },
+                {
+                  key: "phone",
+                  header: "Số điện thoại",
+                  cellClassName: "text-xs text-stone-600",
+                  render: (reg) => (
+                    <div className="flex items-center gap-1 font-bold text-stone-850">
+                      <Phone className="h-3 w-3 text-amber-600" />
+                      {reg.member?.phoneNumber || reg.phoneNumber}
+                    </div>
+                  ),
+                },
+                {
+                  key: "borrowAoTrang",
+                  header: "Đăng ký mượn",
+                  headerClassName: "text-center",
+                  cellClassName: "text-center",
+                  render: (reg) =>
+                    reg.borrowAoTrang ? (
+                      <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                        Có mượn
+                      </span>
+                    ) : (
+                      <span className="text-stone-400 text-xs">Không</span>
+                    ),
+                },
+                {
+                  key: "borrowTime",
+                  header: "Thời gian mượn",
+                  cellClassName: "text-xs text-stone-600 font-medium",
+                  render: (reg) => formatDateTime(reg.borrowAoTrangTime),
+                },
+                {
+                  key: "returnTime",
+                  header: "Thời gian trả",
+                  cellClassName: "text-xs text-stone-600 font-medium",
+                  render: (reg) => formatDateTime(reg.returnAoTrangTime),
+                },
+                {
+                  key: "status",
+                  header: "Trạng thái",
+                  render: (reg) => renderAoTrangStatusBadge(reg.aoTrangStatus, reg.borrowAoTrang),
+                },
+                {
+                  key: "actions",
+                  header: "Thao tác",
+                  headerClassName: "text-right w-20",
+                  cellClassName: "text-right",
+                  render: (reg) =>
+                    canUpdate ? (
+                      <RowActionMenu
+                        actions={[
+                          {
+                            label: "Mượn áo",
+                            icon: <Shirt className="h-3.5 w-3.5" />,
+                            hidden: reg.aoTrangStatus === "Borrowed",
+                            onClick: () => handlePerformAoTrangAction(reg.id, "Borrowed"),
+                          },
+                          {
+                            label: "Trả áo",
+                            icon: <Check className="h-3.5 w-3.5" />,
+                            hidden: reg.aoTrangStatus !== "Borrowed",
+                            onClick: () => handlePerformAoTrangAction(reg.id, "Returned"),
+                          },
+                        ]}
+                      />
+                    ) : (
+                      <span className="text-[11px] text-stone-400 italic">Chỉ xem</span>
+                    ),
+                },
+              ]}
+            />
           </div>
         </CardContent>
       </Card>

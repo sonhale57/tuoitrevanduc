@@ -189,7 +189,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="border border-stone-200 rounded-lg overflow-hidden bg-white shadow-xs flex flex-col min-h-[380px] relative"
+      className="border border-stone-200 rounded-lg overflow-clip bg-white shadow-xs flex flex-col min-h-[380px] relative"
     >
       {/* Hidden File Input for Multiple Images */}
       <input
@@ -229,7 +229,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
       )}
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-1 p-2 bg-stone-50 border-b border-stone-200 select-none">
+      <div className="sticky top-0 z-30 flex flex-wrap items-center gap-1 p-2 bg-stone-50 border-b border-stone-200 select-none rounded-t-lg">
         <button
           type="button"
           onClick={() => executeCommand("bold")}

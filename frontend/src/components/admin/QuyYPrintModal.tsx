@@ -3,8 +3,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Printer, X, Sparkles, ChevronLeft, ChevronRight, Sliders, RotateCcw,
-  FileText, AlertCircle
+  Printer, X, ChevronLeft, ChevronRight, Sliders, RotateCcw,
+  FileText, AlertCircle,
+  ReceiptText
 } from "lucide-react";
 
 const THIEN_CAN = ["Canh", "Tân", "Nhâm", "Quý", "Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ"];
@@ -108,7 +109,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
   const [topOffsetCm, setTopOffsetCm] = useState(10.5); // "chiều cao từ trên xuống dòng 1 là 10.5cm"
   const [leftOffsetCm, setLeftOffsetCm] = useState(3.5); // Left alignment
   const [gapLine23Cm, setGapLine23Cm] = useState(1.0); // "cách 1cm dòng 3"
-  const [fontSizeCm, setFontSizeCm] = useState("0.5"); // 0.5cm (approx 14pt / 5mm)
+  const [fontSizePt, setFontSizePt] = useState(14); // 14pt (approx 0.5cm / 5mm)
   const [tabWidthCm, setTabWidthCm] = useState(1.2);
   const [line3Custom, setLine3Custom] = useState("");
 
@@ -176,7 +177,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
     setTopOffsetCm(10.5);
     setLeftOffsetCm(3.5);
     setGapLine23Cm(1.0);
-    setFontSizeCm("0.5");
+    setFontSizePt(14);
     setTabWidthCm(1.2);
     if (form?.quyYDate && form.quyYDate.trim()) {
       setLine3Custom(form.quyYDate.trim());
@@ -278,7 +279,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
             top: ${topOffsetCm}cm;
             left: ${leftOffsetCm}cm;
             right: 1.5cm;
-            font-size: ${fontSizeCm}cm;
+            font-size: ${fontSizePt}pt;
             line-height: 1.6;
           }
           .line-1 {
@@ -344,21 +345,18 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
   const previewLine3 = line3Custom.trim() || (form?.quyYDate && form.quyYDate.trim()) || getDefaultQuyYDate();
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-5 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-2xl border border-stone-200 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in-50 zoom-in-95 duration-200">
+    <div className="fixed inset-0 !mt-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-5 backdrop-blur-xs overflow-y-auto">
+      <div className="bg-white rounded-lg shadow-2xl border border-stone-200 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in-50 zoom-in-95 duration-200">
 
         {/* Modal Header */}
         <div className="px-5 py-4 border-b border-stone-200 flex items-center justify-between bg-stone-50/80">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-amber-500/10 text-amber-600 flex items-center justify-center">
               <Printer className="h-5 w-5" />
             </div>
             <div>
               <h2 className="text-base font-bold text-neutral-900 flex items-center gap-2">
-                In Phái Quy Y Tam Bảo
-                <span className="text-[11px] font-normal px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
-                  Khổ giấy 31cm × 22cm
-                </span>
+                In Phái Quy Y Tam Bảo - Khổ giấy 31cm × 22cm
               </h2>
               <p className="text-xs text-stone-500">
                 Căn chỉnh in 3 dòng chuẩn xác lên phôi giấy đã in sẵn hoa văn của Chùa.
@@ -367,7 +365,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="text-stone-400 hover:text-stone-600 p-1.5 hover:bg-stone-200/60 rounded-xl transition-colors"
+            className="text-stone-400 hover:text-stone-600 p-1.5 hover:bg-stone-200/60 rounded-lg transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
@@ -380,7 +378,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
           <div className="lg:col-span-5 space-y-4">
 
             {/* Scope Selection Card */}
-            <div className="bg-white p-4 rounded-xl border border-stone-200 shadow-xs space-y-3">
+            <div className="bg-white p-4 rounded-lg border border-stone-200 shadow-xs space-y-3">
               <Label className="text-xs font-bold text-stone-800 uppercase tracking-wider flex items-center gap-1.5">
                 <FileText className="h-3.5 w-3.5 text-stone-500" />
                 Đối tượng in
@@ -390,8 +388,8 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
                   type="button"
                   onClick={() => setPrintScope("current")}
                   className={`p-2 rounded-lg text-xs font-semibold border transition-all text-center ${printScope === "current"
-                      ? "bg-amber-50 border-amber-500 text-amber-900 ring-1 ring-amber-500"
-                      : "bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100"
+                    ? "bg-amber-50 border-amber-500 text-amber-900 ring-1 ring-amber-500"
+                    : "bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100"
                     }`}
                 >
                   Người đang xem
@@ -400,8 +398,8 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
                   type="button"
                   onClick={() => setPrintScope("all")}
                   className={`p-2 rounded-lg text-xs font-semibold border transition-all text-center ${printScope === "all"
-                      ? "bg-amber-50 border-amber-500 text-amber-900 ring-1 ring-amber-500"
-                      : "bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100"
+                    ? "bg-amber-50 border-amber-500 text-amber-900 ring-1 ring-amber-500"
+                    : "bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100"
                     }`}
                 >
                   Tất cả ({submissions.length})
@@ -410,8 +408,8 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
                   type="button"
                   onClick={() => setPrintScope("selected")}
                   className={`p-2 rounded-lg text-xs font-semibold border transition-all text-center ${printScope === "selected"
-                      ? "bg-amber-50 border-amber-500 text-amber-900 ring-1 ring-amber-500"
-                      : "bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100"
+                    ? "bg-amber-50 border-amber-500 text-amber-900 ring-1 ring-amber-500"
+                    : "bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100"
                     }`}
                 >
                   Tùy chọn ({selectedIds.length})
@@ -447,11 +445,11 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
             </div>
 
             {/* Dòng 3 (Ngày Quy Y) Customization */}
-            <div className="bg-white p-4 rounded-xl border border-stone-200 shadow-xs space-y-2">
+            <div className="bg-white p-4 rounded-lg border border-stone-200 shadow-xs space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="line3-input" className="text-xs font-bold text-stone-800 flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-                  Nội dung Dòng 3 (Ngày Quy Y)
+                  <ReceiptText className="h-3.5 w-3.5 text-amber-600" />
+                  Ngày quy y
                 </Label>
                 <button
                   type="button"
@@ -471,13 +469,10 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
                 placeholder="VD: Phật lịch 2568, ngày 15 tháng 07 năm 2026 (nhằm ngày 12 tháng 06 năm Bính Ngọ)"
                 className="w-full text-xs p-2.5 rounded-lg border border-stone-200 focus:outline-none focus:ring-1 focus:ring-amber-500 font-serif leading-relaxed"
               />
-              <p className="text-[11px] text-stone-500">
-                * Dòng 3 được lấy từ trường <strong>Ngày Quy Y</strong> của Form. Bạn có thể chỉnh sửa trực tiếp nội dung trước khi in.
-              </p>
             </div>
 
             {/* Advanced Calibration Controls */}
-            <div className="bg-white p-4 rounded-xl border border-stone-200 shadow-xs space-y-3">
+            <div className="bg-white p-4 rounded-lg border border-stone-200 shadow-xs space-y-3">
               <div className="flex items-center justify-between border-b border-stone-100 pb-2">
                 <Label className="text-xs font-bold text-stone-800 flex items-center gap-1.5">
                   <Sliders className="h-3.5 w-3.5 text-stone-500" />
@@ -497,8 +492,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
                 {/* Top Offset */}
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-stone-600">Từ mép trên xuống:</span>
-                    <span className="font-bold text-stone-900">{topOffsetCm} cm</span>
+                    <span className="text-stone-600">Lề trên (cm):</span>
                   </div>
                   <Input
                     type="number"
@@ -515,8 +509,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
                 {/* Gap line 2 -> line 3 */}
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-stone-600">Khoảng cách dòng 2-3:</span>
-                    <span className="font-bold text-stone-900">{gapLine23Cm} cm</span>
+                    <span className="text-stone-600">Khoảng cách dòng (cm):</span>
                   </div>
                   <Input
                     type="number"
@@ -533,8 +526,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
                 {/* Left Offset */}
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-stone-600">Lề trái:</span>
-                    <span className="font-bold text-stone-900">{leftOffsetCm} cm</span>
+                    <span className="text-stone-600">Lề trái (cm):</span>
                   </div>
                   <Input
                     type="number"
@@ -551,21 +543,18 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
                 {/* Font Size */}
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-stone-600">Cỡ chữ:</span>
-                    <span className="font-bold text-stone-900">{fontSizeCm} cm</span>
+                    <span className="text-stone-600">Cỡ chữ (pt):</span>
                   </div>
-                  <select
-                    value={fontSizeCm}
-                    onChange={(e) => setFontSizeCm(e.target.value)}
-                    className="w-full h-8 px-2 border border-stone-200 rounded-md bg-white text-xs text-stone-800 focus:outline-none"
-                  >
-                    <option value="0.5">0.5 cm (Chuẩn 5mm / 14pt)</option>
-                    <option value="0.55">0.55 cm (~16pt)</option>
-                    <option value="0.45">0.45 cm (~13pt)</option>
-                    <option value="0.4">0.4 cm (~11.5pt)</option>
-                    <option value="0.05">0.5 mm (Siêu nhỏ 0.5mm)</option>
-                  </select>
-                  <span className="text-[10px] text-stone-400">5mm ≈ 14pt chuẩn phái</span>
+                  <Input
+                    type="number"
+                    step="0.5"
+                    min="6"
+                    max="36"
+                    value={fontSizePt}
+                    onChange={(e) => setFontSizePt(parseFloat(e.target.value) || 14)}
+                    className="h-8 text-xs"
+                  />
+                  <span className="text-[10px] text-stone-400">Chuẩn phái: 14pt</span>
                 </div>
               </div>
             </div>
@@ -584,7 +573,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
             </div>
 
             {/* Paper Container (Aspect Ratio 31 : 22) */}
-            <div className="bg-amber-50/20 border-2 border-dashed border-amber-300 rounded-2xl p-3 sm:p-4 flex-1 flex items-center justify-center min-h-[340px]">
+            <div className="bg-amber-50/20 border-2 border-dashed border-amber-300 rounded-lg p-3 sm:p-4 flex-1 flex items-center justify-center min-h-[340px]">
               <div
                 className="w-full bg-white rounded-lg shadow-md border border-stone-300 relative overflow-hidden"
                 style={{
@@ -613,7 +602,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
                     top: `${(topOffsetCm / 22) * 100}%`,
                     left: `${(leftOffsetCm / 31) * 100}%`,
                     right: "4%",
-                    fontSize: `${Math.max(10, parseFloat(fontSizeCm) * 26)}px`, // Scaled for preview display
+                    fontSize: `${Math.max(8, fontSizePt * 0.92)}px`, // Scaled for preview display
                     lineHeight: 1.5,
                   }}
                 >
@@ -656,7 +645,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
             </div>
 
             {/* Note box */}
-            <div className="text-[11px] text-stone-500 bg-amber-50/60 border border-amber-200/70 p-2.5 rounded-xl flex items-start gap-2">
+            <div className="text-[11px] text-stone-500 bg-amber-50/60 border border-amber-200/70 p-2.5 rounded-lg flex items-start gap-2">
               <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
               <div>
                 <strong>Lưu ý khi bấm In trong trình duyệt:</strong>
@@ -681,14 +670,14 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
               variant="outline"
               size="sm"
               onClick={onClose}
-              className="text-xs font-semibold rounded-xl h-9 px-4 border-stone-300"
+              className="text-xs font-semibold rounded-lg h-9 px-4 border-stone-300"
             >
               Đóng
             </Button>
             <Button
               onClick={handleExecutePrint}
               disabled={getItemsToPrint().length === 0}
-              className="bg-amber-600 hover:bg-amber-700 text-white flex items-center gap-1.5 text-xs font-bold rounded-xl h-9 px-5 shadow-xs"
+              className="bg-amber-600 hover:bg-amber-700 text-white flex items-center gap-1.5 text-xs font-bold rounded-lg h-9 px-5 shadow-xs"
             >
               <Printer className="h-4 w-4" />
               <span>In ngay ({getItemsToPrint().length})</span>
