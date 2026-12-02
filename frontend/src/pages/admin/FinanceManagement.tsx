@@ -4,6 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { RowActionMenu } from "@/components/admin/RowActionMenu";
@@ -554,21 +555,23 @@ export const FinanceManagement: React.FC = () => {
                 <div className="flex items-center gap-2 flex-wrap">
                   <div className="flex items-center gap-1">
                     <span className="text-xs text-stone-500">Từ:</span>
-                    <Input
-                      type="date"
-                      value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
-                      className="h-8 text-xs bg-stone-50 border-stone-300 rounded-lg w-36"
-                    />
+                    <div className="w-36">
+                      <DatePicker
+                        value={startDate}
+                        onChange={setStartDate}
+                        className="h-8 bg-stone-50"
+                      />
+                    </div>
                   </div>
                   <div className="flex items-center gap-1">
                     <span className="text-xs text-stone-500">Đến:</span>
-                    <Input
-                      type="date"
-                      value={endDate}
-                      onChange={(e) => setEndDate(e.target.value)}
-                      className="h-8 text-xs bg-stone-50 border-stone-300 rounded-lg w-36"
-                    />
+                    <div className="w-36">
+                      <DatePicker
+                        value={endDate}
+                        onChange={setEndDate}
+                        className="h-8 bg-stone-50"
+                      />
+                    </div>
                   </div>
                 </div>
               )}
@@ -1061,12 +1064,11 @@ export const FinanceManagement: React.FC = () => {
                   <Label className="text-xs font-bold text-stone-700">
                     Ngày Chứng Từ <span className="text-rose-500">*</span>
                   </Label>
-                  <Input
-                    type="date"
+                  <DatePicker
                     required
                     value={formDate}
-                    onChange={(e) => setFormDate(e.target.value)}
-                    className="h-10 text-xs bg-stone-50/60 border-stone-300 rounded-lg"
+                    onChange={setFormDate}
+                    className="h-10 bg-stone-50/60"
                   />
                 </div>
 

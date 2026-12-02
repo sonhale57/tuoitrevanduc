@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { DataTable, type DataTableColumn } from "@/components/admin/DataTable";
 import { RowActionMenu } from "@/components/admin/RowActionMenu";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 import { CalendarRange, Trash2, Edit2, Loader2, Heart, Users, ExternalLink, Globe, UploadCloud, X, Image as ImageIcon } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -155,13 +156,13 @@ export const EventManagement: React.FC = () => {
   const canManage = hasPermission("ManageEvents", "create") || hasPermission("ManageEvents", "update");
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-hidden font-sans">
+    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto lg:overflow-hidden font-sans">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
-      <div className={`flex-1 min-h-0 overflow-hidden ${canManage ? "grid grid-cols-1 lg:grid-cols-3 gap-5" : "grid grid-cols-1"}`}>
+      <div className={`flex-1 min-h-0 lg:overflow-hidden ${canManage ? "grid grid-cols-1 lg:grid-cols-3 lg:grid-rows-[minmax(0,1fr)] gap-5" : "grid grid-cols-1 lg:grid-rows-[minmax(0,1fr)]"}`}>
         {/* Form Container */}
         {canManage && (
-          <Card className="border border-stone-200 bg-white shadow-xs rounded-lg h-fit">
+          <Card className="border border-stone-200 bg-white shadow-xs rounded-lg h-fit lg:max-h-full lg:overflow-y-auto">
             <CardHeader className="p-4 pb-3 border-b border-stone-100">
               <CardTitle className="font-heading text-base font-bold text-stone-900 flex items-center gap-2">
                 <CalendarRange className="h-4 w-4 text-emerald-600" />
@@ -187,13 +188,13 @@ export const EventManagement: React.FC = () => {
 
                 <div className="space-y-1.5">
                   <Label htmlFor="evt-date" className="text-xs font-bold text-stone-700">Thời gian diễn ra <span className="text-rose-500">*</span></Label>
-                  <Input
+                  <DatePicker
                     id="evt-date"
-                    type="datetime-local"
+                    includeTime
                     value={date}
-                    onChange={(e) => setDate(e.target.value)}
+                    onChange={setDate}
                     required
-                    className="text-xs h-9 rounded-lg border-stone-300 font-semibold"
+                    className="font-semibold"
                   />
                 </div>
 
@@ -329,7 +330,7 @@ export const EventManagement: React.FC = () => {
         )}
 
         {/* Table Container - Fixed Thead & Padding */}
-        <Card className={`border border-stone-200 bg-white shadow-xs rounded-lg flex flex-col flex-1 min-h-0 overflow-hidden ${canManage ? "lg:col-span-2" : ""}`}>
+        <Card className={`border border-stone-200 bg-white shadow-xs rounded-lg flex flex-col min-h-[420px] lg:min-h-0 lg:h-full overflow-hidden ${canManage ? "lg:col-span-2" : ""}`}>
           <CardHeader className="bg-stone-50/70 border-b border-stone-200 px-4 py-3 shrink-0">
             <CardTitle className="text-sm font-bold text-stone-900">
               Danh Sách Sự Kiện ({events.length})

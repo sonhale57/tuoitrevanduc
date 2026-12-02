@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { api } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/admin/DataTable";
@@ -827,11 +828,11 @@ export const RetreatManagement: React.FC = () => {
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1.5">
                           <Label htmlFor="r-start">Ngày bắt đầu</Label>
-                          <Input id="r-start" type="datetime-local" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
+                          <DatePicker id="r-start" includeTime value={startDate} onChange={setStartDate} required />
                         </div>
                         <div className="space-y-1.5">
                           <Label htmlFor="r-end">Ngày kết thúc</Label>
-                          <Input id="r-end" type="datetime-local" value={endDate} onChange={(e) => setEndDate(e.target.value)} required />
+                          <DatePicker id="r-end" includeTime value={endDate} onChange={setEndDate} required />
                         </div>
                       </div>
                       <div className="space-y-1.5">
