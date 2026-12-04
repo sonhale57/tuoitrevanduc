@@ -118,15 +118,22 @@ namespace TuoitreVanDuc.Api.Controllers
                         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('DynamicFormSubmissions') AND name = 'RegistrationNumber')
                         BEGIN
                             ALTER TABLE [DynamicFormSubmissions] ADD [RegistrationNumber] int NOT NULL DEFAULT 0;
-                            ;WITH Numbered AS (
-                                SELECT [Id], ROW_NUMBER() OVER (PARTITION BY [FormId] ORDER BY [SubmittedAt] ASC, [Id] ASC) AS RN
-                                FROM [DynamicFormSubmissions]
-                            )
-                            UPDATE s
-                            SET s.[RegistrationNumber] = n.RN
-                            FROM [DynamicFormSubmissions] s
-                            INNER JOIN Numbered n ON s.[Id] = n.[Id];
                         END
+
+                        EXEC(N'
+                            IF EXISTS (SELECT 1 FROM [DynamicFormSubmissions] WHERE [RegistrationNumber] = 0)
+                            BEGIN
+                                ;WITH Numbered AS (
+                                    SELECT [Id], ROW_NUMBER() OVER (PARTITION BY [FormId] ORDER BY [SubmittedAt] ASC, [Id] ASC) AS RN
+                                    FROM [DynamicFormSubmissions]
+                                )
+                                UPDATE s
+                                SET s.[RegistrationNumber] = n.RN
+                                FROM [DynamicFormSubmissions] s
+                                INNER JOIN Numbered n ON s.[Id] = n.[Id]
+                                WHERE s.[RegistrationNumber] = 0;
+                            END
+                        ');
                     END
                 ";
                 cmd.ExecuteNonQuery();

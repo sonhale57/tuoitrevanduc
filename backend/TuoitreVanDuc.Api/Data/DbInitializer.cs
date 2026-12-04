@@ -134,6 +134,7 @@ namespace TuoitreVanDuc.Api.Data
                         CREATE TABLE [dbo].[DynamicFormSubmissions] (
                             [Id] uniqueidentifier NOT NULL PRIMARY KEY,
                             [FormId] uniqueidentifier NOT NULL,
+                            [RegistrationNumber] int NOT NULL DEFAULT 0,
                             [FullName] nvarchar(255) NOT NULL DEFAULT '',
                             [DharmaName] nvarchar(255) NULL,
                             [BirthYear] int NULL,
@@ -154,6 +155,28 @@ namespace TuoitreVanDuc.Api.Data
                             [Status] nvarchar(50) NOT NULL DEFAULT 'Submitted',
                             [SubmittedAt] datetime2 NOT NULL DEFAULT DATEADD(HOUR, 7, GETUTCDATE())
                         );
+                    END
+                    ELSE
+                    BEGIN
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('DynamicFormSubmissions') AND name = 'RegistrationNumber')
+                        BEGIN
+                            ALTER TABLE [DynamicFormSubmissions] ADD [RegistrationNumber] int NOT NULL DEFAULT 0;
+                        END
+
+                        EXEC(N'
+                            IF EXISTS (SELECT 1 FROM [DynamicFormSubmissions] WHERE [RegistrationNumber] = 0)
+                            BEGIN
+                                ;WITH Numbered AS (
+                                    SELECT [Id], ROW_NUMBER() OVER (PARTITION BY [FormId] ORDER BY [SubmittedAt] ASC, [Id] ASC) AS RN
+                                    FROM [DynamicFormSubmissions]
+                                )
+                                UPDATE s
+                                SET s.[RegistrationNumber] = n.RN
+                                FROM [DynamicFormSubmissions] s
+                                INNER JOIN Numbered n ON s.[Id] = n.[Id]
+                                WHERE s.[RegistrationNumber] = 0;
+                            END
+                        ');
                     END
                     IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'CashTransactions')
                     BEGIN
