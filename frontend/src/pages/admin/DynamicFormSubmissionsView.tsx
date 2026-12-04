@@ -9,7 +9,7 @@ import { DataTable, type DataTableColumn } from "@/components/admin/DataTable";
 import { RowActionMenu } from "@/components/admin/RowActionMenu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { 
+import {
   ArrowLeft, Search, Download, Trash2, Check, X, ShieldAlert, FileSpreadsheet, RefreshCw, BookOpen, Edit3, Edit2, Sparkles, Loader2, Printer
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -51,6 +51,12 @@ const formatFullDharmaName = (prefix: string, suffix: string) => {
   if (!trimmed) return prefix;
   return `${prefix} ${trimmed}`;
 };
+
+function parseVietnamDate(dateStr: string): Date {
+  if (!dateStr) return new Date(NaN);
+  const hasOffset = /(?:Z|[+-]\d{2}:\d{2})$/i.test(dateStr);
+  return new Date(hasOffset ? dateStr : `${dateStr}+07:00`);
+}
 
 export const DynamicFormSubmissionsView: React.FC = () => {
   const { hasPermission } = useAuth();
@@ -104,8 +110,11 @@ export const DynamicFormSubmissionsView: React.FC = () => {
     try {
       const data = await api.dynamicForms.getSubmissions(id, searchQuery);
       const sortedSubmissions = [...(data.submissions || [])]
-        .sort((a: any, b: any) => new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime())
-        .map((sub: any, idx: number) => ({ ...sub, _stt: idx + 1 }));
+        .sort((a: any, b: any) => parseVietnamDate(a.submittedAt).getTime() - parseVietnamDate(b.submittedAt).getTime())
+        .map((sub: any, idx: number) => ({
+          ...sub,
+          _stt: sub.registrationNumber && sub.registrationNumber > 0 ? sub.registrationNumber : idx + 1,
+        }));
       setForm(data.form);
       setSubmissions(sortedSubmissions);
 
@@ -138,7 +147,7 @@ export const DynamicFormSubmissionsView: React.FC = () => {
       return true;
     });
     return [...filtered].sort((a, b) => {
-      const diff = new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime();
+      const diff = parseVietnamDate(a.submittedAt).getTime() - parseVietnamDate(b.submittedAt).getTime();
       return sortOrder === "oldest" ? diff : -diff;
     });
   }, [submissions, statusFilter, sortOrder]);
@@ -213,9 +222,9 @@ export const DynamicFormSubmissionsView: React.FC = () => {
   const handleDharmaSuffixChange = (subId: string, gender: string, newSuffix: string) => {
     const prefix = getDharmaPrefix(gender);
     setDharmaSuffixes((prev) => ({ ...prev, [subId]: newSuffix }));
-    
+
     const fullDharmaName = formatFullDharmaName(prefix, newSuffix);
-    
+
     // Update submissions state locally so main table displays updated Dharma name immediately
     setSubmissions((prev) =>
       prev.map((item) => (item.id === subId ? { ...item, dharmaName: fullDharmaName } : item))
@@ -292,7 +301,7 @@ export const DynamicFormSubmissionsView: React.FC = () => {
           }
         }
         row.push(`"${sub.status}"`);
-        row.push(`"${new Date(sub.submittedAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}"`);
+        row.push(`"${parseVietnamDate(sub.submittedAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}"`);
 
         return row;
       });
@@ -327,9 +336,8 @@ export const DynamicFormSubmissionsView: React.FC = () => {
     <div className="flex-1 flex flex-col min-h-0 overflow-hidden space-y-4 font-sans">
       {/* Toast Notification */}
       {toast && (
-        <div className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-lg shadow-lg text-white font-medium flex items-center gap-2 animate-in slide-in-from-top duration-300 ${
-          toast.type === "success" ? "bg-emerald-600" : "bg-rose-600"
-        }`}>
+        <div className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-lg shadow-lg text-white font-medium flex items-center gap-2 animate-in slide-in-from-top duration-300 ${toast.type === "success" ? "bg-emerald-600" : "bg-rose-600"
+          }`}>
           {toast.type === "success" ? <Check className="h-5 w-5" /> : <ShieldAlert className="h-5 w-5" />}
           <span>{toast.message}</span>
         </div>
@@ -349,7 +357,7 @@ export const DynamicFormSubmissionsView: React.FC = () => {
             <div className="relative w-full sm:w-52">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-stone-400" />
               <Input
-                placeholder="Tìm theo Tên, SĐT, CCCD..."
+                placeholder="Tìm theo STT, Tên, SĐT, CCCD..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9 text-xs h-9 rounded-lg border-stone-300 font-medium bg-white"
@@ -458,59 +466,59 @@ export const DynamicFormSubmissionsView: React.FC = () => {
               },
               ...(form?.showDharmaName || form?.formCategory === "QuyY"
                 ? [
-                    {
-                      key: "dharmaName",
-                      header: "Pháp danh",
-                      cellClassName: "font-medium text-amber-900",
-                      render: (sub: any) =>
-                        form?.formCategory === "QuyY"
-                          ? formatFullDharmaName(
-                              getDharmaPrefix(sub.gender),
-                              dharmaSuffixes[sub.id] !== undefined
-                                ? dharmaSuffixes[sub.id]
-                                : parseDharmaName(sub.dharmaName, sub.gender).suffix
-                            )
-                          : sub.dharmaName || "—",
-                    } satisfies DataTableColumn<any>,
-                  ]
+                  {
+                    key: "dharmaName",
+                    header: "Pháp danh",
+                    cellClassName: "font-medium text-amber-900",
+                    render: (sub: any) =>
+                      form?.formCategory === "QuyY"
+                        ? formatFullDharmaName(
+                          getDharmaPrefix(sub.gender),
+                          dharmaSuffixes[sub.id] !== undefined
+                            ? dharmaSuffixes[sub.id]
+                            : parseDharmaName(sub.dharmaName, sub.gender).suffix
+                        )
+                        : sub.dharmaName || "—",
+                  } satisfies DataTableColumn<any>,
+                ]
                 : []),
               ...(form?.showBirthYear
                 ? [
-                    {
-                      key: "birthYear",
-                      header: "Năm sinh",
-                      render: (sub: any) => sub.birthYear || "—",
-                    } satisfies DataTableColumn<any>,
-                  ]
+                  {
+                    key: "birthYear",
+                    header: "Năm sinh",
+                    render: (sub: any) => sub.birthYear || "—",
+                  } satisfies DataTableColumn<any>,
+                ]
                 : []),
               ...(form?.showIdentityCard
                 ? [
-                    {
-                      key: "identityCard",
-                      header: "Số CCCD",
-                      cellClassName: "text-xs text-stone-700",
-                      render: (sub: any) => sub.identityCard || "—",
-                    } satisfies DataTableColumn<any>,
-                  ]
+                  {
+                    key: "identityCard",
+                    header: "Số CCCD",
+                    cellClassName: "text-xs text-stone-700",
+                    render: (sub: any) => sub.identityCard || "—",
+                  } satisfies DataTableColumn<any>,
+                ]
                 : []),
               ...(form?.showGender
                 ? [
-                    {
-                      key: "gender",
-                      header: "Giới tính",
-                      render: (sub: any) => sub.gender || "—",
-                    } satisfies DataTableColumn<any>,
-                  ]
+                  {
+                    key: "gender",
+                    header: "Giới tính",
+                    render: (sub: any) => sub.gender || "—",
+                  } satisfies DataTableColumn<any>,
+                ]
                 : []),
               ...(form?.showAddress
                 ? [
-                    {
-                      key: "address",
-                      header: "Địa chỉ",
-                      cellClassName: "max-w-[200px] truncate",
-                      render: (sub: any) => sub.address || "—",
-                    } satisfies DataTableColumn<any>,
-                  ]
+                  {
+                    key: "address",
+                    header: "Địa chỉ",
+                    cellClassName: "max-w-[200px] truncate",
+                    render: (sub: any) => sub.address || "—",
+                  } satisfies DataTableColumn<any>,
+                ]
                 : []),
               ...activeCustomFields.map(
                 (cf) =>
@@ -553,9 +561,9 @@ export const DynamicFormSubmissionsView: React.FC = () => {
               },
               {
                 key: "submittedAt",
-                header: "Thời gian gửi",
+                header: "Thời gian đăng ký",
                 cellClassName: "text-xs text-stone-500 whitespace-nowrap",
-                render: (sub) => new Date(sub.submittedAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }),
+                render: (sub) => parseVietnamDate(sub.submittedAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }),
               },
               {
                 key: "actions",
@@ -673,17 +681,15 @@ export const DynamicFormSubmissionsView: React.FC = () => {
                             <TableCell className="text-center font-medium text-stone-500 text-xs">{idx + 1}</TableCell>
                             <TableCell className="font-bold text-stone-850 text-sm">{sub.fullName}</TableCell>
                             <TableCell>
-                              <span className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
-                                isFemale ? "bg-pink-50 text-pink-700 border-pink-200" : "bg-sky-50 text-sky-700 border-sky-200"
-                              }`}>
+                              <span className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold border ${isFemale ? "bg-pink-50 text-pink-700 border-pink-200" : "bg-sky-50 text-sky-700 border-sky-200"
+                                }`}>
                                 {sub.gender || "Nam"}
                               </span>
                             </TableCell>
                             <TableCell>
                               <div className="flex items-center border border-stone-300 rounded-md overflow-hidden bg-white focus-within:ring-2 focus-within:ring-amber-500 focus-within:border-amber-500 transition-all">
-                                <span className={`px-3 py-1.5 text-xs font-bold select-none border-r ${
-                                  isFemale ? "bg-pink-100 text-pink-800 border-pink-300" : "bg-amber-100 text-amber-800 border-amber-300"
-                                }`}>
+                                <span className={`px-3 py-1.5 text-xs font-bold select-none border-r ${isFemale ? "bg-pink-100 text-pink-800 border-pink-300" : "bg-amber-100 text-amber-800 border-amber-300"
+                                  }`}>
                                   {prefix}
                                 </span>
                                 <Input

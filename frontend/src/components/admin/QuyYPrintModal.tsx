@@ -101,14 +101,14 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
   selectedSubmissionId,
   dharmaSuffixes = {},
 }) => {
-  const [printScope, setPrintScope] = useState<"current" | "all" | "selected">("current");
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [printScope, setPrintScope] = useState<"current" | "all" | "approved">("current");
   const [currentIndex, setCurrentIndex] = useState(0);
 
   // Settings with sensible defaults matching requirements
   const [topOffsetCm, setTopOffsetCm] = useState(10.5); // "chiều cao từ trên xuống dòng 1 là 10.5cm"
   const [leftOffsetCm, setLeftOffsetCm] = useState(3.5); // Left alignment
   const [gapLine23Cm, setGapLine23Cm] = useState(1.0); // "cách 1cm dòng 3"
+  const [gapLine34Cm, setGapLine34Cm] = useState(1.0); // khoảng cách dòng 3 và 4
   const [fontSizePt, setFontSizePt] = useState(14); // 14pt (approx 0.5cm / 5mm)
   const [tabWidthCm, setTabWidthCm] = useState(1.2);
   const [line3Custom, setLine3Custom] = useState("");
@@ -133,19 +133,19 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
       if (idx !== -1) {
         setCurrentIndex(idx);
         setPrintScope("current");
-        setSelectedIds([selectedSubmissionId]);
         return;
       }
     }
 
     if (submissions.length > 0) {
       setCurrentIndex(0);
-      setSelectedIds(submissions.map((s) => s.id));
       setPrintScope("all");
     }
   }, [isOpen, selectedSubmissionId, submissions]);
 
   if (!isOpen) return null;
+
+  const approvedSubmissions = submissions.filter((s) => s.status === "Approved");
 
   // Determine list of items to print
   const getItemsToPrint = () => {
@@ -156,7 +156,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
     if (printScope === "all") {
       return submissions;
     }
-    return submissions.filter((s) => selectedIds.includes(s.id));
+    return approvedSubmissions;
   };
 
   const currentPreviewSub = submissions[currentIndex] || submissions[0];
@@ -177,6 +177,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
     setTopOffsetCm(10.5);
     setLeftOffsetCm(3.5);
     setGapLine23Cm(1.0);
+    setGapLine34Cm(1.0);
     setFontSizePt(14);
     setTabWidthCm(1.2);
     if (form?.quyYDate && form.quyYDate.trim()) {
@@ -189,7 +190,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
   const handleExecutePrint = () => {
     const items = getItemsToPrint();
     if (items.length === 0) {
-      alert("Vui lòng chọn ít nhất một người đăng ký để in.");
+      alert("Không có bản đăng ký nào phù hợp để in.");
       return;
     }
 
@@ -201,6 +202,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
         const dharmaName = getDharmaNameForSub(sub, dharmaSuffixes);
         const address = sub.address || "";
         const line3Text = line3Custom.trim() || (form?.quyYDate && form.quyYDate.trim()) || getDefaultQuyYDate();
+        const stt = sub.registrationNumber || sub._stt || (submissions.findIndex((s) => s.id === sub.id) + 1 || 1);
 
         return `
           <div class="cert-page">
@@ -230,6 +232,13 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
                   </tr>
                   <tr class="line-3">
                     <td colspan="2">${line3Text}</td>
+                  </tr>
+                  <tr class="line-spacer-34" aria-hidden="true">
+                    <td colspan="2"></td>
+                  </tr>
+                  <tr class="line-4">
+                    <td style="text-align: center;">${stt}</td>
+                    <td></td>
                   </tr>
                 </tbody>
               </table>
@@ -315,7 +324,11 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
           .line-spacer {
             height: ${gapLine23Cm}cm;
           }
-          .line-3 td {
+          .line-spacer-34 {
+            height: ${gapLine34Cm}cm;
+          }
+          .line-3 td,
+          .line-4 td {
             white-space: nowrap;
           }
           .tab {
@@ -365,6 +378,9 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
   const previewDharmaName = currentPreviewSub ? getDharmaNameForSub(currentPreviewSub, dharmaSuffixes) : "Tín Tâm";
   const previewAddress = currentPreviewSub ? (currentPreviewSub.address || "123 Đường Phật Quang, TP. Thủ Đức") : "123 Đường Phật Quang, TP. Thủ Đức";
   const previewLine3 = line3Custom.trim() || (form?.quyYDate && form.quyYDate.trim()) || getDefaultQuyYDate();
+  const previewStt = currentPreviewSub
+    ? currentPreviewSub.registrationNumber || currentPreviewSub._stt || currentIndex + 1
+    : 1;
 
   return (
     <div className="fixed inset-0 !mt-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-5 backdrop-blur-xs overflow-y-auto">
@@ -428,13 +444,13 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setPrintScope("selected")}
-                  className={`p-2 rounded-lg text-xs font-semibold border transition-all text-center ${printScope === "selected"
+                  onClick={() => setPrintScope("approved")}
+                  className={`p-2 rounded-lg text-xs font-semibold border transition-all text-center ${printScope === "approved"
                     ? "bg-amber-50 border-amber-500 text-amber-900 ring-1 ring-amber-500"
                     : "bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100"
                     }`}
                 >
-                  Tùy chọn ({selectedIds.length})
+                  Đã duyệt ({approvedSubmissions.length})
                 </button>
               </div>
 
@@ -545,6 +561,23 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
                   <span className="text-[10px] text-stone-400">Yêu cầu chuẩn: 1.0 cm</span>
                 </div>
 
+                {/* Gap before line 4 (STT) */}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-stone-600">Khoảng cách dòng 3 - 4 (cm):</span>
+                  </div>
+                  <Input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    max="5"
+                    value={gapLine34Cm}
+                    onChange={(e) => setGapLine34Cm(parseFloat(e.target.value) || 0)}
+                    className="h-8 text-xs"
+                  />
+                  <span className="text-[10px] text-stone-400">Khoảng cách tới dòng STT</span>
+                </div>
+
                 {/* Left Offset */}
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
@@ -635,26 +668,33 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
                     </colgroup>
                     <tbody>
                       <tr className="whitespace-nowrap">
-                        <td className="p-0 align-top text-stone-800">Nay đệ tử:</td>
+                        <td className="p-0 align-top text-stone-800 font-bold">Nay đệ tử:</td>
                         <td className="p-0 align-top">
                           <span className="font-bold tracking-wide text-neutral-900">{previewFullName}</span>
                           <span style={{ display: "inline-block", width: `${tabWidthCm * 1.5}rem` }}></span>
-                          <span className="text-stone-800">{previewAgeText}</span>
+                          <span className="text-stone-800 font-bold">{previewAgeText}</span>
                           <span style={{ display: "inline-block", width: `${tabWidthCm * 1.5}rem` }}></span>
-                          <span className="text-stone-800">
+                          <span className="text-stone-800 font-bold">
                             pháp danh: <strong className="font-bold text-amber-900">{previewDharmaName}</strong>
                           </span>
                         </td>
                       </tr>
                       <tr className="whitespace-nowrap">
-                        <td className="p-0 pt-1 align-top text-stone-800">Ngụ tại:</td>
-                        <td className="p-0 pt-1 align-top text-neutral-900">{previewAddress}</td>
+                        <td className="p-0 pt-1 align-top text-stone-800 font-bold">Ngụ tại:</td>
+                        <td className="p-0 pt-1 align-top text-neutral-900 font-bold">{previewAddress}</td>
                       </tr>
                       <tr aria-hidden="true" style={{ height: `${gapLine23Cm * 1.4}rem` }}>
                         <td colSpan={2} className="p-0"></td>
                       </tr>
-                      <tr className="whitespace-nowrap text-stone-800">
+                      <tr className="whitespace-nowrap text-stone-800 font-bold">
                         <td colSpan={2} className="p-0 align-top">{previewLine3}</td>
+                      </tr>
+                      <tr aria-hidden="true" style={{ height: `${gapLine34Cm * 1.4}rem` }}>
+                        <td colSpan={2} className="p-0"></td>
+                      </tr>
+                      <tr className="whitespace-nowrap text-stone-800 font-bold">
+                        <td className="p-0 align-top" style={{ textAlign: "center" }}>{previewStt}</td>
+                        <td className="p-0 align-top"></td>
                       </tr>
                     </tbody>
                   </table>

@@ -8,6 +8,7 @@ namespace TuoitreVanDuc.Api.Models
         public Guid Id { get; set; } = Guid.NewGuid();
         public Guid FormId { get; set; }
         public DynamicForm? Form { get; set; }
+        public int RegistrationNumber { get; set; } = 0;
 
         // Fixed field values
         public string FullName { get; set; } = string.Empty;

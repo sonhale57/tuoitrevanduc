@@ -6,8 +6,8 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ProvinceSelect } from "@/components/ui/ProvinceSelect";
-import { 
-  FileCheck2, AlertTriangle, CheckCircle2, Phone, 
+import {
+  FileCheck2, AlertTriangle, CheckCircle2, Phone,
   MapPin, Loader2, ShieldAlert, Mail, RefreshCw
 } from "lucide-react";
 import { LunarCalendarWidget } from "@/components/LunarCalendarWidget";
@@ -146,16 +146,11 @@ export const PublicDynamicForm: React.FC = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 font-sans pb-12">
+    <div className="max-w-7xl mx-auto space-y-8 font-sans pb-12 mt-4">
       {/* Top Banner Card */}
       <Card className="border border-stone-200 bg-white shadow-sm overflow-hidden">
-        <div className="bg-gradient-to-r from-primary to-primary-dark p-6 sm:p-8 text-white space-y-3">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white/20 text-white backdrop-blur-sm">
-              {form.formCategory === "QuyY" ? "Đăng ký Quy Y" : form.formCategory === "CTV" ? "Cộng tác viên" : "Form Đăng Ký"}
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold font-heading">{form.title}</h1>
+        <div className="bg-primary p-6 sm:p-8 text-white space-y-3">
+          <h1 className="text-2xl sm:text-3xl uppercase text-stone-100 font-bold font-heading">{form.title}</h1>
           {form.description && (
             <p className="text-xs sm:text-sm text-stone-100 leading-relaxed max-w-3xl whitespace-pre-line pt-1 opacity-90">
               {form.description}
@@ -166,7 +161,7 @@ export const PublicDynamicForm: React.FC = () => {
 
       {/* Main 2-Column Template matching RegisterRetreat */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
+
         {/* Left Column (2 Cols): Form Card OR Success Card */}
         <div className="lg:col-span-2 space-y-6">
           {submittedSuccess ? (
@@ -189,9 +184,9 @@ export const PublicDynamicForm: React.FC = () => {
               </div>
 
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-                <Button 
-                  onClick={resetFormState} 
-                  variant="outline" 
+                <Button
+                  onClick={resetFormState}
+                  variant="outline"
                   className="w-full sm:w-auto text-xs flex items-center gap-2 border-stone-300"
                 >
                   <RefreshCw className="h-4 w-4" />

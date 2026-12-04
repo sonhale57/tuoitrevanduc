@@ -91,6 +91,7 @@ namespace TuoitreVanDuc.Api.Controllers
                         CREATE TABLE [dbo].[DynamicFormSubmissions] (
                             [Id] uniqueidentifier NOT NULL PRIMARY KEY,
                             [FormId] uniqueidentifier NOT NULL,
+                            [RegistrationNumber] int NOT NULL DEFAULT 0,
                             [FullName] nvarchar(255) NOT NULL DEFAULT '',
                             [DharmaName] nvarchar(255) NULL,
                             [BirthYear] int NULL,
@@ -111,6 +112,21 @@ namespace TuoitreVanDuc.Api.Controllers
                             [Status] nvarchar(50) NOT NULL DEFAULT 'Submitted',
                             [SubmittedAt] datetime2 NOT NULL DEFAULT DATEADD(HOUR, 7, GETUTCDATE())
                         );
+                    END
+                    ELSE
+                    BEGIN
+                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('DynamicFormSubmissions') AND name = 'RegistrationNumber')
+                        BEGIN
+                            ALTER TABLE [DynamicFormSubmissions] ADD [RegistrationNumber] int NOT NULL DEFAULT 0;
+                            ;WITH Numbered AS (
+                                SELECT [Id], ROW_NUMBER() OVER (PARTITION BY [FormId] ORDER BY [SubmittedAt] ASC, [Id] ASC) AS RN
+                                FROM [DynamicFormSubmissions]
+                            )
+                            UPDATE s
+                            SET s.[RegistrationNumber] = n.RN
+                            FROM [DynamicFormSubmissions] s
+                            INNER JOIN Numbered n ON s.[Id] = n.[Id];
+                        END
                     END
                 ";
                 cmd.ExecuteNonQuery();
@@ -352,7 +368,9 @@ namespace TuoitreVanDuc.Api.Controllers
             if (!string.IsNullOrWhiteSpace(search))
             {
                 var s = search.Trim().ToLower();
+                var isNumericSearch = int.TryParse(s.TrimStart('#'), out var sttNumber);
                 query = query.Where(sub =>
+                    (isNumericSearch && sub.RegistrationNumber == sttNumber) ||
                     sub.FullName.ToLower().Contains(s) ||
                     (sub.PhoneNumber != null && sub.PhoneNumber.Contains(s)) ||
                     (sub.IdentityCard != null && sub.IdentityCard.Contains(s)) ||
@@ -530,9 +548,14 @@ namespace TuoitreVanDuc.Api.Controllers
             if (!string.IsNullOrEmpty(form.Custom10_Label) && form.Custom10_Required && string.IsNullOrWhiteSpace(dto.Custom10_Value))
                 return BadRequest($"Vui lòng nhập: {form.Custom10_Label}");
 
+            var maxNumber = await _context.DynamicFormSubmissions
+                .Where(s => s.FormId == form.Id)
+                .MaxAsync(s => (int?)s.RegistrationNumber) ?? 0;
+
             var submission = new DynamicFormSubmission
             {
                 FormId = form.Id,
+                RegistrationNumber = maxNumber + 1,
                 FullName = dto.FullName.Trim(),
                 DharmaName = dto.DharmaName,
                 BirthYear = dto.BirthYear,
@@ -562,7 +585,8 @@ namespace TuoitreVanDuc.Api.Controllers
             return Ok(new
             {
                 message = "Đăng ký thành công!",
-                submissionId = submission.Id
+                submissionId = submission.Id,
+                registrationNumber = submission.RegistrationNumber
             });
         }
 
