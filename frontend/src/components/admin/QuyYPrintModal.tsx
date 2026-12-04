@@ -103,6 +103,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
 }) => {
   const [printScope, setPrintScope] = useState<"current" | "all" | "approved">("current");
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [previewIndex, setPreviewIndex] = useState(0);
 
   // Settings with sensible defaults matching requirements
   const [topOffsetCm, setTopOffsetCm] = useState(10.5); // "chiều cao từ trên xuống dòng 1 là 10.5cm"
@@ -143,6 +144,10 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
     }
   }, [isOpen, selectedSubmissionId, submissions]);
 
+  useEffect(() => {
+    setPreviewIndex(0);
+  }, [printScope, isOpen]);
+
   if (!isOpen) return null;
 
   const approvedSubmissions = submissions.filter((s) => s.status === "Approved");
@@ -159,17 +164,19 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
     return approvedSubmissions;
   };
 
-  const currentPreviewSub = submissions[currentIndex] || submissions[0];
+  const previewItems = getItemsToPrint();
+  const safePreviewIndex = previewItems.length > 0 ? Math.min(previewIndex, previewItems.length - 1) : 0;
+  const currentPreviewSub = previewItems[safePreviewIndex] || null;
 
   const handleNext = () => {
-    if (currentIndex < submissions.length - 1) {
-      setCurrentIndex(currentIndex + 1);
+    if (safePreviewIndex < previewItems.length - 1) {
+      setPreviewIndex(safePreviewIndex + 1);
     }
   };
 
   const handlePrev = () => {
-    if (currentIndex > 0) {
-      setCurrentIndex(currentIndex - 1);
+    if (safePreviewIndex > 0) {
+      setPreviewIndex(safePreviewIndex - 1);
     }
   };
 
@@ -218,26 +225,26 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
                     <td>
                       <span class="bold">${fullName}</span>
                       <span class="tab"></span>
-                      <span>${ageText}</span>
+                      <span class="bold">${ageText}</span>
                       <span class="tab"></span>
-                      <span>Pháp danh: <strong class="bold">${dharmaName}</strong></span>
+                      <span>Pháp danh: <strong class="bold" style="text-transform: uppercase;">${dharmaName}</strong></span>
                     </td>
                   </tr>
                   <tr class="line-2">
-                    <td>Ngụ tại:</td>
-                    <td>${address}</td>
+                    <td class="bold">Ngụ tại:</td>
+                    <td class="bold">${address}</td>
                   </tr>
                   <tr class="line-spacer" aria-hidden="true">
                     <td colspan="2"></td>
                   </tr>
                   <tr class="line-3">
-                    <td colspan="2">${line3Text}</td>
+                    <td colspan="2" class="bold">${line3Text}</td>
                   </tr>
                   <tr class="line-spacer-34" aria-hidden="true">
                     <td colspan="2"></td>
                   </tr>
                   <tr class="line-4">
-                    <td style="text-align: center;">${stt}</td>
+                    <td style="text-align: center;" class="bold">${stt}</td>
                     <td></td>
                   </tr>
                 </tbody>
@@ -284,6 +291,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
             font-family: "Times New Roman", Times, "Palatino Linotype", serif;
             background: #ffffff;
             color: #000000;
+            font-weight:700;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
           }
@@ -379,7 +387,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
   const previewAddress = currentPreviewSub ? (currentPreviewSub.address || "123 Đường Phật Quang, TP. Thủ Đức") : "123 Đường Phật Quang, TP. Thủ Đức";
   const previewLine3 = line3Custom.trim() || (form?.quyYDate && form.quyYDate.trim()) || getDefaultQuyYDate();
   const previewStt = currentPreviewSub
-    ? currentPreviewSub.registrationNumber || currentPreviewSub._stt || currentIndex + 1
+    ? currentPreviewSub.registrationNumber || currentPreviewSub._stt || safePreviewIndex + 1
     : 1;
 
   return (
@@ -457,7 +465,9 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
               {/* Navigation for Preview */}
               <div className="pt-1 flex items-center justify-between text-xs text-stone-600 border-t border-stone-100">
                 <span className="font-medium">
-                  Xem mẫu người thứ {currentIndex + 1} / {submissions.length}
+                  {previewItems.length === 0
+                    ? "Không có người nào trong danh sách đã chọn"
+                    : `Xem mẫu người thứ ${safePreviewIndex + 1} / ${previewItems.length}`}
                 </span>
                 <div className="flex items-center gap-1">
                   <Button
@@ -465,7 +475,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
                     size="sm"
                     className="h-7 w-7 p-0 rounded-lg"
                     onClick={handlePrev}
-                    disabled={currentIndex === 0}
+                    disabled={previewItems.length === 0 || safePreviewIndex === 0}
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                   </Button>
@@ -474,7 +484,7 @@ export const QuyYPrintModal: React.FC<QuyYPrintModalProps> = ({
                     size="sm"
                     className="h-7 w-7 p-0 rounded-lg"
                     onClick={handleNext}
-                    disabled={currentIndex >= submissions.length - 1}
+                    disabled={previewItems.length === 0 || safePreviewIndex >= previewItems.length - 1}
                   >
                     <ChevronRight className="h-3.5 w-3.5" />
                   </Button>
