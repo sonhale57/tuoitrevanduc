@@ -41,6 +41,7 @@ export const PublicDynamicForm: React.FC = () => {
   // Ads & Contact settings
   const [adImage, setAdImage] = useState<string | null>(null);
   const [adLink, setAdLink] = useState<string | null>(null);
+  const [additionalAds, setAdditionalAds] = useState<string | null>(null);
   const [contactSettings, setContactSettings] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -56,8 +57,9 @@ export const PublicDynamicForm: React.FC = () => {
         // Fetch system settings for ads & contact info
         const sysData = await api.systemSettings.getAll();
         setContactSettings(sysData || {});
-        if (sysData["SidebarAdImage"]) setAdImage(sysData["SidebarAdImage"]);
-        if (sysData["SidebarAdLink"]) setAdLink(sysData["SidebarAdLink"]);
+        setAdImage(sysData["HomepageAdImage"] || sysData["SidebarAdImage"] || null);
+        setAdLink(sysData["HomepageAdLink"] || sysData["SidebarAdLink"] || null);
+        setAdditionalAds(sysData["HomepageAdImagesJson"] || null);
       } catch (err: any) {
         console.error("Error loading public form", err);
         setErrorMsg("Không tìm thấy mẫu đăng ký này hoặc đường dẫn không hợp lệ.");
@@ -446,7 +448,7 @@ export const PublicDynamicForm: React.FC = () => {
           <LunarCalendarWidget />
 
           {/* Advertisement Widget */}
-          <AdvertisementWidget imageUrl={adImage} linkUrl={adLink} />
+          <AdvertisementWidget imageUrl={adImage} linkUrl={adLink} additionalAds={additionalAds} />
         </div>
       </div>
     </div>
