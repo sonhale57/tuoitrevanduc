@@ -38,9 +38,10 @@ export const PublicDynamicForm: React.FC = () => {
     custom6: "", custom7: "", custom8: "", custom9: "", custom10: ""
   });
 
-  // Ads settings
+  // Ads & Contact settings
   const [adImage, setAdImage] = useState<string | null>(null);
   const [adLink, setAdLink] = useState<string | null>(null);
+  const [contactSettings, setContactSettings] = useState<Record<string, string>>({});
 
   useEffect(() => {
     const fetchPublicForm = async () => {
@@ -52,8 +53,9 @@ export const PublicDynamicForm: React.FC = () => {
         setIsClosed(data.isClosed);
         setClosedReason(data.closedReason);
 
-        // Fetch system settings for ads
+        // Fetch system settings for ads & contact info
         const sysData = await api.systemSettings.getAll();
+        setContactSettings(sysData || {});
         if (sysData["SidebarAdImage"]) setAdImage(sysData["SidebarAdImage"]);
         if (sysData["SidebarAdLink"]) setAdLink(sysData["SidebarAdLink"]);
       } catch (err: any) {
@@ -402,21 +404,39 @@ export const PublicDynamicForm: React.FC = () => {
                 <Phone className="h-4 w-4 text-emerald-600 shrink-0" />
                 <div>
                   <div className="font-semibold text-stone-800">Hotline / Zalo:</div>
-                  <a href="tel:0368694822" className="text-primary hover:underline font-semibold">036 869 4822</a>
+                  {(() => {
+                    const hotline = contactSettings["ContactHotline"] || contactSettings["ContactPhone"] || "036 869 4822";
+                    return (
+                      <a href={`tel:${hotline.replace(/[^0-9+]/g, "")}`} className="text-primary hover:underline font-semibold">
+                        {hotline}
+                      </a>
+                    );
+                  })()}
                 </div>
               </div>
               <div className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 text-blue-600 shrink-0" />
                 <div>
                   <div className="font-semibold text-stone-800">Email tiếp nhận:</div>
-                  <a href="mailto:tuoitrevanduc@gmail.com" className="text-stone-700 hover:underline">tuoitrevanduc@gmail.com</a>
+                  {(() => {
+                    const email = contactSettings["ContactEmail"] || "tuoitrevanduc@gmail.com";
+                    return (
+                      <a href={`mailto:${email}`} className="text-stone-700 hover:underline">
+                        {email}
+                      </a>
+                    );
+                  })()}
                 </div>
               </div>
               <div className="flex items-center gap-2.5">
                 <MapPin className="h-4 w-4 text-amber-600 shrink-0" />
                 <div>
                   <div className="font-semibold text-stone-800">Địa chỉ:</div>
-                  <span>Chùa Vạn Đức, Tam Phú, Thủ Đức, TP. HCM</span>
+                  <span>
+                    {contactSettings["ContactAddress"] ||
+                      contactSettings["FooterAddress"] ||
+                      "Chùa Vạn Đức, 502 Tô Ngọc Vân, Phường Tam Phú, TP. Thủ Đức, TP. Hồ Chí Minh"}
+                  </span>
                 </div>
               </div>
             </div>
